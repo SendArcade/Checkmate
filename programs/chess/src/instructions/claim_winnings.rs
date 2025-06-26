@@ -1,8 +1,8 @@
 use anchor_lang::prelude::*;
 
 use crate::{
-    error::ChessError, transfer_from_escrow, GameAccount, GameEscrow, GameRegistry, GameResult,
-    GameStatus, PlayerColor, GAME_ESCROW_SEED, GAME_REGISTRY_SEED, GAME_SEED,
+    error::ChessError, GameAccount, GameEscrow, GameRegistry, GameResult, GameStatus, PlayerColor,
+    GAME_ESCROW_SEED, GAME_REGISTRY_SEED, GAME_SEED,
 };
 
 #[derive(Accounts)]
@@ -151,17 +151,15 @@ pub fn handler(ctx: Context<ClaimWinnings>) -> Result<()> {
         ctx.accounts.game_account.game_id
     );
 
-    let game_account = &mut ctx.accounts.game_account;
+    let claimer = &mut ctx.accounts.claimer;
     let game_escrow = &mut ctx.accounts.game_escrow;
 
     if claimer_amount > 0 {
-        transfer_from_escrow(
-            &game_escrow.to_account_info(),
-            &ctx.accounts.claimer.to_account_info(),
-            claimer_amount,
-            game_escrow.escrow_bump,
-            game_account.key(),
-        )?;
+        let pda_balance_before = game_escrow.get_lamports();
+        game_escrow.sub_lamports(claimer_amount)?;
+        claimer.add_lamports(claimer_amount)?;
+        let pda_balance_after = game_escrow.get_lamports();
+        require_eq!(pda_balance_after, pda_balance_before - claimer_amount);
     }
 
     match player_color {

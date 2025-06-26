@@ -31,12 +31,19 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 import { toast } from "sonner";
+import { useBalance } from "@/hooks/use-balance";
 
 export function GameWalletManager() {
   const { connected, publicKey, sendTransaction } = useWallet();
   const { connection } = useConnection();
-  const { gameWallet, isFirstTime, isLowBalance, isLoading, refreshBalance } =
-    useGameWallet();
+  const {
+    gameWallet,
+    isFirstTime,
+    isLoading,
+    balance,
+    isLowBalance,
+    refreshBalance,
+  } = useGameWallet();
 
   const [showFirstTimeDialog, setShowFirstTimeDialog] = useState(false);
   const [showLowBalanceDialog, setShowLowBalanceDialog] = useState(false);
@@ -93,15 +100,6 @@ export function GameWalletManager() {
     }
   };
 
-  const handleRefreshBalance = async () => {
-    await refreshBalance();
-
-    // If balance is now sufficient, close the dialog
-    if (gameWallet && gameWallet.balance >= 0.5) {
-      setShowLowBalanceDialog(false);
-    }
-  };
-
   // Don't render anything if wallet is not connected
   if (!connected || !publicKey) {
     return null;
@@ -114,6 +112,7 @@ export function GameWalletManager() {
         onOpenChange={setShowFirstTimeDialog}
         gameWallet={gameWallet}
         onDeposit={handleDeposit}
+        balance={balance}
       />
 
       <LowBalanceDialog
@@ -121,8 +120,9 @@ export function GameWalletManager() {
         onOpenChange={setShowLowBalanceDialog}
         gameWallet={gameWallet}
         onDeposit={handleDeposit}
-        onRefresh={handleRefreshBalance}
+        onRefresh={refreshBalance}
         isRefreshing={isLoading}
+        balance={balance}
       />
     </>
   );
@@ -131,13 +131,13 @@ export function GameWalletManager() {
 interface GameWallet {
   publicKey: string;
   privateKey: string;
-  balance: number;
 }
 
 interface FirstTimeWalletDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   gameWallet: GameWallet | null;
+  balance: number;
   onDeposit: () => void;
 }
 
@@ -148,6 +148,7 @@ interface LowBalanceDialogProps {
   onDeposit: () => void;
   onRefresh: () => void;
   isRefreshing: boolean;
+  balance: number;
 }
 
 function FirstTimeWalletDialog({
@@ -155,6 +156,7 @@ function FirstTimeWalletDialog({
   onOpenChange,
   gameWallet,
   onDeposit,
+  balance,
 }: FirstTimeWalletDialogProps) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -249,9 +251,7 @@ function FirstTimeWalletDialog({
 
               <div className="p-3 bg-muted rounded-lg">
                 <p className="text-sm font-medium">Current Balance</p>
-                <p className="text-2xl font-bold">
-                  {gameWallet.balance.toFixed(4)} SOL
-                </p>
+                <p className="text-2xl font-bold">{balance.toFixed(4)} SOL</p>
               </div>
             </CardContent>
           </Card>
@@ -269,7 +269,7 @@ function FirstTimeWalletDialog({
               I'll Deposit Later
             </Button>
             <Button onClick={onDeposit} className="bg-primary">
-              Deposit SOL Now
+              Deposit 0.5 SOL Now
             </Button>
           </div>
         </div>
@@ -285,6 +285,7 @@ function LowBalanceDialog({
   onDeposit,
   onRefresh,
   isRefreshing,
+  balance,
 }: LowBalanceDialogProps) {
   if (!gameWallet) return null;
 
@@ -297,7 +298,7 @@ function LowBalanceDialog({
             Low Balance Warning
           </DialogTitle>
           <DialogDescription>
-            Your game wallet balance is below the required minimum of 0.5 SOL
+            Your game wallet balance is below the required minimum of 0.1 SOL
           </DialogDescription>
         </DialogHeader>
 
@@ -307,10 +308,10 @@ function LowBalanceDialog({
               <div className="text-center space-y-2">
                 <div className="text-sm text-amber-700">Current Balance</div>
                 <div className="text-3xl font-bold text-amber-800">
-                  {gameWallet.balance.toFixed(4)} SOL
+                  {balance.toFixed(4)} SOL
                 </div>
                 <div className="text-sm text-amber-600">
-                  Minimum required: 0.5 SOL
+                  Minimum required: 0.1 SOL
                 </div>
               </div>
             </CardContent>
@@ -338,8 +339,8 @@ function LowBalanceDialog({
 
           <Alert>
             <AlertDescription>
-              Please deposit at least {(0.5 - gameWallet.balance).toFixed(4)}{" "}
-              SOL to continue playing the game.
+              Please deposit at least {(0.1 - balance).toFixed(4)} SOL to
+              continue playing the game.
             </AlertDescription>
           </Alert>
 
@@ -351,7 +352,7 @@ function LowBalanceDialog({
             >
               {isRefreshing ? "Checking..." : "Check Balance"}
             </Button>
-            <Button onClick={onDeposit}>Deposit SOL</Button>
+            <Button onClick={onDeposit}>Deposit 0.5 SOL</Button>
           </div>
         </div>
       </DialogContent>

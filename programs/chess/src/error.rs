@@ -94,4 +94,22 @@ pub enum ChessError {
 
     #[msg("Player has already claimed winnings")]
     AlreadyClaimed,
+
+    #[msg("Draw offers are not allowed in this game")]
+    DrawOffersNotAllowed,
+
+    #[msg("Draw offer already pending")]
+    DrawOfferAlreadyPending,
+
+    #[msg("No draw offer pending")]
+    NoDrawOfferPending,
+
+    #[msg("Cannot accept your own draw offer")]
+    CannotAcceptOwnDrawOffer,
+
+    #[msg("Cannot reject your own draw offer")]
+    CannotRejectOwnDrawOffer,
+
+    #[msg("Only the player who didn't offer can accept/reject")]
+    NotDrawOfferRecipient,
 }

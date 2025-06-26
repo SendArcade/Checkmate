@@ -1,13 +1,23 @@
+pub mod claim_winnings;
 pub mod close_game;
 pub mod create_game;
+pub mod forfeit_game;
 pub mod initialize;
 pub mod join_game;
 pub mod make_move;
-pub mod claim_winnings;
+pub mod offer_draw;
+pub mod reject_draw;
+pub mod accept_draw;
+pub mod cancel_game;
 
+pub use claim_winnings::*;
 pub use close_game::*;
 pub use create_game::*;
+pub use forfeit_game::*;
 pub use initialize::*;
 pub use join_game::*;
 pub use make_move::*;
-pub use claim_winnings::*;
+pub use offer_draw::*;
+pub use reject_draw::*;
+pub use accept_draw::*;
+pub use cancel_game::*;

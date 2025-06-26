@@ -8,34 +8,37 @@ import {
 import { Keypair, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { useEffect, useState, useCallback } from "react";
 import bs58 from "bs58";
+import { useBalance } from "./use-balance";
 
 interface GameWallet {
   publicKey: string;
   privateKey: string;
-  balance: number;
 }
 
 interface UseGameWalletReturn extends WalletContextState {
   gameWallet: GameWallet | null;
   isFirstTime: boolean;
+  balance: number;
   isLowBalance: boolean;
   isLoading: boolean;
-  refreshBalance: () => Promise<void>;
+  refreshBalance: () => Promise<number | undefined>;
   createGameWallet: (key: string) => GameWallet;
-  checkBalance: () => Promise<number>;
 }
 
-const MINIMUM_SOL_BALANCE = 0.5;
 const GAME_WALLET_KEY = "solana_game_wallet";
 
 export function useGameWallet(): UseGameWalletReturn {
   const { publicKey, connected, ...rest } = useWallet();
-  const { connection } = useConnection();
 
   const [gameWallet, setGameWallet] = useState<GameWallet | null>(null);
   const [isFirstTime, setIsFirstTime] = useState(false);
-  const [isLowBalance, setIsLowBalance] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+
+  const { data: balance, refetch: refreshBalance } = useBalance(
+    gameWallet?.publicKey
+  );
+
+  const isLowBalance = balance ? balance < 0.1 : false;
 
   // Create a new game wallet keypair
   const createGameWallet = useCallback((key: string): GameWallet => {
@@ -43,7 +46,6 @@ export function useGameWallet(): UseGameWalletReturn {
     const newGameWallet: GameWallet = {
       publicKey: keypair.publicKey.toString(),
       privateKey: bs58.encode(keypair.secretKey),
-      balance: 0,
     };
 
     // Store in localStorage
@@ -55,45 +57,11 @@ export function useGameWallet(): UseGameWalletReturn {
     return newGameWallet;
   }, []);
 
-  // Check balance of game wallet
-  const checkBalance = useCallback(async (): Promise<number> => {
-    if (!gameWallet || !connection) return 0;
-
-    try {
-      const publicKey = new PublicKey(gameWallet.publicKey);
-      const balance = await connection.getBalance(publicKey);
-      const solBalance = balance / LAMPORTS_PER_SOL;
-
-      setGameWallet((prev) => (prev ? { ...prev, balance: solBalance } : null));
-      return solBalance;
-    } catch (error) {
-      console.error("Error checking balance:", error);
-      return 0;
-    }
-  }, [gameWallet, connection]);
-
-  // Refresh balance and update state
-  const refreshBalance = useCallback(async (): Promise<void> => {
-    if (!gameWallet) return;
-
-    setIsLoading(true);
-    try {
-      console.log("check balance");
-      const balance = 0; //await checkBalance();
-      setIsLowBalance(balance < MINIMUM_SOL_BALANCE);
-    } catch (error) {
-      console.error("Error refreshing balance:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [gameWallet, checkBalance]);
-
   // Load existing game wallet or create new one
   useEffect(() => {
     if (!connected || !publicKey) {
       setGameWallet(null);
       setIsFirstTime(false);
-      setIsLowBalance(false);
       return;
     }
 
@@ -108,29 +76,6 @@ export function useGameWallet(): UseGameWalletReturn {
         const parsedWallet: GameWallet = JSON.parse(storedWallet);
         setGameWallet(parsedWallet);
         setIsFirstTime(false);
-
-        setIsLoading(true);
-        try {
-          let solBalance = 0;
-          try {
-            const publicKey = new PublicKey(parsedWallet.publicKey);
-            const balance = await connection.getBalance(publicKey);
-            solBalance = balance / LAMPORTS_PER_SOL;
-
-            setGameWallet((prev) =>
-              prev ? { ...prev, balance: solBalance } : null
-            );
-          } catch (error) {
-            console.error("Error checking balance:", error);
-            solBalance = 0;
-          }
-
-          setIsLowBalance(solBalance < MINIMUM_SOL_BALANCE);
-        } catch (error) {
-          console.error("Error refreshing balance:", error);
-        } finally {
-          setIsLoading(false);
-        }
       } catch (error) {
         console.error("Error parsing stored wallet:", error);
         createGameWallet(connectedWallet.toBase58());
@@ -142,7 +87,7 @@ export function useGameWallet(): UseGameWalletReturn {
     } else {
       createGameWallet(publicKey.toBase58());
     }
-  }, [connected, publicKey, createGameWallet, setIsLowBalance, setIsLoading]);
+  }, [connected, publicKey, createGameWallet, setIsLoading]);
 
   useEffect(() => {
     if (gameWallet && publicKey) {
@@ -156,9 +101,9 @@ export function useGameWallet(): UseGameWalletReturn {
     isFirstTime,
     isLowBalance,
     isLoading,
+    balance: balance || 0,
     refreshBalance,
     createGameWallet,
-    checkBalance,
     publicKey,
     connected,
     ...rest,

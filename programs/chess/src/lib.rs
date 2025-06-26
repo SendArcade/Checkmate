@@ -9,7 +9,6 @@ pub mod utils;
 use anchor_lang::prelude::*;
 use ephemeral_rollups_sdk::{
     anchor::{commit, delegate, ephemeral},
-    cpi::DelegateConfig,
     ephem::commit_and_undelegate_accounts,
 };
 
@@ -36,36 +35,33 @@ pub mod chess {
         time_control: Option<TimeControl>,
         rated_game: bool,
         allow_draw_offers: bool,
-        auto_accept_draws: bool,
     ) -> Result<()> {
-        create_game::handler(
-            ctx,
-            entry_fee,
-            time_control,
-            rated_game,
-            allow_draw_offers,
-            auto_accept_draws,
-        )
+        create_game::handler(ctx, entry_fee, time_control, rated_game, allow_draw_offers)
+    }
+
+    pub fn cancel_game(ctx: Context<CancelGame>) -> Result<()> {
+        cancel_game::handler(ctx)
     }
 
     pub fn join_game(ctx: Context<JoinGame>) -> Result<()> {
         join_game::handler(ctx)
     }
 
-    // pub fn delegate_game_account(ctx: Context<DelegateGameAccount>) -> Result<()> {
-    //     // 🚀 DELEGATE THE GAME ACCOUNT TO EPHEMERAL ROLLUP
-    //     let game = &ctx.accounts.game_account;
+    pub fn forfeit_game(ctx: Context<ForfeitGame>) -> Result<()> {
+        forfeit_game::handler(ctx)
+    }
 
-    //     ctx.accounts.delegate_game_account(
-    //         &ctx.accounts.payer, // Payer for delegation
-    //         &[GAME_SEED, &game.game_id.to_le_bytes()],
-    //         DelegateConfig::default(),
-    //     )?;
+    pub fn offer_draw(ctx: Context<OfferDraw>) -> Result<()> {
+        offer_draw::handler(ctx)
+    }
 
-    //     msg!("⚡ Fast move execution now enabled!");
+    pub fn reject_draw(ctx: Context<RejectDraw>) -> Result<()> {
+        reject_draw::handler(ctx)
+    }
 
-    //     Ok(())
-    // }
+    pub fn accept_draw(ctx: Context<AcceptDraw>) -> Result<()> {
+        accept_draw::handler(ctx)
+    }
 
     pub fn make_move(
         ctx: Context<MakeMove>,

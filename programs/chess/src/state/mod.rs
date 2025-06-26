@@ -5,8 +5,9 @@ use crate::{
     MAX_USERNAME_LENGTH,
 };
 
-#[derive(AnchorSerialize, AnchorDeserialize, Clone, PartialEq, Eq)]
+#[derive(AnchorSerialize, AnchorDeserialize, Debug, InitSpace, Default, Clone, PartialEq, Eq)]
 pub enum GameStatus {
+    #[default]
     WaitingForPlayer,
     InProgress,
     Finished,
@@ -15,8 +16,9 @@ pub enum GameStatus {
     TimedOut,
 }
 
-#[derive(AnchorSerialize, AnchorDeserialize, Debug, Clone, PartialEq, Eq)]
+#[derive(AnchorSerialize, AnchorDeserialize, Debug, Default, InitSpace, Clone, PartialEq, Eq)]
 pub enum GameResult {
+    #[default]
     None,
     Checkmate,
     Stalemate,
@@ -29,13 +31,13 @@ pub enum GameResult {
     Abandoned,
 }
 
-#[derive(AnchorSerialize, AnchorDeserialize, Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(AnchorSerialize, AnchorDeserialize, Debug, InitSpace, Copy, Clone, PartialEq, Eq)]
 pub enum PlayerColor {
     White,
     Black,
 }
 
-#[derive(AnchorSerialize, AnchorDeserialize, Copy, Clone, PartialEq, Eq)]
+#[derive(AnchorSerialize, AnchorDeserialize, Copy, Debug, InitSpace, Clone, PartialEq, Eq)]
 pub enum PieceType {
     Empty,
     Pawn,
@@ -46,7 +48,7 @@ pub enum PieceType {
     King,
 }
 
-#[derive(AnchorSerialize, AnchorDeserialize, Clone, PartialEq, Eq)]
+#[derive(AnchorSerialize, AnchorDeserialize, Debug, InitSpace, Clone, PartialEq, Eq)]
 pub enum SpecialMove {
     None,
     Castling,
@@ -58,7 +60,7 @@ pub enum SpecialMove {
 // SUPPORTING STRUCTS
 // =============================================================================
 
-#[derive(AnchorSerialize, AnchorDeserialize, Clone)]
+#[derive(AnchorSerialize, AnchorDeserialize, Debug, InitSpace, Clone)]
 pub struct CastlingRights {
     pub white_kingside: bool,
     pub white_queenside: bool,
@@ -77,7 +79,7 @@ impl Default for CastlingRights {
     }
 }
 
-#[derive(AnchorSerialize, AnchorDeserialize, Clone)]
+#[derive(AnchorSerialize, AnchorDeserialize, Debug, InitSpace, Clone)]
 pub struct LastMove {
     pub from_square: u8,
     pub to_square: u8,
@@ -86,7 +88,7 @@ pub struct LastMove {
     pub special_move: SpecialMove,
 }
 
-#[derive(AnchorSerialize, AnchorDeserialize, Clone)]
+#[derive(AnchorSerialize, AnchorDeserialize, Debug, InitSpace, Clone)]
 pub struct ChessMove {
     pub from_square: u8,
     pub to_square: u8,
@@ -95,18 +97,19 @@ pub struct ChessMove {
     pub promotion_piece: Option<PieceType>,
     pub special_move: SpecialMove,
     pub timestamp: i64,
+    #[max_len(40)]
     pub move_notation: String,
     pub time_taken: u32,
 }
 
-#[derive(AnchorSerialize, AnchorDeserialize, Clone)]
+#[derive(AnchorSerialize, AnchorDeserialize, Debug, InitSpace, Clone)]
 pub struct TimeControl {
     pub initial_time: u32, // seconds
     pub increment: u32,    // seconds per move
     pub move_time_limit: Option<u32>,
 }
 
-#[derive(AnchorSerialize, AnchorDeserialize, Clone)]
+#[derive(AnchorSerialize, AnchorDeserialize, Debug, InitSpace, Clone)]
 pub struct RatingChange {
     pub old_rating: u16,
     pub new_rating: u16,
@@ -120,6 +123,7 @@ pub struct RatingChange {
 // =============================================================================
 
 #[account]
+#[derive(Debug, InitSpace)]
 pub struct GameAccount {
     // PDA info
     pub game_id: u64,
@@ -169,46 +173,14 @@ pub struct GameAccount {
     // Game Settings
     pub rated_game: bool,
     pub allow_draw_offers: bool,
-    pub auto_accept_draws: bool,
+
+    // draw
+    pub draw_offer_pending: bool,
+    pub draw_offered_by: Option<PlayerColor>,
+    pub draw_offered_at: Option<i64>,
 }
 
 impl GameAccount {
-    pub const LEN: usize = 8 + // discriminator
-        8 + // game_id
-        1 + // bump
-        32 + // player_white
-        1 + 32 + // player_black (Option<Pubkey>)
-        1 + // player_white_deposited
-        1 + // player_black_deposited
-        1 + // game_status
-        1 + // current_turn
-        64 + // board_state
-        2 + // move_count
-        1 + // halfmove_clock
-        2 + // fullmove_number
-        4 + // castling_rights
-        1 + 1 + // en_passant_square (Option<u8>)
-        1 + // king_white_square
-        1 + // king_black_square
-        1 + (1 + 1 + 1 + 1 + 1 + 1) + // last_move (Option<LastMove>)
-        8 + // entry_fee
-        8 + // total_prize_pool
-        1 + // platform_fee_percentage
-        1 + 32 + // winner (Option<Pubkey>)
-        1 + // game_result
-        8 + // created_at
-        1 + 8 + // started_at (Option<i64>)
-        1 + 8 + // last_move_at (Option<i64>)
-        1 + 8 + // finished_at (Option<i64>)
-        1 + 4 + // move_time_limit (Option<u32>)
-        1 + 4 + // total_time_limit_white (Option<u32>)
-        1 + 4 + // total_time_limit_black (Option<u32>)
-        4 + // time_used_white
-        4 + // time_used_black
-        1 + // rated_game
-        1 + // allow_draw_offers
-        1; // auto_accept_draws
-
     /// Check if the game is in a state where it can accept a second player
     pub fn can_accept_player(&self) -> bool {
         self.game_status == GameStatus::WaitingForPlayer && self.player_black.is_none()
@@ -294,6 +266,12 @@ impl GameAccount {
     pub fn get_time_increment(&self) -> Option<u32> {
         // This would be stored in time control settings if implemented
         None // Placeholder
+    }
+
+    pub fn clear_draw_offer(&mut self) {
+        self.draw_offer_pending = false;
+        self.draw_offered_by = None;
+        self.draw_offered_at = None;
     }
 }
 
@@ -442,7 +420,9 @@ impl GameAccount {
             time_used_black: 0,
             rated_game,
             allow_draw_offers: true,
-            auto_accept_draws: false,
+            draw_offer_pending: false,
+            draw_offered_by: None,
+            draw_offered_at: None,
         }
     }
 

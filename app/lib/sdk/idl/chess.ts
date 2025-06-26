@@ -14,6 +14,159 @@ export type Chess = {
   },
   "instructions": [
     {
+      "name": "acceptDraw",
+      "discriminator": [
+        5,
+        12,
+        23,
+        213,
+        201,
+        27,
+        117,
+        193
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "gameAccount",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  97,
+                  109,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game_account.game_id",
+                "account": "gameAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "magicProgram",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magicContext",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancelGame",
+      "discriminator": [
+        121,
+        194,
+        154,
+        118,
+        103,
+        235,
+        149,
+        52
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "gameRegistry",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  97,
+                  109,
+                  101,
+                  95,
+                  114,
+                  101,
+                  103,
+                  105,
+                  115,
+                  116,
+                  114,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "gameAccount",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  97,
+                  109,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game_account.game_id",
+                "account": "gameAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "gameEscrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  97,
+                  109,
+                  101,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "gameAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "claimWinnings",
       "discriminator": [
         161,
@@ -358,12 +511,60 @@ export type Chess = {
         {
           "name": "allowDrawOffers",
           "type": "bool"
-        },
-        {
-          "name": "autoAcceptDraws",
-          "type": "bool"
         }
       ]
+    },
+    {
+      "name": "forfeitGame",
+      "discriminator": [
+        177,
+        19,
+        148,
+        121,
+        144,
+        34,
+        8,
+        74
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "gameAccount",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  97,
+                  109,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game_account.game_id",
+                "account": "gameAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "magicProgram",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magicContext",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
     },
     {
       "name": "initialize",
@@ -728,6 +929,49 @@ export type Chess = {
       ]
     },
     {
+      "name": "offerDraw",
+      "discriminator": [
+        87,
+        16,
+        73,
+        235,
+        76,
+        137,
+        216,
+        229
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "gameAccount",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  97,
+                  109,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game_account.game_id",
+                "account": "gameAccount"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "processUndelegation",
       "discriminator": [
         196,
@@ -763,6 +1007,49 @@ export type Chess = {
           }
         }
       ]
+    },
+    {
+      "name": "rejectDraw",
+      "discriminator": [
+        4,
+        235,
+        93,
+        116,
+        121,
+        86,
+        139,
+        29
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "gameAccount",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  97,
+                  109,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game_account.game_id",
+                "account": "gameAccount"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
     }
   ],
   "accounts": [
@@ -961,6 +1248,36 @@ export type Chess = {
       "code": 6030,
       "name": "alreadyClaimed",
       "msg": "Player has already claimed winnings"
+    },
+    {
+      "code": 6031,
+      "name": "drawOffersNotAllowed",
+      "msg": "Draw offers are not allowed in this game"
+    },
+    {
+      "code": 6032,
+      "name": "drawOfferAlreadyPending",
+      "msg": "Draw offer already pending"
+    },
+    {
+      "code": 6033,
+      "name": "noDrawOfferPending",
+      "msg": "No draw offer pending"
+    },
+    {
+      "code": 6034,
+      "name": "cannotAcceptOwnDrawOffer",
+      "msg": "Cannot accept your own draw offer"
+    },
+    {
+      "code": 6035,
+      "name": "cannotRejectOwnDrawOffer",
+      "msg": "Cannot reject your own draw offer"
+    },
+    {
+      "code": 6036,
+      "name": "notDrawOfferRecipient",
+      "msg": "Only the player who didn't offer can accept/reject"
     }
   ],
   "types": [
@@ -1171,8 +1488,24 @@ export type Chess = {
             "type": "bool"
           },
           {
-            "name": "autoAcceptDraws",
+            "name": "drawOfferPending",
             "type": "bool"
+          },
+          {
+            "name": "drawOfferedBy",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "playerColor"
+                }
+              }
+            }
+          },
+          {
+            "name": "drawOfferedAt",
+            "type": {
+              "option": "i64"
+            }
           }
         ]
       }

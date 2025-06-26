@@ -23,12 +23,7 @@ export interface GameSettings {
   timeControl?: TimeControl | null;
   ratedGame: boolean;
   allowDrawOffers: boolean;
-  autoAcceptDraws: boolean;
 }
-
-// =============================================================================
-// GAME STATE ENUMS
-// =============================================================================
 
 export enum GameStatus {
   WaitingForPlayer = "waitingForPlayer",
@@ -79,28 +74,41 @@ export enum SpecialMove {
 // =============================================================================
 
 export interface GameAccountData {
+  // PDA info
   gameId: number;
   bump: number;
+
+  // Players
   playerWhite: PublicKey;
   playerBlack?: PublicKey;
   playerWhiteDeposited: boolean;
   playerBlackDeposited: boolean;
+
+  // Game State
   gameStatus: GameStatus;
   currentTurn: PlayerColor;
   boardState: number[];
   moveCount: number;
   halfmoveClock: number;
   fullmoveNumber: number;
+
+  // Chess-specific state
   castlingRights: CastlingRights;
   enPassantSquare?: number;
   kingWhiteSquare: number;
   kingBlackSquare: number;
   lastMove?: LastMove;
+
+  // Financial
   entryFee: number;
   totalPrizePool: number;
   platformFeePercentage: number;
+
+  // Game Outcome
   winner?: PublicKey;
   gameResult: GameResult;
+
+  // Timing
   createdAt: number;
   startedAt?: number;
   lastMoveAt?: number;
@@ -110,9 +118,15 @@ export interface GameAccountData {
   totalTimeLimitBlack?: number;
   timeUsedWhite: number;
   timeUsedBlack: number;
+
+  // Game Settings
   ratedGame: boolean;
   allowDrawOffers: boolean;
-  autoAcceptDraws: boolean;
+
+  // draw
+  drawOfferPending: boolean;
+  drawOfferedBy?: PlayerColor;
+  drawOfferedAt?: number;
 }
 
 export interface GameEscrowData {
@@ -123,6 +137,11 @@ export interface GameEscrowData {
   blackDeposit: number;
   platformFeeReserved: number;
   isLocked: boolean;
+  whiteClaimed: boolean;
+  blackClaimed: boolean;
+  whiteClaimedAmount: number;
+  blackClaimedAmount: number;
+  distributionComplete: boolean;
 }
 
 export interface PlayerProfileData {
@@ -209,7 +228,6 @@ export interface CreateGameParams {
   timeControl?: TimeControl;
   ratedGame?: boolean;
   allowDrawOffers?: boolean;
-  autoAcceptDraws?: boolean;
 }
 
 export interface MakeMoveParams {
@@ -220,6 +238,26 @@ export interface MakeMoveParams {
 }
 
 export interface ClaimWinningsParams {
+  gameId: number;
+}
+
+export interface OfferDrawParams {
+  gameId: number;
+}
+
+export interface RejectDrawParams {
+  gameId: number;
+}
+
+export interface AcceptDrawParams {
+  gameId: number;
+}
+
+export interface ForfeitParams {
+  gameId: number;
+}
+
+export interface CancelParams {
   gameId: number;
 }
 
@@ -300,7 +338,7 @@ export interface GameInfo {
   gameAccount: PublicKey;
   gameData: GameAccountData;
   escrowData: GameEscrowData;
-//   moveHistoryData: MoveHistoryData;
+  //   moveHistoryData: MoveHistoryData;
 }
 
 export interface PlayerStats {

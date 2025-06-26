@@ -29,9 +29,14 @@ import {
   //   RPC_ENDPOINTS,
   ChessGameError,
   GameNotFoundError,
-  InsufficientFundsError,
+  // InsufficientFundsError,
   GameResult,
   ClaimWinningsParams,
+  OfferDrawParams,
+  RejectDrawParams,
+  AcceptDrawParams,
+  ForfeitParams,
+  CancelParams,
 } from "./types";
 import { ChessUtils } from "./utils";
 import { Chess } from "./idl/chess";
@@ -118,6 +123,7 @@ export class ChessGameSDK {
     er?: boolean
   ): Promise<SdkResponse<{ gameId: number; gameAccount: PublicKey }>> {
     try {
+      console.log("params", params);
       if (params.entryFee < 0) {
         throw new ChessGameError("Entry fee cannot be negative");
       }
@@ -135,6 +141,7 @@ export class ChessGameSDK {
       const [gameRegistryPDA] = this.getGameRegistryPDA();
       const [gameAccountPDA] = this.getGameAccountPDA(gameId);
       const [gameEscrowPDA] = this.getGameEscrowPDA(gameAccountPDA);
+      console.log("gameAccountPDA", gameEscrowPDA.toBase58());
       // const [moveHistoryPDA] = this.getMoveHistoryPDA(gameAccountPDA);
 
       const tx = await this.getProgram(er)
@@ -142,8 +149,7 @@ export class ChessGameSDK {
           new BN(params.entryFee * LAMPORTS_PER_SOL),
           params.timeControl || null,
           params.ratedGame || false,
-          params.allowDrawOffers !== false, // default true
-          params.autoAcceptDraws || false
+          params.allowDrawOffers !== false
         )
         .accountsPartial({
           creator: this.wallet.publicKey,
@@ -162,6 +168,33 @@ export class ChessGameSDK {
       };
     } catch (error) {
       return this.handleError("Failed to create game", error);
+    }
+  }
+
+  /**
+   * Cancel a chess game
+   */
+  async cancelGame(
+    params: CancelParams
+  ): Promise<SdkResponse<TransactionResult>> {
+    try {
+      const [gameAccountPDA] = this.getGameAccountPDA(params.gameId);
+
+      const tx = await this.getProgram()
+        .methods.cancelGame()
+        .accountsPartial({
+          creator: this.wallet.publicKey,
+          gameAccount: gameAccountPDA,
+        })
+        .rpc();
+
+      return {
+        success: true,
+        data: { signature: tx, confirmed: true },
+        signature: tx,
+      };
+    } catch (error) {
+      return this.handleError("Failed to cancel game", error);
     }
   }
 
@@ -353,6 +386,114 @@ export class ChessGameSDK {
   }
 
   /**
+   * Offer a draw in a chess game
+   */
+  async offerDraw(
+    params: OfferDrawParams
+  ): Promise<SdkResponse<TransactionResult>> {
+    try {
+      const [gameAccountPDA] = this.getGameAccountPDA(params.gameId);
+
+      const tx = await this.getProgram(true)
+        .methods.offerDraw()
+        .accountsPartial({
+          player: this.wallet.publicKey,
+          gameAccount: gameAccountPDA,
+        })
+        .rpc();
+
+      return {
+        success: true,
+        data: { signature: tx, confirmed: true },
+        signature: tx,
+      };
+    } catch (error) {
+      return this.handleError("Failed to offer draw", error);
+    }
+  }
+
+  /**
+   * Reject a draw offer in a chess game
+   */
+  async rejectDraw(
+    params: RejectDrawParams
+  ): Promise<SdkResponse<TransactionResult>> {
+    try {
+      const [gameAccountPDA] = this.getGameAccountPDA(params.gameId);
+
+      const tx = await this.getProgram(true)
+        .methods.rejectDraw()
+        .accountsPartial({
+          player: this.wallet.publicKey,
+          gameAccount: gameAccountPDA,
+        })
+        .rpc();
+
+      return {
+        success: true,
+        data: { signature: tx, confirmed: true },
+        signature: tx,
+      };
+    } catch (error) {
+      return this.handleError("Failed to reject draw offer", error);
+    }
+  }
+
+  /**
+   * Accept a draw offer in a chess game
+   */
+  async acceptDraw(
+    params: AcceptDrawParams
+  ): Promise<SdkResponse<TransactionResult>> {
+    try {
+      const [gameAccountPDA] = this.getGameAccountPDA(params.gameId);
+
+      const tx = await this.getProgram(true)
+        .methods.acceptDraw()
+        .accountsPartial({
+          player: this.wallet.publicKey,
+          gameAccount: gameAccountPDA,
+        })
+        .rpc();
+
+      return {
+        success: true,
+        data: { signature: tx, confirmed: true },
+        signature: tx,
+      };
+    } catch (error) {
+      return this.handleError("Failed to accept draw offer", error);
+    }
+  }
+
+  /**
+   * Forfeit a chess game
+   */
+  async forfeitGame(
+    params: ForfeitParams
+  ): Promise<SdkResponse<TransactionResult>> {
+    try {
+      const [gameAccountPDA] = this.getGameAccountPDA(params.gameId);
+
+      const tx = await this.getProgram(true)
+        .methods.forfeitGame()
+        .accountsPartial({
+          player: this.wallet.publicKey,
+          gameAccount: gameAccountPDA,
+        })
+        .rpc();
+
+      return {
+        success: true,
+        data: { signature: tx, confirmed: true },
+        signature: tx,
+      };
+    } catch (error) {
+      return this.handleError("Failed to forfeit game", error);
+    }
+  }
+
+  /**
    * Close a chess game
    */
   async closeGame(gameId: number): Promise<SdkResponse<TransactionResult>> {
@@ -361,15 +502,24 @@ export class ChessGameSDK {
       const [gameEscrowPDA] = this.getGameEscrowPDA(gameAccountPDA);
       console.log("gameAccountPDA", gameAccountPDA.toBase58());
 
-      await this.getProgram(true)
-        .methods.commitAndUndelegateGameAccount()
-        .accountsPartial({
-          payer: this.wallet.publicKey,
-          gameAccount: gameAccountPDA,
-        })
-        .rpc();
+      const gameAccountInfo = await this.connection.getAccountInfo(
+        gameAccountPDA
+      );
 
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      if (
+        gameAccountInfo?.owner.toBase58() ===
+        "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"
+      ) {
+        await this.getProgram(true)
+          .methods.commitAndUndelegateGameAccount()
+          .accountsPartial({
+            payer: this.wallet.publicKey,
+            gameAccount: gameAccountPDA,
+          })
+          .rpc();
+
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
 
       const tx = await this.getProgram(false)
         .methods.closeGame()
@@ -514,7 +664,24 @@ export class ChessGameSDK {
       const games: GameAccountData[] = [];
 
       // Fetch games up to current game ID
-      for (let gameId = 1; gameId < registry.nextGameId; gameId++) {
+      // for (let gameId = 1; gameId < registry.nextGameId; gameId++) {
+      //   try {
+      //     const gameData = await this.getGameAccount(gameId);
+
+      //     if (gameData && this.matchesFilter(gameData, filter)) {
+      //       games.push(gameData);
+      //     }
+      //   } catch (error) {
+      //     // Skip games that don't exist or can't be fetched
+      //     continue;
+      //   }
+      // }
+
+      for (
+        let gameId = registry.nextGameId - 1;
+        gameId >= Math.max(registry.nextGameId - 4, 0);
+        gameId--
+      ) {
         try {
           const gameData = await this.getGameAccount(gameId);
 
@@ -547,6 +714,30 @@ export class ChessGameSDK {
       if (!gameData) return null;
 
       return this.utils.parseGameState(gameData);
+    } catch (error) {
+      throw new ChessGameError(
+        "Failed to get game state",
+        "PARSE_ERROR",
+        error
+      );
+    }
+  }
+
+  /**
+   * Get escrow data for a game
+   */
+  async getGameEscrowData(gameId: number): Promise<GameEscrowData | null> {
+    try {
+      const [gameAccountPDA] = this.getGameAccountPDA(gameId);
+      const [gameEscrowPDA] = this.getGameEscrowPDA(gameAccountPDA);
+
+      const data = await this.getProgram().account.gameEscrow.fetch(
+        gameEscrowPDA
+      );
+
+      if (!data) return null;
+
+      return this.parseGameEscrowData(data);
     } catch (error) {
       throw new ChessGameError(
         "Failed to get game state",
@@ -711,7 +902,14 @@ export class ChessGameSDK {
       timeUsedBlack: data.timeUsedBlack,
       ratedGame: data.ratedGame,
       allowDrawOffers: data.allowDrawOffers,
-      autoAcceptDraws: data.autoAcceptDraws,
+
+      drawOfferPending: data.drawOfferPending || false,
+      drawOfferedAt: data.drawOfferedAt
+        ? data.drawOfferedAt.toNumber()
+        : undefined,
+      drawOfferedBy: data.drawOfferedBy
+        ? this.parsePlayerColor(data.drawOfferedBy)
+        : undefined,
     };
   }
 
@@ -724,6 +922,11 @@ export class ChessGameSDK {
       blackDeposit: data.blackDeposit.toNumber(),
       platformFeeReserved: data.platformFeeReserved.toNumber(),
       isLocked: data.isLocked,
+      whiteClaimed: data.whiteClaimed,
+      blackClaimed: data.blackClaimed,
+      whiteClaimedAmount: data.whiteClaimedAmount.toNumber(),
+      blackClaimedAmount: data.blackClaimedAmount.toNumber(),
+      distributionComplete: data.distributionComplete,
     };
   }
 

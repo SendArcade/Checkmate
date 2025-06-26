@@ -6,7 +6,7 @@ import { Timer } from "lucide-react";
 interface GameSettingsProps {
   moveTimeLimit: number | null;
   allowDrawOffers: boolean;
-  autoAcceptDraws: boolean;
+  // autoAcceptDraws: boolean;
 }
 
 const formatDuration = (seconds: number) => {
@@ -26,7 +26,6 @@ const formatDuration = (seconds: number) => {
 export function GameSettings({
   moveTimeLimit,
   allowDrawOffers,
-  autoAcceptDraws,
 }: GameSettingsProps) {
   return (
     <Card>
@@ -49,12 +48,12 @@ export function GameSettings({
             {allowDrawOffers ? "Allowed" : "Not allowed"}
           </span>
         </div>
-        <div className="flex justify-between">
+        {/* <div className="flex justify-between">
           <span className="text-muted-foreground">Auto Accept Draws</span>
           <span className="font-semibold">
             {autoAcceptDraws ? "Yes" : "No"}
           </span>
-        </div>
+        </div> */}
       </CardContent>
     </Card>
   );

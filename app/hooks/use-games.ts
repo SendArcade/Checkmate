@@ -1,7 +1,7 @@
 import { useEffect, useRef, useCallback } from "react";
 import { Connection, PublicKey, AccountInfo } from "@solana/web3.js";
 import useSWR from "swr";
-import { GameAccountData, GameStatus } from "@/lib/sdk";
+import { GameAccountData, GameEscrowData, GameStatus } from "@/lib/sdk";
 import { useSdk } from "./use-sdk";
 
 interface UseGameConfig {
@@ -302,6 +302,55 @@ export function useGames(config: UseGamesConfig = {}): UseGamesResult {
   );
 
   const refetch = async (): Promise<GameAccountData[] | undefined> => {
+    return await mutate();
+  };
+
+  return {
+    data,
+    error,
+    isLoading,
+    isError: !!error,
+    refetch,
+  };
+}
+
+interface UseGameEscrowConfig {
+  enabled?: boolean;
+  onError?: (error: Error) => void;
+  onSuccess?: (data: number) => void;
+}
+
+interface UseGameEscrowResult {
+  data?: GameEscrowData | null;
+  error: Error | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  refetch: () => Promise<GameEscrowData | null | undefined>;
+}
+
+export function useGameEscrow(
+  gameId?: number,
+  config: UseGameEscrowConfig = {}
+): UseGameEscrowResult {
+  const { enabled = true } = config;
+
+  const { sdk } = useSdk();
+
+  const cacheKey = enabled && gameId ? ["game-escrow", gameId] : null;
+
+  const { data, error, isLoading, mutate } = useSWR(
+    cacheKey,
+    ([_, id]) => {
+      return sdk.getGameEscrowData(Number(id));
+    },
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: true,
+      shouldRetryOnError: false,
+    }
+  );
+
+  const refetch = async (): Promise<GameEscrowData | null | undefined> => {
     return await mutate();
   };
 

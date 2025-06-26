@@ -6,7 +6,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -22,7 +21,7 @@ import { useGames } from "@/hooks/use-games";
 import { useSdk } from "@/hooks/use-sdk";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { CreateGameParams, GameSettings } from "@/lib/sdk";
+import { CreateGameParams } from "@/lib/sdk";
 
 interface CreateGameDialogProps {
   onClose: () => void;
@@ -43,7 +42,6 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
     moveTimeLimit: "",
     isRated: false,
     allowDrawOffers: true,
-    autoAcceptDraws: false,
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -100,7 +98,6 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
       },
       ratedGame: formData.isRated,
       allowDrawOffers: formData.allowDrawOffers,
-      autoAcceptDraws: formData.autoAcceptDraws,
     };
 
     try {
@@ -136,22 +133,15 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
             Create New Game
           </Button>
         </DialogTrigger>
-        <DialogContent className="sm:max-w-[425px] bg-slate-800 border-slate-700 text-white overflow-y-scroll max-h-[90dvh]">
-          <DialogHeader>
+        <DialogContent className="sm:max-w-[425px] overflow-y-scroll max-h-[90dvh]">
+          <DialogHeader className="mb-4">
             <DialogTitle>Create New Game</DialogTitle>
-            <DialogDescription>
-              Make changes to your profile here. Click save when you&apos;re
-              done.
-            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
             <div className="space-y-6 mb-6">
               {/* Entry Fee */}
               <div className="space-y-2">
-                <Label
-                  htmlFor="entryFee"
-                  className="text-white flex items-center"
-                >
+                <Label htmlFor="entryFee" className="flex items-center">
                   <Coins className="w-4 h-4 mr-2" />
                   Entry Fee (SOL)
                 </Label>
@@ -167,7 +157,6 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
                       entryFee: e.target.value,
                     }))
                   }
-                  className="bg-slate-700 border-slate-600 text-white"
                   placeholder="0.1"
                 />
                 {errors.entryFee && (
@@ -177,17 +166,14 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
 
               {/* Time Control */}
               <div className="space-y-4">
-                <Label className="text-white flex items-center">
+                <Label className="flex items-center">
                   <Clock className="w-4 h-4 mr-2" />
                   Time Control
                 </Label>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label
-                      htmlFor="initialTime"
-                      className="text-slate-300 text-sm"
-                    >
+                    <Label htmlFor="initialTime" className="text-sm">
                       Initial Time (seconds)
                     </Label>
                     <Input
@@ -201,10 +187,9 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
                           initialTime: e.target.value,
                         }))
                       }
-                      className="bg-slate-700 border-slate-600 text-white"
                     />
                     {formData.initialTime && (
-                      <p className="text-slate-400 text-xs">
+                      <p className="text-xs">
                         {formatTime(Number.parseInt(formData.initialTime) || 0)}
                       </p>
                     )}
@@ -216,10 +201,7 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
                   </div>
 
                   <div className="space-y-2">
-                    <Label
-                      htmlFor="increment"
-                      className="text-slate-300 text-sm"
-                    >
+                    <Label htmlFor="increment" className="text-sm">
                       Increment (seconds)
                     </Label>
                     <Input
@@ -233,7 +215,6 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
                           increment: e.target.value,
                         }))
                       }
-                      className="bg-slate-700 border-slate-600 text-white"
                     />
                     {errors.increment && (
                       <p className="text-red-400 text-sm">{errors.increment}</p>
@@ -242,10 +223,7 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
                 </div>
 
                 <div className="space-y-2">
-                  <Label
-                    htmlFor="moveTimeLimit"
-                    className="text-slate-300 text-sm"
-                  >
+                  <Label htmlFor="moveTimeLimit" className="text-sm">
                     Move Time Limit (optional, seconds)
                   </Label>
                   <Input
@@ -259,7 +237,6 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
                         moveTimeLimit: e.target.value,
                       }))
                     }
-                    className="bg-slate-700 border-slate-600 text-white"
                     placeholder="No limit"
                   />
                   {errors.moveTimeLimit && (
@@ -272,16 +249,14 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
 
               {/* Game Type */}
               <div className="space-y-4">
-                <Label className="text-white flex items-center">
+                <Label className="flex items-center">
                   <Trophy className="w-4 h-4 mr-2" />
                   Game Options
                 </Label>
 
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="isRated" className="text-slate-300">
-                      Rated Game
-                    </Label>
+                    <Label htmlFor="isRated">Rated Game</Label>
                     <Switch
                       id="isRated"
                       checked={formData.isRated}
@@ -292,9 +267,7 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="allowDrawOffers" className="text-slate-300">
-                      Allow Draw Offers
-                    </Label>
+                    <Label htmlFor="allowDrawOffers">Allow Draw Offers</Label>
                     <Switch
                       id="allowDrawOffers"
                       checked={formData.allowDrawOffers}
@@ -306,29 +279,13 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
                       }
                     />
                   </div>
-
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="autoAcceptDraws" className="text-slate-300">
-                      Auto-Accept Draws
-                    </Label>
-                    <Switch
-                      id="autoAcceptDraws"
-                      checked={formData.autoAcceptDraws}
-                      onCheckedChange={(checked) =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          autoAcceptDraws: checked,
-                        }))
-                      }
-                    />
-                  </div>
                 </div>
               </div>
 
               {/* Preview */}
-              <div className="p-4 bg-slate-700/50 rounded-lg border border-slate-600">
-                <h4 className="text-white font-medium mb-2">Game Preview</h4>
-                <div className="text-sm text-slate-300 space-y-1">
+              <div className="p-4 rounded-lg border ">
+                <h4 className="font-medium mb-2">Game Preview</h4>
+                <div className="text-sm text-muted-foreground space-y-1">
                   <div>
                     Entry Fee:{" "}
                     <span className="text-purple-400">
@@ -353,11 +310,7 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
             </div>
             <DialogFooter>
               <DialogClose asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="flex-1 border-slate-600 text-slate-300 hover:bg-slate-700"
-                >
+                <Button type="button" variant="outline" className="flex-1">
                   Cancel
                 </Button>
               </DialogClose>

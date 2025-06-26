@@ -21,7 +21,7 @@ pub struct CreateGame<'info> {
     #[account(
         init,
         payer = creator,
-        space = GameAccount::LEN,
+        space = 8 + GameAccount::INIT_SPACE,
         seeds = [
             GAME_SEED,
             &game_registry.next_game_id.to_le_bytes()
@@ -75,7 +75,6 @@ pub fn handler(
     time_control: Option<TimeControl>,
     rated_game: bool,
     allow_draw_offers: bool,
-    auto_accept_draws: bool,
 ) -> Result<()> {
     ctx.accounts.validate(entry_fee)?;
 
@@ -100,7 +99,6 @@ pub fn handler(
     ));
 
     game_account.allow_draw_offers = allow_draw_offers;
-    game_account.auto_accept_draws = auto_accept_draws;
 
     // Initialize game escrow
     game_escrow.game_account = game_account.key();
