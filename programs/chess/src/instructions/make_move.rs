@@ -2,7 +2,8 @@ use anchor_lang::prelude::*;
 use ephemeral_rollups_sdk::{anchor::commit, ephem::commit_and_undelegate_accounts};
 
 use crate::{
-    error::ChessError, utils, GameAccount, GameStatus, LastMove, PieceType, PlayerColor, GAME_SEED,
+    error::ChessError, utils, ChessMove, GameAccount, GameStatus, LastMove, MoveHistory, PieceType,
+    PlayerColor, GAME_SEED,
 };
 
 #[commit]
@@ -22,15 +23,16 @@ pub struct MakeMove<'info> {
         constraint = game_account.is_player(&player.key()) @ ChessError::NotGamePlayer
     )]
     pub game_account: Account<'info, GameAccount>,
-    // #[account(
-    //     mut,
-    //     seeds = [
-    //         MOVE_HISTORY_SEED,
-    //         game_account.key().as_ref()
-    //     ],
-    //     bump = move_history.history_bump
-    // )]
-    // pub move_history: Account<'info, MoveHistory>,
+    
+    #[account(
+        mut,
+        // seeds = [
+        //     MOVE_HISTORY_SEED,
+        //     game_account.key().as_ref()
+        // ],
+        // bump = move_history.history_bump
+    )]
+    pub move_history: AccountLoader<'info, MoveHistory>,
 }
 
 impl<'info> MakeMove<'info> {
@@ -72,34 +74,29 @@ pub fn handler(
     ctx.accounts.validate(from_square, to_square)?;
 
     let game_account = &mut ctx.accounts.game_account;
-    // let move_history = &mut ctx.accounts.move_history;
+    let move_history = &mut ctx.accounts.move_history.load_mut()?;
     let player = &ctx.accounts.player;
     let clock = Clock::get()?;
 
-    // Validate it's the player's turn
     require!(
         game_account.is_player_turn(&player.key()),
         ChessError::NotPlayerTurn
     );
 
-    // Validate game is in progress
     require!(
         game_account.game_status == GameStatus::InProgress,
         ChessError::GameNotActive
     );
 
-    // Get the piece being moved
     let piece_at_from = game_account.get_piece_at(from_square);
     require!(piece_at_from != 0, ChessError::NoPieceAtSquare);
 
     let piece_type = utils::get_piece_type(piece_at_from);
     let piece_color = utils::get_piece_color(piece_at_from);
 
-    // Ensure player is moving their own piece
     let player_color = game_account.get_player_color(&player.key()).unwrap();
     require!(piece_color == player_color, ChessError::NotYourPiece);
 
-    // Validate the chess move is legal
     let captured_piece = game_account.get_piece_at(to_square);
     let captured_piece_type = if captured_piece != 0 {
         Some(utils::get_piece_type(captured_piece))
@@ -107,7 +104,6 @@ pub fn handler(
         None
     };
 
-    // Perform move validation
     require!(
         utils::is_valid_chess_move(
             &game_account.board_state,
@@ -121,7 +117,6 @@ pub fn handler(
         ChessError::InvalidMove
     );
 
-    // Check if move leaves king in check (not allowed)
     require!(
         !utils::move_leaves_king_in_check(
             &game_account.board_state,
@@ -133,14 +128,12 @@ pub fn handler(
         ChessError::MoveExposesKing
     );
 
-    // Calculate time taken for this move
     let time_taken = if let Some(last_move_time) = game_account.last_move_at {
         (clock.unix_timestamp - last_move_time) as u32
     } else {
         0
     };
 
-    // Update time used by current player
     match player_color {
         PlayerColor::White => {
             game_account.time_used_white += time_taken;
@@ -159,7 +152,6 @@ pub fn handler(
         }
     }
 
-    // Determine special move type
     let special_move = utils::determine_special_move(
         &game_account.board_state,
         from_square,
@@ -170,7 +162,6 @@ pub fn handler(
         // promotion_piece.clone(),
     );
 
-    // Apply the move to the board
     utils::apply_move_to_board(
         &mut game_account.board_state,
         from_square,
@@ -180,7 +171,6 @@ pub fn handler(
         promotion_piece.clone(),
     )?;
 
-    // Update castling rights
     utils::update_castling_rights_after_move(
         &mut game_account.castling_rights,
         from_square,
@@ -230,27 +220,33 @@ pub fn handler(
     });
 
     // Create move record for history
-    // let chess_move = ChessMove {
-    //     from_square,
-    //     to_square,
-    //     piece_moved: piece_type,
-    //     captured_piece: captured_piece_type,
-    //     promotion_piece: promotion_piece.clone(),
-    //     special_move: special_move.clone(),
-    //     timestamp: clock.unix_timestamp,
-    //     move_notation: utils::move_to_algebraic_notation(
-    //         from_square,
-    //         to_square,
-    //         piece_type,
-    //         captured_piece_type,
-    //         special_move,
-    //         promotion_piece,
-    //     ),
-    //     time_taken,
-    // };
+    let chess_move = ChessMove {
+        from_square,
+        _padding1: [0; 3],
+        to_square,
+        _padding2: [0; 3],
+        piece_moved: piece_type.to_u8(),
+        _padding3: [0; 3],
+        captured_piece: PieceType::option_to_u8(captured_piece_type),
+        _padding4: [0; 3],
+        promotion_piece: PieceType::option_to_u8(promotion_piece.clone()),
+        _padding5: [0; 3],
+        special_move: special_move.clone().to_u8(),
+        _padding6: [0; 3],
+        timestamp: clock.unix_timestamp,
+        // move_notation: utils::move_to_algebraic_notation(
+        //     from_square,
+        //     to_square,
+        //     piece_type,
+        //     captured_piece_type,
+        //     special_move,
+        //     promotion_piece,
+        // ),
+        // time_taken,
+    };
 
     // Add to move history
-    // move_history.moves.push(chess_move.clone());
+    move_history.add_move(chess_move.clone())?;
 
     // Update PGN notation
     // utils::update_pgn_notation(

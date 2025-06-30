@@ -39,6 +39,12 @@ export type Chess = {
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -117,6 +123,12 @@ export type Chess = {
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -218,6 +230,12 @@ export type Chess = {
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -293,6 +311,12 @@ export type Chess = {
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -364,6 +388,12 @@ export type Chess = {
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -442,6 +472,12 @@ export type Chess = {
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -475,6 +511,35 @@ export type Chess = {
                   114,
                   111,
                   119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "gameAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "moveHistory",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  111,
+                  118,
+                  101,
+                  95,
+                  104,
+                  105,
+                  115,
+                  116,
+                  111,
+                  114,
+                  121
                 ]
               },
               {
@@ -540,6 +605,12 @@ export type Chess = {
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -800,6 +871,12 @@ export type Chess = {
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -843,6 +920,141 @@ export type Chess = {
           }
         },
         {
+          "name": "bufferMoveHistory",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "moveHistory"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                159,
+                95,
+                215,
+                175,
+                230,
+                225,
+                94,
+                200,
+                19,
+                58,
+                141,
+                30,
+                13,
+                213,
+                9,
+                238,
+                124,
+                237,
+                29,
+                175,
+                86,
+                249,
+                17,
+                142,
+                1,
+                103,
+                179,
+                158,
+                137,
+                3,
+                242,
+                22
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegationRecordMoveHistory",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "moveHistory"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegationProgram"
+            }
+          }
+        },
+        {
+          "name": "delegationMetadataMoveHistory",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "moveHistory"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegationProgram"
+            }
+          }
+        },
+        {
+          "name": "moveHistory",
+          "writable": true
+        },
+        {
           "name": "systemProgram",
           "address": "11111111111111111111111111111111"
         },
@@ -883,6 +1095,12 @@ export type Chess = {
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -896,6 +1114,10 @@ export type Chess = {
               }
             ]
           }
+        },
+        {
+          "name": "moveHistory",
+          "writable": true
         },
         {
           "name": "magicProgram",
@@ -954,6 +1176,12 @@ export type Chess = {
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -1034,6 +1262,12 @@ export type Chess = {
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -1090,6 +1324,19 @@ export type Chess = {
         163,
         9,
         71
+      ]
+    },
+    {
+      "name": "moveHistory",
+      "discriminator": [
+        76,
+        141,
+        5,
+        26,
+        184,
+        231,
+        2,
+        140
       ]
     }
   ],
@@ -1278,6 +1525,16 @@ export type Chess = {
       "code": 6036,
       "name": "notDrawOfferRecipient",
       "msg": "Only the player who didn't offer can accept/reject"
+    },
+    {
+      "code": 6037,
+      "name": "invalidPieceType",
+      "msg": "Invalid piece type"
+    },
+    {
+      "code": 6038,
+      "name": "tooManyMoves",
+      "msg": "Too many moves made in this game"
     }
   ],
   "types": [
@@ -1301,6 +1558,100 @@ export type Chess = {
           {
             "name": "blackQueenside",
             "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "chessMove",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "fromSquare",
+            "type": "u8"
+          },
+          {
+            "name": "padding1",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "toSquare",
+            "type": "u8"
+          },
+          {
+            "name": "padding2",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "pieceMoved",
+            "type": "u8"
+          },
+          {
+            "name": "padding3",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "capturedPiece",
+            "type": "u8"
+          },
+          {
+            "name": "padding4",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "promotionPiece",
+            "type": "u8"
+          },
+          {
+            "name": "padding5",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "specialMove",
+            "type": "u8"
+          },
+          {
+            "name": "padding6",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
           }
         ]
       }
@@ -1691,6 +2042,61 @@ export type Chess = {
               "defined": {
                 "name": "specialMove"
               }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "moveHistory",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "gameAccount",
+            "type": "pubkey"
+          },
+          {
+            "name": "historyBump",
+            "type": "u8"
+          },
+          {
+            "name": "padding1",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "moveCount",
+            "type": "u8"
+          },
+          {
+            "name": "padding2",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "moves",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "chessMove"
+                  }
+                },
+                50
+              ]
             }
           }
         ]

@@ -3,7 +3,7 @@ use anchor_lang::prelude::*;
 #[constant]
 pub const SEED: &str = "anchor";
 
-pub const GAME_SEED: &[u8] = b"game";
+pub const GAME_SEED: &[u8] = b"chess_game";
 pub const GAME_ESCROW_SEED: &[u8] = b"game_escrow";
 pub const PLAYER_PROFILE_SEED: &[u8] = b"player_profile";
 pub const MOVE_HISTORY_SEED: &[u8] = b"move_history";

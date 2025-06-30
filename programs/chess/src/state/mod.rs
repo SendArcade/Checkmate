@@ -1,8 +1,7 @@
 use anchor_lang::prelude::*;
 
 use crate::{
-    MAX_COUNTRY_CODE_LENGTH, MAX_MOVE_HISTORY_SIZE, MAX_PGN_LENGTH, MAX_RATING_HISTORY_SIZE,
-    MAX_USERNAME_LENGTH,
+    error::ChessError, MAX_COUNTRY_CODE_LENGTH, MAX_RATING_HISTORY_SIZE, MAX_USERNAME_LENGTH,
 };
 
 #[derive(AnchorSerialize, AnchorDeserialize, Debug, InitSpace, Default, Clone, PartialEq, Eq)]
@@ -48,12 +47,74 @@ pub enum PieceType {
     King,
 }
 
+impl PieceType {
+    pub fn from_u8(value: u8) -> Result<Self> {
+        match value {
+            0 => Ok(PieceType::Empty),
+            1 => Ok(PieceType::Pawn),
+            2 => Ok(PieceType::Rook),
+            3 => Ok(PieceType::Knight),
+            4 => Ok(PieceType::Bishop),
+            5 => Ok(PieceType::Queen),
+            6 => Ok(PieceType::King),
+            _ => err!(ChessError::InvalidPieceType),
+        }
+    }
+
+    pub fn to_u8(self) -> u8 {
+        match self {
+            PieceType::Empty => 0,
+            PieceType::Pawn => 1,
+            PieceType::Rook => 2,
+            PieceType::Knight => 3,
+            PieceType::Bishop => 4,
+            PieceType::Queen => 5,
+            PieceType::King => 6,
+        }
+    }
+
+    pub fn option_from_u8(value: u8) -> Result<Option<Self>> {
+        match value {
+            255 => Ok(None),
+            other => Ok(Some(Self::from_u8(other)?)),
+        }
+    }
+
+    pub fn option_to_u8(piece: Option<Self>) -> u8 {
+        match piece {
+            None => 255,
+            Some(piece_type) => piece_type.to_u8(),
+        }
+    }
+}
+
 #[derive(AnchorSerialize, AnchorDeserialize, Debug, InitSpace, Clone, PartialEq, Eq)]
 pub enum SpecialMove {
     None,
     Castling,
     EnPassant,
     Promotion,
+}
+
+impl SpecialMove {
+    pub fn from_u8(value: u8) -> Result<Self> {
+        match value {
+            0 => Ok(SpecialMove::None),
+            1 => Ok(SpecialMove::Castling),
+            2 => Ok(SpecialMove::EnPassant),
+            3 => Ok(SpecialMove::Promotion),
+            _ => err!(ChessError::InvalidPieceType),
+        }
+    }
+
+    pub fn to_u8(self) -> u8 {
+        match self {
+            SpecialMove::None => 0,
+            SpecialMove::Castling => 1,
+            SpecialMove::EnPassant => 2,
+            SpecialMove::Promotion => 3,
+        }
+    }
 }
 
 // =============================================================================
@@ -88,18 +149,30 @@ pub struct LastMove {
     pub special_move: SpecialMove,
 }
 
-#[derive(AnchorSerialize, AnchorDeserialize, Debug, InitSpace, Clone)]
+#[zero_copy]
+#[derive(Debug, InitSpace, Default)]
 pub struct ChessMove {
     pub from_square: u8,
+    pub _padding1: [u8; 3],
     pub to_square: u8,
-    pub piece_moved: PieceType,
-    pub captured_piece: Option<PieceType>,
-    pub promotion_piece: Option<PieceType>,
-    pub special_move: SpecialMove,
+    pub _padding2: [u8; 3],
+    pub piece_moved: u8,
+    pub _padding3: [u8; 3],
+    pub captured_piece: u8, //Option<u8>,
+    pub _padding4: [u8; 3],
+    pub promotion_piece: u8, // Option<u8>,
+    pub _padding5: [u8; 3],
+    pub special_move: u8,
+    pub _padding6: [u8; 3],
+
     pub timestamp: i64,
-    #[max_len(40)]
-    pub move_notation: String,
-    pub time_taken: u32,
+    // pub evaluation_score: f64,
+    // pub timestamp: i64,
+    // pub evaluation_score: f64,
+
+    // #[max_len(40)]
+    // pub move_notation: String,
+    // pub time_taken: u32,
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Debug, InitSpace, Clone)]
@@ -346,20 +419,28 @@ impl PlayerProfile {
         1; // auto_accept_challenges
 }
 
-#[account]
+#[account(zero_copy)]
+#[derive(Debug, InitSpace)]
 pub struct MoveHistory {
     pub game_account: Pubkey,
     pub history_bump: u8,
-    pub moves: Vec<ChessMove>,
-    pub pgn_notation: String,
+    pub _padding1: [u8; 3],
+    pub move_count: u8,
+    pub _padding2: [u8; 3],
+    pub moves: [ChessMove; 50],
+    // pub pgn_notation: String,
 }
 
 impl MoveHistory {
-    pub const LEN: usize = 8 + // discriminator
-        32 + // game_account
-        1 + // history_bump
-        4 + (MAX_MOVE_HISTORY_SIZE * 40) + // moves (Vec<ChessMove>)
-        4 + MAX_PGN_LENGTH; // pgn_notation (String)
+    pub fn add_move(&mut self, chess_move: ChessMove) -> Result<()> {
+        if self.move_count >= 50 {
+            return err!(ChessError::TooManyMoves);
+        }
+
+        self.moves[self.move_count as usize] = chess_move;
+        self.move_count += 1;
+        Ok(())
+    }
 }
 
 #[account]

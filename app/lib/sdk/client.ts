@@ -141,8 +141,11 @@ export class ChessGameSDK {
       const [gameRegistryPDA] = this.getGameRegistryPDA();
       const [gameAccountPDA] = this.getGameAccountPDA(gameId);
       const [gameEscrowPDA] = this.getGameEscrowPDA(gameAccountPDA);
-      console.log("gameAccountPDA", gameEscrowPDA.toBase58());
-      // const [moveHistoryPDA] = this.getMoveHistoryPDA(gameAccountPDA);
+      const [moveHistoryPDA] = this.getMoveHistoryPDA(gameAccountPDA);
+
+      console.log("gameAccountPDA", gameAccountPDA.toBase58());
+      console.log("gameEscrowPDA", gameEscrowPDA.toBase58());
+      console.log("moveHistoryPDA", moveHistoryPDA.toBase58());
 
       const tx = await this.getProgram(er)
         .methods.createGame(
@@ -156,7 +159,7 @@ export class ChessGameSDK {
           gameRegistry: gameRegistryPDA,
           gameAccount: gameAccountPDA,
           gameEscrow: gameEscrowPDA,
-          //   moveHistory: moveHistoryPDA,
+          moveHistory: moveHistoryPDA,
           systemProgram: SystemProgram.programId,
         })
         .rpc();
@@ -209,6 +212,7 @@ export class ChessGameSDK {
       const [gameRegistryPDA] = this.getGameRegistryPDA();
       const [gameAccountPDA] = this.getGameAccountPDA(gameId);
       const [gameEscrowPDA] = this.getGameEscrowPDA(gameAccountPDA);
+      const [moveHistoryPDA] = this.getMoveHistoryPDA(gameAccountPDA);
 
       // Validate game exists and can be joined
       const gameData = await this.getGameAccount(gameId);
@@ -243,6 +247,7 @@ export class ChessGameSDK {
           gameRegistry: gameRegistryPDA,
           gameAccount: gameAccountPDA,
           gameEscrow: gameEscrowPDA,
+          moveHistory: moveHistoryPDA,
           systemProgram: SystemProgram.programId,
         })
         .rpc();
@@ -332,7 +337,7 @@ export class ChessGameSDK {
         .accountsPartial({
           player: this.wallet.publicKey,
           gameAccount: gameAccountPDA,
-          //   moveHistory: moveHistoryPDA,
+          moveHistory: moveHistoryPDA,
         })
         .preInstructions([
           ComputeBudgetProgram.setComputeUnitLimit({

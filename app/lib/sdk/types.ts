@@ -455,7 +455,8 @@ export const CHESS_CONSTANTS = {
   MAX_MOVES: 500,
   SEEDS: {
     GAME_REGISTRY: "game_registry",
-    GAME: "game",
+    // GAME: "game",
+    GAME: "chess_game",
     GAME_ESCROW: "game_escrow",
     PLAYER_PROFILE: "player_profile",
     MOVE_HISTORY: "move_history",

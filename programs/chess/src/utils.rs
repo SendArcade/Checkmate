@@ -621,14 +621,14 @@ pub fn move_to_algebraic_notation(
 /// Update PGN notation with a new move
 pub fn update_pgn_notation(pgn: &mut String, chess_move: &ChessMove, fullmove_number: u16) {
     // Add move number for white moves
-    if chess_move.piece_moved == PieceType::Pawn
-        && get_piece_color_from_move(chess_move) == PlayerColor::White
-    {
-        pgn.push_str(&format!("{}. ", fullmove_number));
-    }
+    // if chess_move.piece_moved == PieceType::Pawn
+    //     && get_piece_color_from_move(chess_move) == PlayerColor::White
+    // {
+    //     pgn.push_str(&format!("{}. ", fullmove_number));
+    // }
 
-    pgn.push_str(&chess_move.move_notation);
-    pgn.push(' ');
+    // pgn.push_str(&chess_move.move_notation);
+    // pgn.push(' ');
 }
 
 /// Helper to get piece color from a move (simplified)

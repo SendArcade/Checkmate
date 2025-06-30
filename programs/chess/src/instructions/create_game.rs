@@ -1,8 +1,8 @@
 use anchor_lang::prelude::*;
 
 use crate::{
-    error::ChessError, GameAccount, GameEscrow, GameRegistry, TimeControl, GAME_ESCROW_SEED,
-    GAME_REGISTRY_SEED, GAME_SEED,
+    error::ChessError, ChessMove, GameAccount, GameEscrow, GameRegistry, MoveHistory, TimeControl,
+    GAME_ESCROW_SEED, GAME_REGISTRY_SEED, GAME_SEED, MOVE_HISTORY_SEED,
 };
 
 #[derive(Accounts)]
@@ -43,17 +43,18 @@ pub struct CreateGame<'info> {
     )]
     pub game_escrow: Box<Account<'info, GameEscrow>>,
 
-    // #[account(
-    //     init,
-    //     payer = creator,
-    //     space = MoveHistory::LEN,
-    //     seeds = [
-    //         MOVE_HISTORY_SEED,
-    //         game_account.key().as_ref()
-    //     ],
-    //     bump
-    // )]
-    // pub move_history: Box<Account<'info, MoveHistory>>,
+    #[account(
+        init,
+        payer = creator,
+        space = 8 + MoveHistory::INIT_SPACE,
+        seeds = [
+            MOVE_HISTORY_SEED,
+            game_account.key().as_ref()
+        ],
+        bump
+    )]
+    pub move_history: AccountLoader<'info, MoveHistory>,
+
     pub system_program: Program<'info, System>,
 }
 
@@ -81,7 +82,7 @@ pub fn handler(
     let game_registry = &mut ctx.accounts.game_registry;
     let game_account = &mut ctx.accounts.game_account;
     let game_escrow = &mut ctx.accounts.game_escrow;
-    // let move_history = &mut ctx.accounts.move_history;
+    let move_history = &mut ctx.accounts.move_history.load_init()?;
     let creator = &ctx.accounts.creator;
 
     let game_id = game_registry.next_game_id;
@@ -110,10 +111,10 @@ pub fn handler(
     game_escrow.is_locked = false;
 
     // // Initialize move history
-    // move_history.game_account = game_account.key();
-    // move_history.history_bump = ctx.bumps.move_history;
-    // move_history.moves = Vec::new();
-    // move_history.pgn_notation = String::from("1. ");
+    move_history.game_account = game_account.key();
+    move_history.history_bump = ctx.bumps.move_history;
+    move_history.moves = [ChessMove::default(); 50];
+    move_history.move_count = 0;
 
     // If entry fee is required, handle the deposit from creator (white player)
     if entry_fee > 0 {

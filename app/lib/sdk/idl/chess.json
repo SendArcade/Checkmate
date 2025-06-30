@@ -33,6 +33,12 @@
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -111,6 +117,12 @@
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -212,6 +224,12 @@
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -287,6 +305,12 @@
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -358,6 +382,12 @@
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -436,6 +466,12 @@
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -469,6 +505,35 @@
                   114,
                   111,
                   119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "game_account"
+              }
+            ]
+          }
+        },
+        {
+          "name": "move_history",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  111,
+                  118,
+                  101,
+                  95,
+                  104,
+                  105,
+                  115,
+                  116,
+                  111,
+                  114,
+                  121
                 ]
               },
               {
@@ -534,6 +599,12 @@
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -794,6 +865,12 @@
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -837,6 +914,141 @@
           }
         },
         {
+          "name": "buffer_move_history",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "move_history"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                159,
+                95,
+                215,
+                175,
+                230,
+                225,
+                94,
+                200,
+                19,
+                58,
+                141,
+                30,
+                13,
+                213,
+                9,
+                238,
+                124,
+                237,
+                29,
+                175,
+                86,
+                249,
+                17,
+                142,
+                1,
+                103,
+                179,
+                158,
+                137,
+                3,
+                242,
+                22
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_move_history",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "move_history"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_move_history",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "move_history"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "move_history",
+          "writable": true
+        },
+        {
           "name": "system_program",
           "address": "11111111111111111111111111111111"
         },
@@ -877,6 +1089,12 @@
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -890,6 +1108,10 @@
               }
             ]
           }
+        },
+        {
+          "name": "move_history",
+          "writable": true
         },
         {
           "name": "magic_program",
@@ -948,6 +1170,12 @@
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -1028,6 +1256,12 @@
               {
                 "kind": "const",
                 "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  115,
+                  95,
                   103,
                   97,
                   109,
@@ -1084,6 +1318,19 @@
         163,
         9,
         71
+      ]
+    },
+    {
+      "name": "MoveHistory",
+      "discriminator": [
+        76,
+        141,
+        5,
+        26,
+        184,
+        231,
+        2,
+        140
       ]
     }
   ],
@@ -1272,6 +1519,16 @@
       "code": 6036,
       "name": "NotDrawOfferRecipient",
       "msg": "Only the player who didn't offer can accept/reject"
+    },
+    {
+      "code": 6037,
+      "name": "InvalidPieceType",
+      "msg": "Invalid piece type"
+    },
+    {
+      "code": 6038,
+      "name": "TooManyMoves",
+      "msg": "Too many moves made in this game"
     }
   ],
   "types": [
@@ -1295,6 +1552,100 @@
           {
             "name": "black_queenside",
             "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChessMove",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "from_square",
+            "type": "u8"
+          },
+          {
+            "name": "_padding1",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "to_square",
+            "type": "u8"
+          },
+          {
+            "name": "_padding2",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "piece_moved",
+            "type": "u8"
+          },
+          {
+            "name": "_padding3",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "captured_piece",
+            "type": "u8"
+          },
+          {
+            "name": "_padding4",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "promotion_piece",
+            "type": "u8"
+          },
+          {
+            "name": "_padding5",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "special_move",
+            "type": "u8"
+          },
+          {
+            "name": "_padding6",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
           }
         ]
       }
@@ -1685,6 +2036,61 @@
               "defined": {
                 "name": "SpecialMove"
               }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MoveHistory",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "game_account",
+            "type": "pubkey"
+          },
+          {
+            "name": "history_bump",
+            "type": "u8"
+          },
+          {
+            "name": "_padding1",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "move_count",
+            "type": "u8"
+          },
+          {
+            "name": "_padding2",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "moves",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "ChessMove"
+                  }
+                },
+                50
+              ]
             }
           }
         ]

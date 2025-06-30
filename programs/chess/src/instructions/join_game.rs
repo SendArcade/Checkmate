@@ -2,8 +2,8 @@ use anchor_lang::prelude::*;
 use ephemeral_rollups_sdk::{anchor::delegate, cpi::DelegateConfig};
 
 use crate::{
-    error::ChessError, GameAccount, GameEscrow, GameRegistry, GameStatus, GAME_ESCROW_SEED,
-    GAME_REGISTRY_SEED, GAME_SEED,
+    error::ChessError, GameAccount, GameEscrow, GameRegistry, GameStatus, MoveHistory,
+    GAME_ESCROW_SEED, GAME_REGISTRY_SEED, GAME_SEED, MOVE_HISTORY_SEED,
 };
 
 #[delegate]
@@ -40,6 +40,9 @@ pub struct JoinGame<'info> {
         bump = game_escrow.escrow_bump
     )]
     pub game_escrow: Account<'info, GameEscrow>,
+
+    #[account(mut, del)]
+    pub move_history: AccountLoader<'info, MoveHistory>,
 
     pub system_program: Program<'info, System>,
 }
@@ -136,11 +139,20 @@ pub fn handler(ctx: Context<JoinGame>) -> Result<()> {
 
     {
         let game_account = &ctx.accounts.game_account;
+        let move_history = &ctx.accounts.move_history;
+
         if game_account.both_players_deposited() {
             game_account.exit(&crate::ID)?;
             ctx.accounts.delegate_game_account(
                 &ctx.accounts.joiner,
                 &[GAME_SEED, &game_account.game_id.to_le_bytes()],
+                DelegateConfig::default(),
+            )?;
+
+            move_history.exit(&crate::ID)?;
+            ctx.accounts.delegate_move_history(
+                &ctx.accounts.joiner,
+                &[MOVE_HISTORY_SEED, &game_account.key().as_ref()],
                 DelegateConfig::default(),
             )?;
         }

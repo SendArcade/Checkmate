@@ -112,4 +112,10 @@ pub enum ChessError {
 
     #[msg("Only the player who didn't offer can accept/reject")]
     NotDrawOfferRecipient,
+
+    #[msg("Invalid piece type")]
+    InvalidPieceType,
+    
+    #[msg("Too many moves made in this game")]
+    TooManyMoves,
 }
