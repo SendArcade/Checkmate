@@ -416,7 +416,6 @@ pub struct MoveHistory {
     pub move_count: u8,
     pub _padding2: [u8; 3],
     pub moves: [ChessMove; 50],
-    // pub pgn_notation: String,
 }
 
 impl MoveHistory {
