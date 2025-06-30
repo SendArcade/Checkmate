@@ -58,18 +58,13 @@ pub fn handler(ctx: Context<AcceptDraw>) -> Result<()> {
     ctx.accounts.validate()?;
 
     let game_account = &mut ctx.accounts.game_account;
-    let player = &ctx.accounts.player;
     let clock = Clock::get()?;
 
-    let player_color = game_account.get_player_color(&player.key()).unwrap();
-
-    // Finish the game as a draw
     game_account.game_status = GameStatus::Finished;
     game_account.game_result = GameResult::DrawByAgreement;
     game_account.finished_at = Some(clock.unix_timestamp);
     game_account.winner = None;
 
-    // Clear draw offer state
     game_account.draw_offer_pending = false;
     game_account.draw_offered_by = None;
     game_account.draw_offered_at = None;
@@ -81,13 +76,6 @@ pub fn handler(ctx: Context<AcceptDraw>) -> Result<()> {
         &ctx.accounts.magic_context,
         &ctx.accounts.magic_program,
     )?;
-
-    msg!(
-        "Draw accepted by {:?} player {} in game {}",
-        player_color,
-        player.key(),
-        game_account.game_id
-    );
 
     Ok(())
 }

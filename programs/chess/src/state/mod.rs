@@ -117,10 +117,6 @@ impl SpecialMove {
     }
 }
 
-// =============================================================================
-// SUPPORTING STRUCTS
-// =============================================================================
-
 #[derive(AnchorSerialize, AnchorDeserialize, Debug, InitSpace, Clone)]
 pub struct CastlingRights {
     pub white_kingside: bool,
@@ -158,21 +154,13 @@ pub struct ChessMove {
     pub _padding2: [u8; 3],
     pub piece_moved: u8,
     pub _padding3: [u8; 3],
-    pub captured_piece: u8, //Option<u8>,
+    pub captured_piece: u8, // PieceType
     pub _padding4: [u8; 3],
-    pub promotion_piece: u8, // Option<u8>,
+    pub promotion_piece: u8, // PieceType
     pub _padding5: [u8; 3],
-    pub special_move: u8,
+    pub special_move: u8, // SpecialMove
     pub _padding6: [u8; 3],
-
     pub timestamp: i64,
-    // pub evaluation_score: f64,
-    // pub timestamp: i64,
-    // pub evaluation_score: f64,
-
-    // #[max_len(40)]
-    // pub move_notation: String,
-    // pub time_taken: u32,
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Debug, InitSpace, Clone)]

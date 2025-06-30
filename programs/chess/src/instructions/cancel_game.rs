@@ -89,8 +89,6 @@ pub fn handler(ctx: Context<CancelGame>) -> Result<()> {
         game_registry.total_volume = game_registry
             .total_volume
             .saturating_sub(game_account.entry_fee);
-
-        msg!("Entry fee refunded: {} lamports", game_account.entry_fee);
     }
 
     game_account.game_status = GameStatus::Cancelled;
@@ -99,14 +97,7 @@ pub fn handler(ctx: Context<CancelGame>) -> Result<()> {
 
     game_registry.active_games_count = game_registry.active_games_count.saturating_sub(1);
 
-    // Clear any pending draw offers (just in case)
     game_account.clear_draw_offer();
-
-    msg!(
-        "Game {} cancelled by creator: {}",
-        game_account.game_id,
-        creator.key()
-    );
 
     Ok(())
 }

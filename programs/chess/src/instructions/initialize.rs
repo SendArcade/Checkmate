@@ -29,6 +29,5 @@ pub fn handler(ctx: Context<Initialize>) -> Result<()> {
     game_registry.next_game_id = 1; // Start game IDs from 1
     game_registry.registry_bump = ctx.bumps.game_registry;
 
-    msg!("Chess game program initialized successfully");
     Ok(())
 }

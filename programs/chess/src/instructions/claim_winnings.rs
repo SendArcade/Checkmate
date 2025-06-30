@@ -106,13 +106,11 @@ impl<'info> ClaimWinnings<'info> {
             // )?;
 
             game_registry.platform_fees_collected += platform_fee;
-            msg!("Platform fee collected: {} lamports", platform_fee);
         }
 
         game_escrow.distribution_complete = true;
         // game_account.distribution_completed_at = Some(Clock::get()?.unix_timestamp);
 
-        // Update active games count
         game_registry.active_games_count = game_registry.active_games_count.saturating_sub(1);
 
         msg!("Distribution finalized for game {}", game_account.game_id);
