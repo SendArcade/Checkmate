@@ -1,5 +1,5 @@
 {
-  "name": "app",
+  "name": "web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -39,6 +39,8 @@
     "tailwind-merge": "^3.3.1"
   },
   "devDependencies": {
+    "@checkmate/eslint-config": "workspace:^",
+    "@checkmate/typescript-config": "workspace:^",
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
     "@types/bn.js": "^5.2.0",
