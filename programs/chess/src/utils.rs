@@ -236,7 +236,7 @@ pub fn validate_castling(
     castling_rights: &CastlingRights,
 ) -> Result<bool> {
     let color = get_piece_color(board[king_from as usize]);
-    let rank = king_from / 8;
+    // let rank = king_from / 8;
 
     // Check castling rights
     let can_castle = match (color, king_to % 8) {
@@ -616,19 +616,6 @@ pub fn move_to_algebraic_notation(
             notation
         }
     }
-}
-
-/// Update PGN notation with a new move
-pub fn update_pgn_notation(pgn: &mut String, chess_move: &ChessMove, fullmove_number: u16) {
-    // Add move number for white moves
-    // if chess_move.piece_moved == PieceType::Pawn
-    //     && get_piece_color_from_move(chess_move) == PlayerColor::White
-    // {
-    //     pgn.push_str(&format!("{}. ", fullmove_number));
-    // }
-
-    // pgn.push_str(&chess_move.move_notation);
-    // pgn.push(' ');
 }
 
 /// Helper to get piece color from a move (simplified)

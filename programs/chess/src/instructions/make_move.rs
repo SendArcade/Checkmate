@@ -23,7 +23,7 @@ pub struct MakeMove<'info> {
         constraint = game_account.is_player(&player.key()) @ ChessError::NotGamePlayer
     )]
     pub game_account: Account<'info, GameAccount>,
-    
+
     #[account(
         mut,
         // seeds = [
@@ -137,7 +137,6 @@ pub fn handler(
     match player_color {
         PlayerColor::White => {
             game_account.time_used_white += time_taken;
-            // Add time increment if applicable
             if let Some(increment) = game_account.get_time_increment() {
                 game_account.time_used_white =
                     game_account.time_used_white.saturating_sub(increment);
@@ -245,15 +244,7 @@ pub fn handler(
         // time_taken,
     };
 
-    // Add to move history
     move_history.add_move(chess_move.clone())?;
-
-    // Update PGN notation
-    // utils::update_pgn_notation(
-    //     &mut move_history.pgn_notation,
-    //     &chess_move,
-    //     game_account.fullmove_number,
-    // );
 
     // Switch turns
     game_account.switch_turn();
@@ -274,17 +265,8 @@ pub fn handler(
             &ctx.accounts.magic_program,
         )?;
 
-        msg!("commit_and_undelegate_accounts called successfully");
-
         return Ok(());
     }
-
-    msg!(
-        "Move made: {} -> {} by {:?}",
-        utils::square_to_notation(from_square),
-        utils::square_to_notation(to_square),
-        player_color
-    );
 
     Ok(())
 }

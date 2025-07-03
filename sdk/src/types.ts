@@ -224,12 +224,17 @@ export interface RatingChange {
 // API INTERFACES
 // =============================================================================
 
+export interface InitializeProgramParams {
+  admin: PublicKey;
+}
+
 export interface InitializeProgramIx {
   instruction: TransactionInstruction;
   gameRegistryAddress: PublicKey;
 }
 
 export interface CreateGameParams {
+  creator: PublicKey;
   entryFee: BN;
   timeControl?: TimeControl;
   ratedGame?: boolean;
@@ -243,6 +248,7 @@ export interface CreateGameIxs {
 }
 
 export interface JoinGameParams {
+  player: PublicKey;
   gameId: number;
 }
 
@@ -252,6 +258,7 @@ export interface JoinGameIxs {
 }
 
 export interface MakeMoveParams {
+  player: PublicKey;
   gameId: number;
   fromSquare: number | string; // Can accept square index or notation like "e4"
   toSquare: number | string;
@@ -263,6 +270,7 @@ export interface MakeMoveIxs {
 }
 
 export interface ClaimWinningsParams {
+  player: PublicKey;
   gameId: number;
 }
 
@@ -272,6 +280,7 @@ export interface ClaimWinningsIxs {
 }
 
 export interface OfferDrawParams {
+  player: PublicKey;
   gameId: number;
 }
 
@@ -281,6 +290,7 @@ export interface OfferDrawIxs {
 }
 
 export interface RejectDrawParams {
+  player: PublicKey;
   gameId: number;
 }
 
@@ -290,6 +300,7 @@ export interface RejectDrawIxs {
 }
 
 export interface AcceptDrawParams {
+  player: PublicKey;
   gameId: number;
 }
 
@@ -299,6 +310,7 @@ export interface AcceptDrawIxs {
 }
 
 export interface ForfeitParams {
+  player: PublicKey;
   gameId: number;
 }
 
@@ -308,6 +320,7 @@ export interface ForfeitIxs {
 }
 
 export interface CancelParams {
+  creator: PublicKey;
   gameId: number;
 }
 
