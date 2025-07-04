@@ -1,5 +1,9 @@
-const config = {
-  plugins: ["@tailwindcss/postcss"],
-};
+// const config = {
+//   plugins: ["@tailwindcss/postcss"],
+// };
 
-export default config;
+// export default config;
+
+import { postcssConfig } from "@checkmate/tailwind-config/postcss";
+
+export default postcssConfig;

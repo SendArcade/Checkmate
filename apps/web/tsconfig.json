@@ -1,6 +1,7 @@
 {
   "extends": "@checkmate/typescript-config/nextjs.json",
   "compilerOptions": {
+    "outDir": "dist",
     "plugins": [
       {
         "name": "next"

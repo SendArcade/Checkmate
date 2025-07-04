@@ -82,13 +82,12 @@ export function DrawControls({
 
   const userColor = isUserWhite ? PlayerColor.White : PlayerColor.Black;
   const isUserTurn = currentTurn === userColor;
-  console.log("xxx", drawOfferedBy, userColor);
 
   const handleOfferDraw = async () => {
     setIsOffering(true);
     const id = toast.loading("Offering draw...");
     try {
-      const result = await sdk.offerDraw({ gameId });
+      const result = await sdk.offerDraw(gameId);
       console.log("Claim result:", result.signature);
       onOfferDraw();
 
@@ -111,7 +110,7 @@ export function DrawControls({
     setIsAccepting(true);
     const id = toast.loading("Accepting draw...");
     try {
-      const result = await sdk.acceptDraw({ gameId });
+      const result = await sdk.acceptDraw(gameId);
       console.log("result:", result.signature);
       onAcceptDraw();
 
@@ -134,7 +133,7 @@ export function DrawControls({
     setIsRejecting(true);
     const id = toast.loading("Rejecting draw...");
     try {
-      const result = await sdk.rejectDraw({ gameId });
+      const result = await sdk.rejectDraw(gameId);
       console.log("result:", result.signature);
       onRejectDraw();
       toast.success("Draw rejected successfully", {

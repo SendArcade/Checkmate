@@ -110,9 +110,7 @@ export function RewardClaim({
     setIsClaiming(true);
     const id = toast.loading("Claiming your reward...");
     try {
-      const result = await sdk.claimWinnings({
-        gameId,
-      });
+      const result = await sdk.claimWinnings(gameId);
 
       console.log("Claim result:", result.signature);
 

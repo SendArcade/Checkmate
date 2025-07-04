@@ -60,9 +60,7 @@ export function GameActions({
     setIsForfeiting(true);
     const id = toast.loading("Processing forfeit...");
     try {
-      const result = await sdk.forfeitGame({
-        gameId,
-      });
+      const result = await sdk.forfeitGame(gameId);
 
       console.log("result:", result.signature);
 
@@ -86,9 +84,7 @@ export function GameActions({
     setIsCanceling(true);
     const id = toast.loading("Processing cancellation...");
     try {
-      const result = await sdk.cancelGame({
-        gameId,
-      });
+      const result = await sdk.cancelGame(gameId);
 
       console.log("result:", result.signature);
 

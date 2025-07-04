@@ -2,6 +2,7 @@ import {
   Connection,
   SystemProgram,
   GetProgramAccountsFilter,
+  Commitment,
 } from "@solana/web3.js";
 import { Program, BN, type IdlTypes } from "@coral-xyz/anchor";
 import invariant from "invariant";
@@ -50,15 +51,25 @@ import {
 } from "./parser";
 
 export class ChessGameSDK {
-  private program: Program<Chess>;
+  private _connection: Connection;
+  private _erConnection: Connection;
+  // private program: Program<Chess>;
   private utils: ChessUtils;
 
-  constructor(connection: Connection) {
-    this.program = new Program(chessIdl as Chess, {
-      connection: connection,
-    });
+  constructor(
+    rpcUrl: string,
+    erRpcUrl: string,
+    commitment: Commitment = "confirmed"
+  ) {
+    this._connection = new Connection(rpcUrl, commitment);
+    this._erConnection = new Connection(erRpcUrl, commitment);
 
     this.utils = new ChessUtils();
+  }
+
+  private getProgram(er: boolean = false) {
+    const connection = er ? this._erConnection : this._connection;
+    return new Program<Chess>(chessIdl as Chess, { connection });
   }
 
   /**
@@ -69,8 +80,8 @@ export class ChessGameSDK {
   ): Promise<InitializeProgramIx> {
     const [gameRegistryPDA] = getGameRegistryPDA();
 
-    const instruction = await this.program.methods
-      .initialize()
+    const instruction = await this.getProgram()
+      .methods.initialize()
       .accountsPartial({
         authority: params.admin,
         gameRegistry: gameRegistryPDA,
@@ -101,8 +112,8 @@ export class ChessGameSDK {
     const [gameEscrowPDA] = getGameEscrowPDA(gameAccountPDA);
     const [moveHistoryPDA] = getMoveHistoryPDA(gameAccountPDA);
 
-    const instruction = await this.program.methods
-      .createGame(
+    const instruction = await this.getProgram()
+      .methods.createGame(
         params.entryFee,
         params.timeControl,
         params.ratedGame || false,
@@ -131,8 +142,8 @@ export class ChessGameSDK {
   async cancelGameIx(params: CancelParams): Promise<CancelGameIxs> {
     const [gameAccountPDA] = getGameAccountPDA(params.gameId);
 
-    const instruction = await this.program.methods
-      .cancelGame()
+    const instruction = await this.getProgram()
+      .methods.cancelGame()
       .accountsPartial({
         creator: params.creator,
         gameAccount: gameAccountPDA,
@@ -154,8 +165,8 @@ export class ChessGameSDK {
     const [gameEscrowPDA] = getGameEscrowPDA(gameAccountPDA);
     const [moveHistoryPDA] = getMoveHistoryPDA(gameAccountPDA);
 
-    const instruction = await this.program.methods
-      .joinGame()
+    const instruction = await this.getProgram()
+      .methods.joinGame()
       .accountsPartial({
         joiner: params.player,
         gameRegistry: gameRegistryPDA,
@@ -190,8 +201,8 @@ export class ChessGameSDK {
         ? this.utils.squareToIndex(params.toSquare)
         : params.toSquare;
 
-    const instruction = await this.program.methods
-      .makeMove(
+    const instruction = await this.getProgram()
+      .methods.makeMove(
         fromSquare,
         toSquare,
         params.promotionPiece
@@ -220,8 +231,8 @@ export class ChessGameSDK {
     const [gameAccountPDA] = getGameAccountPDA(params.gameId);
     const [gameEscrowPDA] = getGameEscrowPDA(gameAccountPDA);
 
-    const instruction = await this.program.methods
-      .claimWinnings()
+    const instruction = await this.getProgram()
+      .methods.claimWinnings()
       .accountsPartial({
         claimer: params.player,
         gameAccount: gameAccountPDA,
@@ -242,8 +253,8 @@ export class ChessGameSDK {
   async offerDrawIx(params: OfferDrawParams): Promise<OfferDrawIxs> {
     const [gameAccountPDA] = getGameAccountPDA(params.gameId);
 
-    const instruction = await this.program.methods
-      .offerDraw()
+    const instruction = await this.getProgram()
+      .methods.offerDraw()
       .accountsPartial({
         player: params.player,
         gameAccount: gameAccountPDA,
@@ -261,8 +272,8 @@ export class ChessGameSDK {
   async rejectDrawIx(params: RejectDrawParams): Promise<RejectDrawIxs> {
     const [gameAccountPDA] = getGameAccountPDA(params.gameId);
 
-    const instruction = await this.program.methods
-      .rejectDraw()
+    const instruction = await this.getProgram()
+      .methods.rejectDraw()
       .accountsPartial({
         player: params.player,
         gameAccount: gameAccountPDA,
@@ -281,8 +292,8 @@ export class ChessGameSDK {
   async acceptDrawIx(params: AcceptDrawParams): Promise<AcceptDrawIxs> {
     const [gameAccountPDA] = getGameAccountPDA(params.gameId);
 
-    const instruction = await this.program.methods
-      .acceptDraw()
+    const instruction = await this.getProgram()
+      .methods.acceptDraw()
       .accountsPartial({
         player: params.player,
         gameAccount: gameAccountPDA,
@@ -301,8 +312,8 @@ export class ChessGameSDK {
   async forfeitGameIx(params: ForfeitParams): Promise<ForfeitIxs> {
     const [gameAccountPDA] = getGameAccountPDA(params.gameId);
 
-    const instruction = await this.program.methods
-      .forfeitGame()
+    const instruction = await this.getProgram()
+      .methods.forfeitGame()
       .accountsPartial({
         player: params.player,
         gameAccount: gameAccountPDA,
@@ -318,9 +329,11 @@ export class ChessGameSDK {
   /**
    * Get game registry data
    */
-  async getGameRegistry(): Promise<GameRegistryData> {
+  async getGameRegistry(er: boolean = false): Promise<GameRegistryData> {
     const [gameRegistryPDA] = getGameRegistryPDA();
-    const data = await this.program.account.gameRegistry.fetch(gameRegistryPDA);
+    const data = await this.getProgram(er).account.gameRegistry.fetch(
+      gameRegistryPDA
+    );
 
     return {
       totalGamesCreated: data.totalGamesCreated.toNumber(),
@@ -335,9 +348,14 @@ export class ChessGameSDK {
   /**
    * Get game account data
    */
-  async getGameAccount(gameId: number): Promise<GameAccountData | null> {
+  async getGameAccount(
+    gameId: number,
+    er: boolean = false
+  ): Promise<GameAccountData | null> {
     const [gameAccountPDA] = getGameAccountPDA(gameId);
-    const data = await this.program.account.gameAccount.fetch(gameAccountPDA);
+    const data = await this.getProgram(er).account.gameAccount.fetch(
+      gameAccountPDA
+    );
 
     return parseGameAccountData(data);
   }
@@ -345,15 +363,18 @@ export class ChessGameSDK {
   /**
    * Get complete game information
    */
-  async getGameInfo(gameId: number): Promise<GameInfo | null> {
+  async getGameInfo(
+    gameId: number,
+    er: boolean = false
+  ): Promise<GameInfo | null> {
     const [gameAccountPDA] = getGameAccountPDA(gameId);
     const [gameEscrowPDA] = getGameEscrowPDA(gameAccountPDA);
     const [moveHistoryPDA] = getMoveHistoryPDA(gameAccountPDA);
 
     const [gameData, escrowData, moveHistoryData] = await Promise.all([
-      this.program.account.gameAccount.fetch(gameAccountPDA),
-      this.program.account.gameEscrow.fetch(gameEscrowPDA),
-      this.program.account.moveHistory.fetch(moveHistoryPDA),
+      this.getProgram(er).account.gameAccount.fetch(gameAccountPDA),
+      this.getProgram(er).account.gameEscrow.fetch(gameEscrowPDA),
+      this.getProgram(er).account.moveHistory.fetch(moveHistoryPDA),
     ]);
 
     return {
@@ -368,9 +389,10 @@ export class ChessGameSDK {
    * Get games by filter
    */
   async getGames(
-    filters?: Buffer | GetProgramAccountsFilter[]
+    filters?: Buffer | GetProgramAccountsFilter[],
+    er: boolean = false
   ): Promise<GameAccountData[]> {
-    const allGames = await this.program.account.gameAccount.all(filters);
+    const allGames = await this.getProgram(er).account.gameAccount.all(filters);
 
     return allGames.map((pAccount) => parseGameAccountData(pAccount.account));
   }
@@ -378,9 +400,12 @@ export class ChessGameSDK {
   /**
    * Get current game state for chess engine
    */
-  async getGameState(gameId: number): Promise<GameState | null> {
+  async getGameState(
+    gameId: number,
+    er: boolean = false
+  ): Promise<GameState | null> {
     try {
-      const gameData = await this.getGameAccount(gameId);
+      const gameData = await this.getGameAccount(gameId, er);
       if (!gameData) return null;
 
       return this.utils.parseGameState(gameData);
@@ -396,11 +421,16 @@ export class ChessGameSDK {
   /**
    * Get escrow data for a game
    */
-  async getGameEscrowData(gameId: number): Promise<GameEscrowData | null> {
+  async getGameEscrowData(
+    gameId: number,
+    er: boolean = false
+  ): Promise<GameEscrowData | null> {
     const [gameAccountPDA] = getGameAccountPDA(gameId);
     const [gameEscrowPDA] = getGameEscrowPDA(gameAccountPDA);
 
-    const data = await this.program.account.gameEscrow.fetch(gameEscrowPDA);
+    const data = await this.getProgram(er).account.gameEscrow.fetch(
+      gameEscrowPDA
+    );
 
     if (!data) return null;
 
@@ -410,9 +440,13 @@ export class ChessGameSDK {
   /**
    * Get legal moves for current position
    */
-  async getLegalMoves(gameId: number, square?: number): Promise<LegalMove[]> {
+  async getLegalMoves(
+    gameId: number,
+    square?: number,
+    er: boolean = false
+  ): Promise<LegalMove[]> {
     try {
-      const gameData = await this.getGameAccount(gameId);
+      const gameData = await this.getGameAccount(gameId, er);
       if (!gameData) return [];
 
       return this.utils.getLegalMoves(
