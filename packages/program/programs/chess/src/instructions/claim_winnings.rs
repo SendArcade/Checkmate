@@ -1,8 +1,10 @@
 use anchor_lang::prelude::*;
+use anchor_spl::token_interface::{Mint, TokenAccount, TokenInterface};
 
 use crate::{
-    error::ChessError, GameAccount, GameEscrow, GameRegistry, GameResult, GameStatus, PlayerColor,
-    GAME_ESCROW_SEED, GAME_REGISTRY_SEED, GAME_SEED,
+    error::ChessError, transfer_from_pool, GameAccount, GameResult, GameStatus, IntegratorConfig,
+    PlatformConfig, PlayerColor, GAME_AUTHORITY_SEED, GAME_SEED, INTEGRATOR_SEED,
+    PLATFORM_CONFIG_SEED,
 };
 
 #[derive(Accounts)]
@@ -11,11 +13,46 @@ pub struct ClaimWinnings<'info> {
     pub claimer: Signer<'info>,
 
     #[account(
-        mut,
-        seeds = [GAME_REGISTRY_SEED],
-        bump = game_registry.registry_bump
+        seeds = [PLATFORM_CONFIG_SEED.as_ref()],
+        bump = platform_config.bump,
     )]
-    pub game_registry: Account<'info, GameRegistry>,
+    pub platform_config: Account<'info, PlatformConfig>,
+
+    #[account(
+        mut,
+        seeds = [INTEGRATOR_SEED, integrator_config.integrator.as_ref()],
+        bump
+    )]
+    pub integrator_config: Account<'info, IntegratorConfig>,
+
+    /// CHECK: game authority
+    #[account(
+        seeds = [
+            GAME_AUTHORITY_SEED.as_ref(),
+        ],
+        bump,
+    )]
+    pub game_authority: UncheckedAccount<'info>,
+
+    #[account(
+        mint::token_program = token_program,
+    )]
+    pub token_mint: Box<InterfaceAccount<'info, Mint>>,
+
+    #[account(
+        token::mint = token_mint,
+        token::authority = game_authority,
+        token::token_program = token_program,
+    )]
+    pub token_vault: Box<InterfaceAccount<'info, TokenAccount>>,
+
+    #[account(
+        mut,
+        associated_token::mint = token_mint,
+        associated_token::authority = claimer,
+        associated_token::token_program = token_program
+    )]
+    pub player_token_account: InterfaceAccount<'info, TokenAccount>,
 
     #[account(
         mut,
@@ -28,28 +65,23 @@ pub struct ClaimWinnings<'info> {
     )]
     pub game_account: Account<'info, GameAccount>,
 
-    #[account(
-        mut,
-        seeds = [
-            GAME_ESCROW_SEED,
-            game_account.key().as_ref()
-        ],
-        bump = game_escrow.escrow_bump,
-        // constraint = !game_escrow.winnings_distributed @ ChessError::WinningsAlreadyDistributed
-    )]
-    pub game_escrow: Account<'info, GameEscrow>,
-
+    pub token_program: Interface<'info, TokenInterface>,
     pub system_program: Program<'info, System>,
 }
 
 impl<'info> ClaimWinnings<'info> {
     fn calculate_player_winnings(&self, player_color: &PlayerColor) -> Result<u64> {
         let game_account = &self.game_account;
-        let game_escrow = &self.game_escrow;
+        let platform_config = &self.platform_config;
+        let integrator_config = &self.integrator_config;
 
-        let total_pool = game_escrow.total_deposited;
-        let platform_fee = (total_pool * game_account.platform_fee_percentage as u64) / 100;
-        let distributable_amount = total_pool.saturating_sub(platform_fee);
+        let total_pool = game_account.total_deposited;
+        let platform_fee = (total_pool * platform_config.fee_basis_points as u64) / 10000;
+        let integrator_fee = (total_pool * integrator_config.fee_basis_points as u64) / 10000;
+
+        let distributable_amount = total_pool
+            .saturating_sub(platform_fee)
+            .saturating_sub(integrator_fee);
 
         let player_amount = match game_account.game_result {
             GameResult::Checkmate | GameResult::Resignation | GameResult::TimeOut => {
@@ -72,8 +104,8 @@ impl<'info> ClaimWinnings<'info> {
             | GameResult::InsufficientMaterial => distributable_amount / 2,
 
             GameResult::Abandoned => match player_color {
-                PlayerColor::White => game_escrow.white_deposit,
-                PlayerColor::Black => game_escrow.black_deposit,
+                PlayerColor::White => game_account.white_deposit,
+                PlayerColor::Black => game_account.black_deposit,
             },
 
             _ => {
@@ -85,33 +117,54 @@ impl<'info> ClaimWinnings<'info> {
     }
 
     fn finalize_distribution(&mut self) -> Result<()> {
-        let game_account = &self.game_account;
-        let game_escrow = &mut self.game_escrow;
-        let game_registry = &mut self.game_registry;
+        let game_account = &mut self.game_account;
+        let platform_config = &self.platform_config;
+        let integrator_config = &mut self.integrator_config;
 
-        let platform_fee = if game_account.game_result == GameResult::Abandoned {
-            0
+        let (platform_fee, integrator_fee) = if game_account.game_result == GameResult::Abandoned {
+            (0, 0)
         } else {
-            let total_pool = game_escrow.total_deposited;
-            (total_pool * game_account.platform_fee_percentage as u64) / 100
+            let total_pool = game_account.total_deposited;
+            let platform_fee = (total_pool * platform_config.fee_basis_points as u64) / 10000;
+            let integrator_fee = (total_pool * integrator_config.fee_basis_points as u64) / 10000;
+
+            (platform_fee, integrator_fee)
         };
 
         if platform_fee > 0 {
-            // Self::transfer_from_escrow(
-            //     escrow_info,
-            //     platform_fee_account,
-            //     platform_fee,
+            // transfer_from_pool(
+            //     game_escrow.to_account_info(),
+            //     &ctx.accounts.token_mint,
+            //     &ctx.accounts.token_vault,
+            //     &ctx.accounts.player_token_account,
+            //     &ctx.accounts.token_program,
+            //     claimer_amount,
             //     game_escrow.escrow_bump,
-            //     game_account.key(),
+            //     &ctx.accounts.game_account.key(),
             // )?;
 
-            game_registry.platform_fees_collected += platform_fee;
+            integrator_config.platform_fees_collected += platform_fee;
         }
 
-        game_escrow.distribution_complete = true;
-        // game_account.distribution_completed_at = Some(Clock::get()?.unix_timestamp);
+        if integrator_fee > 0 {
+            // transfer_from_pool(
+            //     game_escrow.to_account_info(),
+            //     &ctx.accounts.token_mint,
+            //     &ctx.accounts.token_vault,
+            //     &ctx.accounts.player_token_account,
+            //     &ctx.accounts.token_program,
+            //     claimer_amount,
+            //     game_escrow.escrow_bump,
+            //     &ctx.accounts.game_account.key(),
+            // )?;
 
-        game_registry.active_games_count = game_registry.active_games_count.saturating_sub(1);
+            integrator_config.platform_fees_collected += integrator_fee;
+        }
+
+        game_account.distribution_complete = true;
+
+        integrator_config.active_games_count =
+            integrator_config.active_games_count.saturating_sub(1);
 
         msg!("Distribution finalized for game {}", game_account.game_id);
         Ok(())
@@ -134,48 +187,42 @@ pub fn handler(ctx: Context<ClaimWinnings>) -> Result<()> {
     let player_color = claimer_color.unwrap();
 
     let already_claimed = match player_color {
-        PlayerColor::White => ctx.accounts.game_escrow.white_claimed,
-        PlayerColor::Black => ctx.accounts.game_escrow.black_claimed,
+        PlayerColor::White => ctx.accounts.game_account.white_claimed,
+        PlayerColor::Black => ctx.accounts.game_account.black_claimed,
     };
 
     require!(!already_claimed, ChessError::AlreadyClaimed);
 
     let claimer_amount = ctx.accounts.calculate_player_winnings(&player_color)?;
 
-    msg!(
-        "Player {:?} claiming {} lamports from game {}",
-        player_color,
-        claimer_amount,
-        ctx.accounts.game_account.game_id
-    );
-
-    let claimer = &mut ctx.accounts.claimer;
-    let game_escrow = &mut ctx.accounts.game_escrow;
-
     if claimer_amount > 0 {
-        let pda_balance_before = game_escrow.get_lamports();
-        game_escrow.sub_lamports(claimer_amount)?;
-        claimer.add_lamports(claimer_amount)?;
-        let pda_balance_after = game_escrow.get_lamports();
-        require_eq!(pda_balance_after, pda_balance_before - claimer_amount);
+        transfer_from_pool(
+            ctx.accounts.game_account.to_account_info(),
+            &ctx.accounts.token_mint,
+            &ctx.accounts.token_vault,
+            &ctx.accounts.player_token_account,
+            &ctx.accounts.token_program,
+            claimer_amount,
+            ctx.bumps.game_authority,
+        )?;
     }
+
+    let game_account = &mut ctx.accounts.game_account;
 
     match player_color {
         PlayerColor::White => {
-            game_escrow.white_claimed = true;
-            game_escrow.white_claimed_amount = claimer_amount;
+            game_account.white_claimed = true;
+            game_account.white_claimed_amount = claimer_amount;
         }
         PlayerColor::Black => {
-            game_escrow.black_claimed = true;
-            game_escrow.black_claimed_amount = claimer_amount;
+            game_account.black_claimed = true;
+            game_account.black_claimed_amount = claimer_amount;
         }
     }
 
-    if game_escrow.white_claimed && game_escrow.black_claimed {
+    if game_account.white_claimed && game_account.black_claimed {
         ctx.accounts.finalize_distribution()?;
     }
-
-    msg!("Claim successful: {} lamports transferred", claimer_amount);
 
     Ok(())
 }

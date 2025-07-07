@@ -61,7 +61,6 @@ pub fn handler(ctx: Context<RejectDraw>) -> Result<()> {
 
     let player_color = game_account.get_player_color(&player.key()).unwrap();
 
-    // Clear draw offer state (game continues)
     game_account.draw_offer_pending = false;
     game_account.draw_offered_by = None;
     game_account.draw_offered_at = None;

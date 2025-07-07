@@ -64,12 +64,9 @@ export class ChessTestUtils {
    * Get the PDA for a specific game
    */
   getGameAccountPDA(gameId: number): [PublicKey, number] {
-    // const gameIdBuffer = Buffer.alloc(8);
-    // gameIdBuffer.writeBigUInt64LE(BigInt(gameId), 0);
-
     return PublicKey.findProgramAddressSync(
       [
-        anchor.utils.bytes.utf8.encode("game"),
+        anchor.utils.bytes.utf8.encode("chess_game"),
         new anchor.BN(gameId).toArrayLike(Buffer, "le", 8),
       ],
       this.program.programId
@@ -188,7 +185,7 @@ export class ChessTestUtils {
   ): TestGameData {
     return {
       gameId: 1,
-      entryFee: 1000000, // 0.001 SOL
+      entryFee: 100 * 10 ** 6, // 100 USDC
       timeControl: {
         initialTime: 600, // 10 minutes
         increment: 5, // 5 seconds

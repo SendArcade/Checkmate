@@ -1,8 +1,9 @@
 use anchor_lang::prelude::*;
+use anchor_spl::token_interface::{Mint, TokenAccount, TokenInterface};
 
 use crate::{
-    error::ChessError, GameAccount, GameEscrow, GameRegistry, GameResult, GameStatus,
-    GAME_ESCROW_SEED, GAME_REGISTRY_SEED, GAME_SEED,
+    error::ChessError, transfer_from_pool, GameAccount, GameResult, GameStatus, IntegratorConfig,
+    GAME_AUTHORITY_SEED, GAME_SEED, INTEGRATOR_SEED,
 };
 
 #[derive(Accounts)]
@@ -12,10 +13,19 @@ pub struct CancelGame<'info> {
 
     #[account(
         mut,
-        seeds = [GAME_REGISTRY_SEED],
-        bump = game_registry.registry_bump
+        seeds = [INTEGRATOR_SEED, integrator_config.integrator.as_ref()],
+        bump
     )]
-    pub game_registry: Account<'info, GameRegistry>,
+    pub integrator_config: Account<'info, IntegratorConfig>,
+
+    /// CHECK: game authority
+    #[account(
+        seeds = [
+            GAME_AUTHORITY_SEED.as_ref(),
+        ],
+        bump,
+    )]
+    pub game_authority: UncheckedAccount<'info>,
 
     #[account(
         mut,
@@ -30,15 +40,26 @@ pub struct CancelGame<'info> {
     pub game_account: Account<'info, GameAccount>,
 
     #[account(
-        mut,
-        seeds = [
-            GAME_ESCROW_SEED,
-            game_account.key().as_ref()
-        ],
-        bump = game_escrow.escrow_bump
+        mint::token_program = token_program,
     )]
-    pub game_escrow: Account<'info, GameEscrow>,
+    pub token_mint: Box<InterfaceAccount<'info, Mint>>,
 
+    #[account(
+        token::mint = token_mint,
+        token::authority = game_authority,
+        token::token_program = token_program,
+    )]
+    pub token_vault: Box<InterfaceAccount<'info, TokenAccount>>,
+
+    #[account(
+        mut,
+        associated_token::mint = token_mint,
+        associated_token::authority = creator,
+        associated_token::token_program = token_program
+    )]
+    pub player_token_account: InterfaceAccount<'info, TokenAccount>,
+
+    pub token_program: Interface<'info, TokenInterface>,
     pub system_program: Program<'info, System>,
 }
 
@@ -70,23 +91,25 @@ pub fn handler(ctx: Context<CancelGame>) -> Result<()> {
     ctx.accounts.validate()?;
 
     let game_account = &mut ctx.accounts.game_account;
-    let game_escrow = &mut ctx.accounts.game_escrow;
-    let game_registry = &mut ctx.accounts.game_registry;
-    let creator = &ctx.accounts.creator;
+    let integrator_config = &mut ctx.accounts.integrator_config;
     let clock = Clock::get()?;
     let entry_fee = game_account.entry_fee;
 
-    if entry_fee > 0 && game_escrow.white_deposit > 0 {
-        let pda_balance_before = game_escrow.get_lamports();
-        game_escrow.sub_lamports(entry_fee)?;
-        creator.add_lamports(entry_fee)?;
-        let pda_balance_after = game_escrow.get_lamports();
-        require_eq!(pda_balance_after, pda_balance_before - entry_fee);
+    if entry_fee > 0 && game_account.white_deposit > 0 {
+        transfer_from_pool(
+            ctx.accounts.game_authority.to_account_info(),
+            &ctx.accounts.token_mint,
+            &ctx.accounts.token_vault,
+            &ctx.accounts.player_token_account,
+            &ctx.accounts.token_program,
+            entry_fee,
+            ctx.bumps.game_authority,
+        )?;
 
-        game_escrow.white_deposit = 0;
-        game_escrow.total_deposited = 0;
+        game_account.white_deposit = 0;
+        game_account.total_deposited = 0;
 
-        game_registry.total_volume = game_registry
+        integrator_config.total_volume = integrator_config
             .total_volume
             .saturating_sub(game_account.entry_fee);
     }
@@ -95,7 +118,7 @@ pub fn handler(ctx: Context<CancelGame>) -> Result<()> {
     game_account.game_result = GameResult::Abandoned;
     game_account.finished_at = Some(clock.unix_timestamp);
 
-    game_registry.active_games_count = game_registry.active_games_count.saturating_sub(1);
+    integrator_config.active_games_count = integrator_config.active_games_count.saturating_sub(1);
 
     game_account.clear_draw_offer();
 

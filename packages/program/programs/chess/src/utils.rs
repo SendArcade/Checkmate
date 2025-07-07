@@ -1,9 +1,11 @@
-use anchor_lang::prelude::*;
-use anchor_lang::system_program;
+use anchor_lang::{prelude::*, solana_program::program::invoke_signed};
+use anchor_spl::{token_2022::spl_token_2022, token_interface::{
+    transfer_checked, Mint, TokenAccount, TokenInterface, TransferChecked,
+}};
 
 use crate::{
     error::ChessError, CastlingRights, ChessMove, GameAccount, GameResult, GameStatus, PieceType,
-    PlayerColor, SpecialMove, GAME_ESCROW_SEED,
+    PlayerColor, SpecialMove, TOKEN_VAULT_SEED,
 };
 
 pub fn get_piece_type(piece_byte: u8) -> PieceType {
@@ -782,32 +784,125 @@ pub fn is_insufficient_material(board: &[u8; 64]) -> Result<bool> {
 }
 
 //
-pub fn transfer_from_escrow<'info>(
-    escrow_info: &AccountInfo<'info>,
-    recipient_info: &AccountInfo<'info>,
-    amount: u64,
-    escrow_bump: u8,
-    game_account_key: Pubkey,
-) -> Result<()> {
-    if amount == 0 {
-        return Ok(());
-    }
+// pub fn transfer_from_escrow<'info>(
+//     escrow_info: &AccountInfo<'info>,
+//     recipient_info: &AccountInfo<'info>,
+//     amount: u64,
+//     escrow_bump: u8,
+//     game_account_key: Pubkey,
+// ) -> Result<()> {
+//     if amount == 0 {
+//         return Ok(());
+//     }
 
-    let transfer_instruction = system_program::Transfer {
-        from: escrow_info.clone(),
-        to: recipient_info.clone(),
+//     let transfer_instruction = system_program::Transfer {
+//         from: escrow_info.clone(),
+//         to: recipient_info.clone(),
+//     };
+
+//     let seeds = &[GAME_ESCROW_SEED, game_account_key.as_ref(), &[escrow_bump]];
+
+//     let signer_seeds = [&seeds[..]];
+
+//     // let signer_seeds = &[GAME_ESCROW_SEED, game_account_key.as_ref(), &[escrow_bump]];
+
+//     let cpi_context =
+//         CpiContext::new_with_signer(escrow_info.clone(), transfer_instruction, &signer_seeds);
+
+//     system_program::transfer(cpi_context, amount)?;
+
+//     Ok(())
+// }
+
+pub fn transfer_tokens<'info>(
+    from: &InterfaceAccount<'info, TokenAccount>,
+    to: &InterfaceAccount<'info, TokenAccount>,
+    amount: &u64,
+    mint: &InterfaceAccount<'info, Mint>,
+    authority: &Signer<'info>,
+    token_program: &Interface<'info, TokenInterface>,
+) -> Result<()> {
+    let transfer_accounts = TransferChecked {
+        from: from.to_account_info(),
+        mint: mint.to_account_info(),
+        to: to.to_account_info(),
+        authority: authority.to_account_info(),
     };
 
-    let seeds = &[GAME_ESCROW_SEED, game_account_key.as_ref(), &[escrow_bump]];
+    let cpi_context = CpiContext::new(token_program.to_account_info(), transfer_accounts);
 
-    let signer_seeds = [&seeds[..]];
+    transfer_checked(cpi_context, *amount, mint.decimals)
+}
 
-    // let signer_seeds = &[GAME_ESCROW_SEED, game_account_key.as_ref(), &[escrow_bump]];
+pub fn transfer_from_user<'a, 'c: 'info, 'info>(
+    authority: &'a Signer<'info>,
+    token_mint: &'a InterfaceAccount<'info, Mint>,
+    token_owner_account: &'a InterfaceAccount<'info, TokenAccount>,
+    destination_token_account: &'a InterfaceAccount<'info, TokenAccount>,
+    token_program: &'a Interface<'info, TokenInterface>,
+    amount: u64,
+) -> Result<()> {
+    let accounts = TransferChecked {
+        from: token_owner_account.to_account_info(),
+        mint: token_mint.to_account_info(),
+        to: destination_token_account.to_account_info(),
+        authority: authority.to_account_info(),
+    };
 
-    let cpi_context =
-        CpiContext::new_with_signer(escrow_info.clone(), transfer_instruction, &signer_seeds);
+    let cpi_context = CpiContext::new(token_program.to_account_info(), accounts);
 
-    system_program::transfer(cpi_context, amount)?;
+    transfer_checked(cpi_context, amount, token_mint.decimals)?;
+
+    Ok(())
+}
+
+pub fn transfer_from_pool<'c: 'info, 'info>(
+    pool_authority: AccountInfo<'info>,
+    token_mint: &InterfaceAccount<'info, Mint>,
+    token_vault: &InterfaceAccount<'info, TokenAccount>,
+    token_owner_account: &InterfaceAccount<'info, TokenAccount>,
+    token_program: &Interface<'info, TokenInterface>,
+    amount: u64,
+    bump: u8,
+) -> Result<()> {
+    // let accounts = TransferChecked {
+    //     from: token_vault.to_account_info(),
+    //     mint: token_mint.to_account_info(),
+    //     to: token_owner_account.to_account_info(),
+    //     authority: pool_authority,
+    // };
+
+    // let signer_seeds = game_authority_seeds!(bump);
+
+    // let cpi_context = CpiContext::new_with_signer(
+    //     token_program.to_account_info(),
+    //     accounts,
+    //     &[&signer_seeds[..]],
+    // );
+
+    // transfer_checked(cpi_context, amount, token_mint.decimals)?;
+
+    let signer_seeds = game_authority_seeds!(bump);
+
+    let instruction = spl_token_2022::instruction::transfer_checked(
+        token_program.key,
+        &token_vault.key(),
+        &token_mint.key(),
+        &token_owner_account.key(),
+        &pool_authority.key(),
+        &[],
+        amount,
+        token_mint.decimals,
+    )?;
+
+    let account_infos = vec![
+        token_vault.to_account_info(),
+        token_mint.to_account_info(),
+        token_owner_account.to_account_info(),
+        pool_authority.to_account_info(),
+    ];
+
+    invoke_signed(&instruction, &account_infos, &[&signer_seeds[..]])?;
 
     Ok(())
 }

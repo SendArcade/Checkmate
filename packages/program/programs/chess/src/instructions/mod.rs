@@ -1,8 +1,9 @@
+pub mod platform;
 pub mod claim_winnings;
 pub mod close_game;
 pub mod create_game;
 pub mod forfeit_game;
-pub mod initialize;
+pub mod initialize_integrator;
 pub mod join_game;
 pub mod make_move;
 pub mod offer_draw;
@@ -10,11 +11,12 @@ pub mod reject_draw;
 pub mod accept_draw;
 pub mod cancel_game;
 
+pub use platform::*;
 pub use claim_winnings::*;
 pub use close_game::*;
 pub use create_game::*;
 pub use forfeit_game::*;
-pub use initialize::*;
+pub use initialize_integrator::*;
 pub use join_game::*;
 pub use make_move::*;
 pub use offer_draw::*;

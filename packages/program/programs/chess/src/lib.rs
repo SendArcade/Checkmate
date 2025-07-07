@@ -1,5 +1,8 @@
 #![allow(unexpected_cfgs)]
 
+#[macro_use]
+pub mod macros;
+
 pub mod constants;
 pub mod error;
 pub mod instructions;
@@ -7,10 +10,7 @@ pub mod state;
 pub mod utils;
 
 use anchor_lang::prelude::*;
-use ephemeral_rollups_sdk::{
-    anchor::{commit, delegate, ephemeral},
-    ephem::commit_and_undelegate_accounts,
-};
+use ephemeral_rollups_sdk::anchor::ephemeral;
 
 pub use constants::*;
 pub use instructions::*;
@@ -25,8 +25,25 @@ pub mod chess {
 
     use super::*;
 
-    pub fn initialize(ctx: Context<Initialize>) -> Result<()> {
-        initialize::handler(ctx)
+    pub fn create_platform_config(
+        ctx: Context<CreatePlatformConfig>,
+        fee_basis_points: u16,
+    ) -> Result<()> {
+        platform::create_platform_config(ctx, fee_basis_points)
+    }
+
+    pub fn update_platform_config(
+        ctx: Context<UpdatePlatformConfig>,
+        fee_basis_points: Option<u16>,
+    ) -> Result<()> {
+        platform::update_platform_config(ctx, fee_basis_points)
+    }
+
+    pub fn initialize_integrator(
+        ctx: Context<InitializeIntegrator>,
+        fee_basis_points: u16,
+    ) -> Result<()> {
+        initialize_integrator::handler(ctx, fee_basis_points)
     }
 
     pub fn create_game(
@@ -76,55 +93,7 @@ pub mod chess {
         claim_winnings::handler(ctx)
     }
 
-    pub fn commit_and_undelegate_game_account(
-        ctx: Context<CommitAndUndelegateGameAccount>,
-    ) -> Result<()> {
-        commit_and_undelegate_accounts(
-            &ctx.accounts.payer,
-            vec![&ctx.accounts.game_account.to_account_info()],
-            &ctx.accounts.magic_context,
-            &ctx.accounts.magic_program,
-        )?;
-
-        Ok(())
-    }
-
     pub fn close_game(ctx: Context<CloseGame>) -> Result<()> {
         close_game::handler(ctx)
     }
-}
-
-#[delegate]
-#[derive(Accounts)]
-pub struct DelegateGameAccount<'info> {
-    #[account(mut)]
-    pub payer: Signer<'info>,
-
-    #[account(
-        mut,
-        del,
-        seeds = [
-            GAME_SEED,
-            game_account.game_id.to_le_bytes().as_ref()
-        ],
-        bump = game_account.bump,
-    )]
-    pub game_account: Account<'info, GameAccount>,
-}
-
-#[commit]
-#[derive(Accounts)]
-pub struct CommitAndUndelegateGameAccount<'info> {
-    #[account(mut)]
-    pub payer: Signer<'info>,
-
-    #[account(
-        mut,
-        seeds = [
-            GAME_SEED,
-            game_account.game_id.to_le_bytes().as_ref()
-        ],
-        bump = game_account.bump,
-    )]
-    pub game_account: Account<'info, GameAccount>,
 }

@@ -2,6 +2,9 @@ use anchor_lang::prelude::*;
 
 #[error_code]
 pub enum ChessError {
+    #[msg("Invalid admin")]
+    InvalidAdmin, 
+    
     #[msg("Entry fee is too high")]
     EntryFeeTooHigh,
 

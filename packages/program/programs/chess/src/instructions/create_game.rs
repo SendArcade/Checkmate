@@ -1,8 +1,13 @@
 use anchor_lang::prelude::*;
+use anchor_spl::{
+    associated_token::AssociatedToken,
+    token_interface::{Mint, TokenAccount, TokenInterface},
+};
 
 use crate::{
-    error::ChessError, ChessMove, GameAccount, GameEscrow, GameRegistry, MoveHistory, TimeControl,
-    GAME_ESCROW_SEED, GAME_REGISTRY_SEED, GAME_SEED, MOVE_HISTORY_SEED,
+    error::ChessError, transfer_from_user, ChessMove, GameAccount, IntegratorConfig, MoveHistory,
+    TimeControl, GAME_AUTHORITY_SEED, GAME_SEED, INTEGRATOR_SEED, MOVE_HISTORY_SEED,
+    TOKEN_VAULT_SEED,
 };
 
 #[derive(Accounts)]
@@ -13,10 +18,19 @@ pub struct CreateGame<'info> {
 
     #[account(
         mut,
-        seeds = [GAME_REGISTRY_SEED],
-        bump = game_registry.registry_bump
+        seeds = [INTEGRATOR_SEED, integrator_config.integrator.as_ref()],
+        bump
     )]
-    pub game_registry: Box<Account<'info, GameRegistry>>,
+    pub integrator_config: Account<'info, IntegratorConfig>,
+
+    /// CHECK: game authority
+    #[account(
+        seeds = [
+            GAME_AUTHORITY_SEED.as_ref(),
+        ],
+        bump,
+    )]
+    pub game_authority: UncheckedAccount<'info>,
 
     #[account(
         init,
@@ -24,24 +38,40 @@ pub struct CreateGame<'info> {
         space = 8 + GameAccount::INIT_SPACE,
         seeds = [
             GAME_SEED,
-            &game_registry.next_game_id.to_le_bytes()
+            integrator_config.integrator.as_ref(),
+            &integrator_config.next_game_id.to_le_bytes()
         ],
         bump
     )]
     pub game_account: Box<Account<'info, GameAccount>>,
 
-    /// CHECK: This account will be initialized as a system account to hold SOL
+    #[account(
+        mint::token_program = token_program,
+    )]
+    pub token_mint: Box<InterfaceAccount<'info, Mint>>,
+
+    #[account(
+        mut,
+        associated_token::mint = token_mint,
+        associated_token::authority = creator,
+        associated_token::token_program = token_program
+    )]
+    pub creator_token_account: InterfaceAccount<'info, TokenAccount>,
+
     #[account(
         init,
-        payer = creator,
-        space = 8+ GameEscrow::INIT_SPACE,
         seeds = [
-            GAME_ESCROW_SEED,
-            game_account.key().as_ref()
+            TOKEN_VAULT_SEED.as_ref(),
+            token_mint.key().as_ref(),
+            game_account.key().as_ref(),
         ],
+        token::mint = token_mint,
+        token::authority = game_authority,
+        token::token_program = token_program,
+        payer = creator,
         bump
     )]
-    pub game_escrow: Box<Account<'info, GameEscrow>>,
+    pub token_vault: Box<InterfaceAccount<'info, TokenAccount>>,
 
     #[account(
         init,
@@ -55,12 +85,13 @@ pub struct CreateGame<'info> {
     )]
     pub move_history: AccountLoader<'info, MoveHistory>,
 
+    pub token_program: Interface<'info, TokenInterface>,
+    pub associated_token_program: Program<'info, AssociatedToken>,
     pub system_program: Program<'info, System>,
 }
 
 impl<'info> CreateGame<'info> {
     pub fn validate(&self, entry_fee: u64) -> Result<()> {
-        // Validate entry fee is reasonable (not too high to prevent accidents)
         require!(
             entry_fee <= 10_000_000_000, // 10 SOL max
             ChessError::EntryFeeTooHigh
@@ -79,66 +110,52 @@ pub fn handler(
 ) -> Result<()> {
     ctx.accounts.validate(entry_fee)?;
 
-    let game_registry = &mut ctx.accounts.game_registry;
+    let integrator_config = &mut ctx.accounts.integrator_config;
     let game_account = &mut ctx.accounts.game_account;
-    let game_escrow = &mut ctx.accounts.game_escrow;
     let move_history = &mut ctx.accounts.move_history.load_init()?;
     let creator = &ctx.accounts.creator;
 
-    let game_id = game_registry.next_game_id;
-    game_registry.next_game_id += 1;
-    game_registry.total_games_created += 1;
-    game_registry.active_games_count += 1;
+    let game_id = integrator_config.next_game_id;
+    integrator_config.next_game_id += 1;
+    integrator_config.total_games_created += 1;
+    integrator_config.active_games_count += 1;
 
     game_account.set_inner(GameAccount::new(
         game_id,
         ctx.bumps.game_account,
         creator.key(),
         entry_fee,
+        ctx.accounts.token_mint.key(),
+        ctx.accounts.token_vault.key(),
         time_control,
         rated_game,
     ));
 
     game_account.allow_draw_offers = allow_draw_offers;
 
-    // Initialize game escrow
-    game_escrow.game_account = game_account.key();
-    game_escrow.escrow_bump = ctx.bumps.game_escrow;
-    game_escrow.total_deposited = 0;
-    game_escrow.white_deposit = 0;
-    game_escrow.black_deposit = 0;
-    game_escrow.platform_fee_reserved = 0;
-    game_escrow.is_locked = false;
-
-    // // Initialize move history
+    // Initialize move history
     move_history.game_account = game_account.key();
     move_history.history_bump = ctx.bumps.move_history;
     move_history.moves = [ChessMove::default(); 50];
     move_history.move_count = 0;
 
-    // If entry fee is required, handle the deposit from creator (white player)
     if entry_fee > 0 {
-        let transfer_instruction = anchor_lang::system_program::Transfer {
-            from: creator.to_account_info(),
-            to: game_escrow.to_account_info(),
-        };
+        transfer_from_user(
+            &ctx.accounts.creator,
+            &ctx.accounts.token_mint,
+            &ctx.accounts.creator_token_account,
+            &ctx.accounts.token_vault,
+            &ctx.accounts.token_program,
+            entry_fee,
+        )?;
 
-        let cpi_context = CpiContext::new(
-            ctx.accounts.system_program.to_account_info(),
-            transfer_instruction,
-        );
-
-        anchor_lang::system_program::transfer(cpi_context, entry_fee)?;
-
-        game_escrow.white_deposit = entry_fee;
-        game_escrow.total_deposited = entry_fee;
+        game_account.white_deposit = entry_fee;
+        game_account.total_deposited = entry_fee;
         game_account.player_white_deposited = true;
         game_account.total_prize_pool = entry_fee;
 
-        game_registry.total_volume += entry_fee;
+        integrator_config.total_volume += entry_fee;
     }
-
-    msg!("Game created successfully with ID: {}", game_id);
 
     Ok(())
 }

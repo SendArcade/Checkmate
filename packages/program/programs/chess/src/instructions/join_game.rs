@@ -1,9 +1,10 @@
 use anchor_lang::prelude::*;
+use anchor_spl::token_interface::{Mint, TokenAccount, TokenInterface};
 use ephemeral_rollups_sdk::{anchor::delegate, cpi::DelegateConfig};
 
 use crate::{
-    error::ChessError, GameAccount, GameEscrow, GameRegistry, GameStatus, MoveHistory,
-    GAME_ESCROW_SEED, GAME_REGISTRY_SEED, GAME_SEED, MOVE_HISTORY_SEED,
+    error::ChessError, transfer_from_user, GameAccount, GameStatus, IntegratorConfig, MoveHistory,
+    GAME_AUTHORITY_SEED, GAME_SEED, INTEGRATOR_SEED, MOVE_HISTORY_SEED,
 };
 
 #[delegate]
@@ -14,10 +15,19 @@ pub struct JoinGame<'info> {
 
     #[account(
         mut,
-        seeds = [GAME_REGISTRY_SEED],
-        bump = game_registry.registry_bump
+        seeds = [INTEGRATOR_SEED, integrator_config.integrator.as_ref()],
+        bump
     )]
-    pub game_registry: Account<'info, GameRegistry>,
+    pub integrator_config: Account<'info, IntegratorConfig>,
+
+    /// CHECK: game authority
+    #[account(
+        seeds = [
+            GAME_AUTHORITY_SEED.as_ref(),
+        ],
+        bump,
+    )]
+    pub game_authority: UncheckedAccount<'info>,
 
     #[account(
         mut,
@@ -27,23 +37,35 @@ pub struct JoinGame<'info> {
             game_account.game_id.to_le_bytes().as_ref()
         ],
         bump = game_account.bump,
+        has_one = token_mint,
         constraint = game_account.can_accept_player() @ ChessError::GameNotWaiting
     )]
     pub game_account: Account<'info, GameAccount>,
 
     #[account(
-        mut,
-        seeds = [
-            GAME_ESCROW_SEED,
-            game_account.key().as_ref()
-        ],
-        bump = game_escrow.escrow_bump
+        mint::token_program = token_program,
     )]
-    pub game_escrow: Account<'info, GameEscrow>,
+    pub token_mint: Box<InterfaceAccount<'info, Mint>>,
+
+    #[account(
+        token::mint = token_mint,
+        token::authority = game_authority,
+        token::token_program = token_program,
+    )]
+    pub token_vault: Box<InterfaceAccount<'info, TokenAccount>>,
+
+    #[account(
+        mut,
+        associated_token::mint = token_mint,
+        associated_token::authority = joiner,
+        associated_token::token_program = token_program
+    )]
+    pub player_token_account: InterfaceAccount<'info, TokenAccount>,
 
     #[account(mut, del)]
     pub move_history: AccountLoader<'info, MoveHistory>,
 
+    pub token_program: Interface<'info, TokenInterface>,
     pub system_program: Program<'info, System>,
 }
 
@@ -78,13 +100,11 @@ pub fn handler(ctx: Context<JoinGame>) -> Result<()> {
         ctx.accounts.validate()?;
 
         let game_account = &mut ctx.accounts.game_account;
-        let game_escrow = &mut ctx.accounts.game_escrow;
-        let game_registry = &mut ctx.accounts.game_registry;
+        let integrator_config = &mut ctx.accounts.integrator_config;
         let joiner = &ctx.accounts.joiner;
 
         require!(game_account.can_accept_player(), ChessError::GameNotWaiting);
 
-        // Ensure joiner is not the same as white player
         require!(
             game_account.player_white != joiner.key(),
             ChessError::CannotJoinOwnGame
@@ -93,24 +113,21 @@ pub fn handler(ctx: Context<JoinGame>) -> Result<()> {
         game_account.player_black = Some(joiner.key());
 
         if game_account.entry_fee > 0 {
-            let transfer_instruction = anchor_lang::system_program::Transfer {
-                from: joiner.to_account_info(),
-                to: game_escrow.to_account_info(),
-            };
+            transfer_from_user(
+                &ctx.accounts.joiner,
+                &ctx.accounts.token_mint,
+                &ctx.accounts.player_token_account,
+                &ctx.accounts.token_vault,
+                &ctx.accounts.token_program,
+                game_account.entry_fee,
+            )?;
 
-            let cpi_context = CpiContext::new(
-                ctx.accounts.system_program.to_account_info(),
-                transfer_instruction,
-            );
-
-            anchor_lang::system_program::transfer(cpi_context, game_account.entry_fee)?;
-
-            game_escrow.black_deposit = game_account.entry_fee;
-            game_escrow.total_deposited += game_account.entry_fee;
+            game_account.black_deposit = game_account.entry_fee;
+            game_account.total_deposited += game_account.entry_fee;
             game_account.player_black_deposited = true;
             game_account.total_prize_pool += game_account.entry_fee;
 
-            game_registry.total_volume += game_account.entry_fee;
+            integrator_config.total_volume += game_account.entry_fee;
         } else {
             game_account.player_black_deposited = true;
         }
@@ -120,21 +137,8 @@ pub fn handler(ctx: Context<JoinGame>) -> Result<()> {
             game_account.started_at = Some(Clock::get()?.unix_timestamp);
             game_account.last_move_at = Some(Clock::get()?.unix_timestamp);
 
-            game_escrow.is_locked = true;
-
-            msg!(
-                "Game started! White: {}, Black: {}",
-                game_account.player_white,
-                game_account.player_black.unwrap()
-            );
+            game_account.is_locked = true;
         }
-
-        msg!(
-            "Player {} joined game {} as Black",
-            joiner.key(),
-            game_account.game_id
-        );
-        msg!("Entry fee deposited: {} lamports", game_account.entry_fee);
     }
 
     {

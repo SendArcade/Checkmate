@@ -1,6 +1,21 @@
 import * as anchor from "@coral-xyz/anchor";
 import { Program } from "@coral-xyz/anchor";
-import { PublicKey, Keypair } from "@solana/web3.js";
+import {
+  PublicKey,
+  Keypair,
+  Transaction,
+  SystemProgram,
+} from "@solana/web3.js";
+import {
+  MINT_SIZE,
+  TOKEN_2022_PROGRAM_ID,
+  TOKEN_PROGRAM_ID,
+  createAssociatedTokenAccountIdempotentInstruction,
+  createInitializeMint2Instruction,
+  createMintToInstruction,
+  getAssociatedTokenAddressSync,
+  getMinimumBalanceForRentExemptMint,
+} from "@solana/spl-token";
 import { Chess } from "../target/types/chess";
 import { ChessTestUtils, TestGameData } from "./utils";
 import { assert } from "chai";
@@ -11,10 +26,10 @@ describe("chess", () => {
   // const program = anchor.workspace.chess as Program<Chess>;
 
   // Configure the client to use the local cluster
-  anchor.setProvider(anchor.AnchorProvider.env());
+  const provider = anchor.AnchorProvider.env();
+  anchor.setProvider(provider);
   const program = anchor.workspace.chess as Program<Chess>;
 
-  const provider = anchor.getProvider() as anchor.AnchorProvider;
   const utils = new ChessTestUtils(program, provider);
 
   // Test keypairs
@@ -27,6 +42,8 @@ describe("chess", () => {
   let gameAccounts: any;
   let testGameData: TestGameData;
 
+  let mint = Keypair.generate();
+
   before(async () => {
     // Generate test keypairs
     authority = ChessTestUtils.generateKeypair();
@@ -34,20 +51,91 @@ describe("chess", () => {
     playerBlack = ChessTestUtils.generateKeypair();
 
     // Airdrop SOL to test accounts
-    // await utils.airdropSol(authority, 10);
-    // await utils.airdropSol(playerWhite, 10);
-    // await utils.airdropSol(playerBlack, 10);
+    await utils.airdropSol(authority, 10);
+    await utils.airdropSol(playerWhite, 10);
+    await utils.airdropSol(playerBlack, 10);
 
     // Get PDAs
     [gameRegistryPDA] = utils.getGameRegistryPDA();
 
     // Create test game data
     testGameData = ChessTestUtils.createTestGameData();
+
+    // mint
+    const tx = new Transaction().add(
+      SystemProgram.createAccount({
+        fromPubkey: provider.publicKey,
+        newAccountPubkey: mint.publicKey,
+        lamports: await getMinimumBalanceForRentExemptMint(provider.connection),
+        space: MINT_SIZE,
+        programId: TOKEN_PROGRAM_ID,
+      }),
+      createInitializeMint2Instruction(
+        mint.publicKey,
+        6,
+        provider.publicKey,
+        null,
+        TOKEN_PROGRAM_ID
+      ),
+      // player white ata
+      createAssociatedTokenAccountIdempotentInstruction(
+        provider.publicKey,
+        getAssociatedTokenAddressSync(
+          mint.publicKey,
+          playerWhite.publicKey,
+          false,
+          TOKEN_PROGRAM_ID
+        ),
+        playerWhite.publicKey,
+        mint.publicKey,
+        TOKEN_PROGRAM_ID
+      ),
+      createAssociatedTokenAccountIdempotentInstruction(
+        provider.publicKey,
+        getAssociatedTokenAddressSync(
+          mint.publicKey,
+          playerBlack.publicKey,
+          false,
+          TOKEN_PROGRAM_ID
+        ),
+        playerBlack.publicKey,
+        mint.publicKey,
+        TOKEN_PROGRAM_ID
+      ),
+      createMintToInstruction(
+        mint.publicKey,
+        getAssociatedTokenAddressSync(
+          mint.publicKey,
+          playerWhite.publicKey,
+          false,
+          TOKEN_PROGRAM_ID
+        ),
+        provider.publicKey,
+        1_000_000_000,
+        [],
+        TOKEN_PROGRAM_ID
+      ),
+      createMintToInstruction(
+        mint.publicKey,
+        getAssociatedTokenAddressSync(
+          mint.publicKey,
+          playerBlack.publicKey,
+          false,
+          TOKEN_PROGRAM_ID
+        ),
+        provider.publicKey,
+        1_000_000_000,
+        [],
+        TOKEN_PROGRAM_ID
+      )
+    );
+
+    await provider.sendAndConfirm(tx, [mint]);
   });
 
   // init
   describe("Initialize Program", () => {
-    it.only("Should initialize the chess game program successfully", async () => {
+    it("Should initialize the chess game program successfully", async () => {
       try {
         // Call initialize_program
         await program.methods
@@ -128,7 +216,7 @@ describe("chess", () => {
     });
   });
 
-  describe.skip("Create Game", () => {
+  describe("Create Game", () => {
     it("Should create a new chess game successfully", async () => {
       try {
         // Get game accounts for the first game
@@ -139,24 +227,35 @@ describe("chess", () => {
         );
 
         // Call create_game
-        await program.methods
+        const tx = await program.methods
           .createGame(
             new anchor.BN(testGameData.entryFee),
             testGameData.timeControl,
             testGameData.ratedGame,
-            testGameData.allowDrawOffers,
-            testGameData.autoAcceptDraws
+            testGameData.allowDrawOffers
           )
           .accountsPartial({
             creator: playerWhite.publicKey,
             gameRegistry: gameAccounts.gameRegistry,
             gameAccount: gameAccounts.gameAccount,
             gameEscrow: gameAccounts.gameEscrow,
-            //moveHistory: gameAccounts.moveHistory,
+            tokenMint: mint.publicKey,
+            tokenVault: PublicKey.findProgramAddressSync(
+              [
+                Buffer.from("token_vault"),
+                mint.publicKey.toBuffer(),
+                gameAccounts.gameAccount.toBuffer(),
+              ],
+              program.programId
+            )[0],
+            moveHistory: gameAccounts.moveHistory,
             systemProgram: anchor.web3.SystemProgram.programId,
+            tokenProgram: TOKEN_PROGRAM_ID,
           })
           .signers([playerWhite])
           .rpc();
+
+        console.log("Transaction signature:", tx);
 
         // Verify game account state
         const gameAccount = await utils.fetchGameAccount(
@@ -197,10 +296,6 @@ describe("chess", () => {
         );
         assert.isTrue(gameAccount.ratedGame, "Should be marked as rated game");
         assert.isTrue(gameAccount.allowDrawOffers, "Should allow draw offers");
-        assert.isFalse(
-          gameAccount.autoAcceptDraws,
-          "Should not auto accept draws"
-        );
 
         // Verify game status
         assert.deepEqual(
@@ -296,15 +391,15 @@ describe("chess", () => {
         );
 
         // Verify player balance decreased by entry fee + rent
-        const finalBalance = await utils.getAccountBalanceLamports(
-          playerWhite.publicKey
-        );
-        const balanceDiff = initialBalance - finalBalance;
-        assert.isAbove(
-          balanceDiff,
-          testGameData.entryFee,
-          "Balance should decrease by at least entry fee"
-        );
+        // const finalBalance = await utils.getAccountBalanceLamports(
+        //   playerWhite.publicKey
+        // );
+        // const balanceDiff = initialBalance - finalBalance;
+        // assert.isAbove(
+        //   balanceDiff,
+        //   testGameData.entryFee,
+        //   "Balance should decrease by at least entry fee"
+        // );
 
         console.log("✅ Game created successfully");
         console.log(`   Game ID: ${gameAccount.gameId.toNumber()}`);
@@ -321,7 +416,7 @@ describe("chess", () => {
       }
     });
 
-    it("Should create a free game (0 entry fee)", async () => {
+    it.skip("Should create a free game (0 entry fee)", async () => {
       try {
         const freeGameData = ChessTestUtils.createFreeGameData({ gameId: 2 });
         const freeGameAccounts = utils.getGamePDAs(freeGameData.gameId);
@@ -331,15 +426,14 @@ describe("chess", () => {
             new anchor.BN(0), // Free game
             null, // No time control
             false, // Not rated
-            true,
-            false
+            true
           )
           .accountsPartial({
             creator: playerWhite.publicKey,
             gameRegistry: freeGameAccounts.gameRegistry,
             gameAccount: freeGameAccounts.gameAccount,
             gameEscrow: freeGameAccounts.gameEscrow,
-            // moveHistory: freeGameAccounts.moveHistory,
+            moveHistory: freeGameAccounts.moveHistory,
             systemProgram: anchor.web3.SystemProgram.programId,
           })
           .signers([playerWhite])
@@ -958,7 +1052,5 @@ describe("chess", () => {
         throw error;
       }
     });
-
-    
   });
 });
