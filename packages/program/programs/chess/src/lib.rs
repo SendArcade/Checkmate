@@ -28,22 +28,34 @@ pub mod chess {
     pub fn create_platform_config(
         ctx: Context<CreatePlatformConfig>,
         fee_basis_points: u16,
+        fee_vault: Pubkey,
     ) -> Result<()> {
-        platform::create_platform_config(ctx, fee_basis_points)
+        platform::create_platform_config(ctx, fee_basis_points, fee_vault)
     }
 
     pub fn update_platform_config(
         ctx: Context<UpdatePlatformConfig>,
         fee_basis_points: Option<u16>,
+        fee_vault: Option<Pubkey>,
     ) -> Result<()> {
-        platform::update_platform_config(ctx, fee_basis_points)
+        platform::update_platform_config(ctx, fee_basis_points, fee_vault)
     }
 
     pub fn initialize_integrator(
         ctx: Context<InitializeIntegrator>,
+        integrator_id: Pubkey,
         fee_basis_points: u16,
+        fee_vault: Pubkey,
     ) -> Result<()> {
-        initialize_integrator::handler(ctx, fee_basis_points)
+        initialize_integrator::handler(ctx, integrator_id, fee_basis_points, fee_vault)
+    }
+
+    pub fn update_integrator_config(
+        ctx: Context<UpdateIntegratorConfig>,
+        fee_basis_points: Option<u16>,
+        fee_vault: Option<Pubkey>,
+    ) -> Result<()> {
+        update_integrator_config::handler(ctx, fee_basis_points, fee_vault)
     }
 
     pub fn create_game(

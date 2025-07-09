@@ -4,18 +4,18 @@ const path = require("path");
 
 // Configuration
 const PROGRAM_NAME = "chess";
-const FRONTEND_DIR = "./app/lib/sdk/idl";
+const SDK_DIR = "./packages/sdk/src/idl";
 
 // Source files
-const idlJson = `./target/idl/${PROGRAM_NAME}.json`;
-const idlTypes = `./target/types/${PROGRAM_NAME}.ts`;
+const idlJson = `./packages/program/target/idl/${PROGRAM_NAME}.json`;
+const idlTypes = `./packages/program/target/types/${PROGRAM_NAME}.ts`;
 
 // Destination files
-const destJson = path.join(FRONTEND_DIR, `${PROGRAM_NAME}.json`);
-const destTypes = path.join(FRONTEND_DIR, `${PROGRAM_NAME}.ts`);
+const destJson = path.join(SDK_DIR, `${PROGRAM_NAME}.json`);
+const destTypes = path.join(SDK_DIR, `${PROGRAM_NAME}.ts`);
 
 // Create destination directory
-fs.mkdirSync(FRONTEND_DIR, { recursive: true });
+fs.mkdirSync(SDK_DIR, { recursive: true });
 
 try {
   // Copy JSON IDL

@@ -1,3 +1,4 @@
+import { PIECE_SYMBOLS } from "./constants";
 import {
   GameAccountData,
   PlayerColor,
@@ -6,7 +7,6 @@ import {
   LegalMove,
   Piece,
   CastlingRights,
-  PIECE_SYMBOLS,
 } from "./types";
 
 export class ChessUtils {

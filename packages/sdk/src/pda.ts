@@ -3,11 +3,36 @@ import { CHESS_CONSTANTS, CHESS_PROGRAM_ID } from "./constants";
 import { BN } from "bn.js";
 
 /**
- * Get PDA for game registry account
+ * Get PDA for platform configuration account
  */
-export function getGameRegistryPDA(): [PublicKey, number] {
+export function getPlatformConfigPDA(): [PublicKey, number] {
   return PublicKey.findProgramAddressSync(
-    [Buffer.from(CHESS_CONSTANTS.SEEDS.GAME_REGISTRY)],
+    [Buffer.from(CHESS_CONSTANTS.SEEDS.PLATFORM_CONFIG)],
+    CHESS_PROGRAM_ID
+  );
+}
+
+/**
+ * Get PDA for game authority account
+ */
+export function getGameAuthorityPDA(): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from(CHESS_CONSTANTS.SEEDS.GAME_AUTHORITY)],
+    CHESS_PROGRAM_ID
+  );
+}
+
+/**
+ * Get PDA for integrator configuration account
+ */
+export function getIntegratorConfigPDA(
+  integratorId: PublicKey
+): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [
+      Buffer.from(CHESS_CONSTANTS.SEEDS.INTEGRATOR_CONFOG),
+      integratorId.toBuffer(),
+    ],
     CHESS_PROGRAM_ID
   );
 }
@@ -15,10 +40,14 @@ export function getGameRegistryPDA(): [PublicKey, number] {
 /**
  * Get PDA for game account
  */
-export function getGameAccountPDA(gameId: number): [PublicKey, number] {
+export function getGameAccountPDA(
+  integratorId: PublicKey,
+  gameId: number
+): [PublicKey, number] {
   return PublicKey.findProgramAddressSync(
     [
       Buffer.from(CHESS_CONSTANTS.SEEDS.GAME),
+      integratorId.toBuffer(),
       new BN(gameId).toArrayLike(Buffer, "le", 8),
     ],
     CHESS_PROGRAM_ID
@@ -26,11 +55,18 @@ export function getGameAccountPDA(gameId: number): [PublicKey, number] {
 }
 
 /**
- * Get PDA for game escrow account
+ * Get PDA for game token vault account
  */
-export function getGameEscrowPDA(gameAccount: PublicKey): [PublicKey, number] {
+export function getGameTokenVaultPDA(
+  mint: PublicKey,
+  gameAccount: PublicKey
+): [PublicKey, number] {
   return PublicKey.findProgramAddressSync(
-    [Buffer.from(CHESS_CONSTANTS.SEEDS.GAME_ESCROW), gameAccount.toBuffer()],
+    [
+      Buffer.from(CHESS_CONSTANTS.SEEDS.TOKEN_VAULT),
+      mint.toBuffer(),
+      gameAccount.toBuffer(),
+    ],
     CHESS_PROGRAM_ID
   );
 }

@@ -1,11 +1,12 @@
 use anchor_lang::{prelude::*, solana_program::program::invoke_signed};
-use anchor_spl::{token_2022::spl_token_2022, token_interface::{
-    transfer_checked, Mint, TokenAccount, TokenInterface, TransferChecked,
-}};
+use anchor_spl::{
+    token_2022::spl_token_2022,
+    token_interface::{transfer_checked, Mint, TokenAccount, TokenInterface, TransferChecked},
+};
 
 use crate::{
     error::ChessError, CastlingRights, ChessMove, GameAccount, GameResult, GameStatus, PieceType,
-    PlayerColor, SpecialMove, TOKEN_VAULT_SEED,
+    PlayerColor, SpecialMove,
 };
 
 pub fn get_piece_type(piece_byte: u8) -> PieceType {
@@ -842,16 +843,40 @@ pub fn transfer_from_user<'a, 'c: 'info, 'info>(
     token_program: &'a Interface<'info, TokenInterface>,
     amount: u64,
 ) -> Result<()> {
-    let accounts = TransferChecked {
-        from: token_owner_account.to_account_info(),
-        mint: token_mint.to_account_info(),
-        to: destination_token_account.to_account_info(),
-        authority: authority.to_account_info(),
-    };
+    // let accounts = TransferChecked {
+    //     from: token_owner_account.to_account_info(),
+    //     mint: token_mint.to_account_info(),
+    //     to: destination_token_account.to_account_info(),
+    //     authority: authority.to_account_info(),
+    // };
 
-    let cpi_context = CpiContext::new(token_program.to_account_info(), accounts);
+    // let cpi_context = CpiContext::new(token_program.to_account_info(), accounts);
 
-    transfer_checked(cpi_context, amount, token_mint.decimals)?;
+    // transfer_checked(cpi_context, amount, token_mint.decimals)?;
+
+    // Ok(())
+
+    let destination_account = destination_token_account.to_account_info();
+
+    let instruction = spl_token_2022::instruction::transfer_checked(
+        token_program.key,
+        &token_owner_account.key(),
+        &token_mint.key(),
+        destination_account.key,
+        authority.key,
+        &[],
+        amount,
+        token_mint.decimals,
+    )?;
+
+    let account_infos = vec![
+        token_owner_account.to_account_info(),
+        token_mint.to_account_info(),
+        destination_account.to_account_info(),
+        authority.to_account_info(),
+    ];
+
+    invoke_signed(&instruction, &account_infos, &[])?;
 
     Ok(())
 }

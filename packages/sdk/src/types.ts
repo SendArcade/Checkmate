@@ -81,6 +81,7 @@ export interface GameAccountData {
   // PDA info
   gameId: number;
   bump: number;
+  integratorId: PublicKey;
 
   // Players
   playerWhite: PublicKey;
@@ -104,9 +105,10 @@ export interface GameAccountData {
   lastMove?: LastMove;
 
   // Financial
+  tokenMint: PublicKey;
+  tokenVault: PublicKey;
   entryFee: number;
   totalPrizePool: number;
-  platformFeePercentage: number;
 
   // Game Outcome
   winner?: PublicKey;
@@ -131,15 +133,11 @@ export interface GameAccountData {
   drawOfferPending: boolean;
   drawOfferedBy?: PlayerColor;
   drawOfferedAt?: number;
-}
 
-export interface GameEscrowData {
-  gameAccount: PublicKey;
-  escrowBump: number;
+  // game escrow
   totalDeposited: number;
   whiteDeposit: number;
   blackDeposit: number;
-  platformFeeReserved: number;
   isLocked: boolean;
   whiteClaimed: boolean;
   blackClaimed: boolean;
@@ -148,25 +146,40 @@ export interface GameEscrowData {
   distributionComplete: boolean;
 }
 
-export interface PlayerProfileData {
-  player: PublicKey;
-  profileBump: number;
-  gamesPlayed: number;
-  gamesWon: number;
-  gamesLost: number;
-  gamesDrawn: number;
-  totalEarnings: number;
-  totalLosses: number;
-  currentRating: number;
-  peakRating: number;
-  ratingHistory: RatingChange[];
-  username: string;
-  countryCode?: string;
-  createdAt: number;
-  lastActive: number;
-  preferredTimeControl?: TimeControl;
-  autoAcceptChallenges: boolean;
-}
+// export interface GameEscrowData {
+//   gameAccount: PublicKey;
+//   escrowBump: number;
+//   totalDeposited: number;
+//   whiteDeposit: number;
+//   blackDeposit: number;
+//   platformFeeReserved: number;
+//   isLocked: boolean;
+//   whiteClaimed: boolean;
+//   blackClaimed: boolean;
+//   whiteClaimedAmount: number;
+//   blackClaimedAmount: number;
+//   distributionComplete: boolean;
+// }
+
+// export interface PlayerProfileData {
+//   player: PublicKey;
+//   profileBump: number;
+//   gamesPlayed: number;
+//   gamesWon: number;
+//   gamesLost: number;
+//   gamesDrawn: number;
+//   totalEarnings: number;
+//   totalLosses: number;
+//   currentRating: number;
+//   peakRating: number;
+//   ratingHistory: RatingChange[];
+//   username: string;
+//   countryCode?: string;
+//   createdAt: number;
+//   lastActive: number;
+//   preferredTimeControl?: TimeControl;
+//   autoAcceptChallenges: boolean;
+// }
 
 export interface MoveHistoryData {
   gameAccount: PublicKey;
@@ -174,13 +187,24 @@ export interface MoveHistoryData {
   moves: ChessMove[];
 }
 
-export interface GameRegistryData {
+export interface PlatformConfig {
+  authority: PublicKey;
+  feeVault: PublicKey;
+  feeBasisPoints: number; // 500 = 5%
+  bump: number;
+}
+
+export interface IntegratorConfig {
+  integratorId: PublicKey;
+  integrator: PublicKey;
+  feeBasisPoints: number; // 500 = 5%
+  feeVault: PublicKey;
   totalGamesCreated: number;
   activeGamesCount: number;
   totalVolume: number;
   platformFeesCollected: number;
   nextGameId: number;
-  registryBump: number;
+  bump: number;
 }
 
 // =============================================================================
@@ -224,17 +248,22 @@ export interface RatingChange {
 // API INTERFACES
 // =============================================================================
 
-export interface InitializeProgramParams {
-  admin: PublicKey;
+export interface InitializeIntegratorParams {
+  integrator: PublicKey;
+  integratorId: PublicKey;
+  feeBasisPoints: number; // 500 = 5%
+  feeVault: PublicKey;
 }
 
-export interface InitializeProgramIx {
+export interface InitializeIntegratorIx {
   instruction: TransactionInstruction;
-  gameRegistryAddress: PublicKey;
+  integratorConfigPDA: PublicKey;
 }
 
 export interface CreateGameParams {
   creator: PublicKey;
+  integratorId: PublicKey;
+  tokenMint: PublicKey;
   entryFee: BN;
   timeControl?: TimeControl;
   ratedGame?: boolean;
@@ -250,6 +279,8 @@ export interface CreateGameIxs {
 export interface JoinGameParams {
   player: PublicKey;
   gameId: number;
+  integratorId: PublicKey;
+  tokenMint: PublicKey;
 }
 
 export interface JoinGameIxs {
@@ -260,6 +291,7 @@ export interface JoinGameIxs {
 export interface MakeMoveParams {
   player: PublicKey;
   gameId: number;
+  integratorId: PublicKey;
   fromSquare: number | string; // Can accept square index or notation like "e4"
   toSquare: number | string;
   promotionPiece?: PieceType;
@@ -272,6 +304,8 @@ export interface MakeMoveIxs {
 export interface ClaimWinningsParams {
   player: PublicKey;
   gameId: number;
+  integratorId: PublicKey;
+  tokenMint: PublicKey;
 }
 
 export interface ClaimWinningsIxs {
@@ -282,6 +316,7 @@ export interface ClaimWinningsIxs {
 export interface OfferDrawParams {
   player: PublicKey;
   gameId: number;
+  integratorId: PublicKey;
 }
 
 export interface OfferDrawIxs {
@@ -292,6 +327,7 @@ export interface OfferDrawIxs {
 export interface RejectDrawParams {
   player: PublicKey;
   gameId: number;
+  integratorId: PublicKey;
 }
 
 export interface RejectDrawIxs {
@@ -302,6 +338,7 @@ export interface RejectDrawIxs {
 export interface AcceptDrawParams {
   player: PublicKey;
   gameId: number;
+  integratorId: PublicKey;
 }
 
 export interface AcceptDrawIxs {
@@ -312,6 +349,7 @@ export interface AcceptDrawIxs {
 export interface ForfeitParams {
   player: PublicKey;
   gameId: number;
+  integratorId: PublicKey;
 }
 
 export interface ForfeitIxs {
@@ -322,6 +360,7 @@ export interface ForfeitIxs {
 export interface CancelParams {
   creator: PublicKey;
   gameId: number;
+  integratorId: PublicKey;
 }
 
 export interface CancelGameIxs {
@@ -405,18 +444,16 @@ export interface TransactionResult {
 export interface GameInfo {
   gameAccount: PublicKey;
   gameData: GameAccountData;
-  escrowData: GameEscrowData;
   moveHistoryData: MoveHistoryData;
 }
 
-export interface PlayerStats {
-  profile: PlayerProfileData;
-  winRate: number;
-  averageRating: number;
-  totalGames: number;
-  currentStreak: number;
-  favoriteTimeControl?: TimeControl;
-}
+// export interface PlayerStats {
+//   winRate: number;
+//   averageRating: number;
+//   totalGames: number;
+//   currentStreak: number;
+//   favoriteTimeControl?: TimeControl;
+// }
 
 // =============================================================================
 // CHESS UTILITY TYPES
@@ -514,31 +551,31 @@ export class InsufficientFundsError extends ChessGameError {
 // CONSTANTS
 // =============================================================================
 
-export const CHESS_CONSTANTS = {
-  BOARD_SIZE: 64,
-  FILES: ["a", "b", "c", "d", "e", "f", "g", "h"],
-  RANKS: [1, 2, 3, 4, 5, 6, 7, 8],
-  STARTING_FEN: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-  DEFAULT_RATING: 1200,
-  MAX_MOVES: 500,
-  SEEDS: {
-    GAME_REGISTRY: "game_registry",
-    // GAME: "game",
-    GAME: "chess_game",
-    GAME_ESCROW: "game_escrow",
-    PLAYER_PROFILE: "player_profile",
-    MOVE_HISTORY: "move_history",
-  },
-} as const;
+// export const CHESS_CONSTANTS = {
+//   BOARD_SIZE: 64,
+//   FILES: ["a", "b", "c", "d", "e", "f", "g", "h"],
+//   RANKS: [1, 2, 3, 4, 5, 6, 7, 8],
+//   STARTING_FEN: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+//   DEFAULT_RATING: 1200,
+//   MAX_MOVES: 500,
+//   SEEDS: {
+//     GAME_REGISTRY: "game_registry",
+//     // GAME: "game",
+//     GAME: "chess_game",
+//     GAME_ESCROW: "game_escrow",
+//     PLAYER_PROFILE: "player_profile",
+//     MOVE_HISTORY: "move_history",
+//   },
+// } as const;
 
-export const PIECE_SYMBOLS = {
-  [PieceType.Pawn]: { white: "♙", black: "♟" },
-  [PieceType.Rook]: { white: "♖", black: "♜" },
-  [PieceType.Knight]: { white: "♘", black: "♞" },
-  [PieceType.Bishop]: { white: "♗", black: "♝" },
-  [PieceType.Queen]: { white: "♕", black: "♛" },
-  [PieceType.King]: { white: "♔", black: "♚" },
-  [PieceType.Empty]: { white: "·", black: "·" },
-} as const;
+// export const PIECE_SYMBOLS = {
+//   [PieceType.Pawn]: { white: "♙", black: "♟" },
+//   [PieceType.Rook]: { white: "♖", black: "♜" },
+//   [PieceType.Knight]: { white: "♘", black: "♞" },
+//   [PieceType.Bishop]: { white: "♗", black: "♝" },
+//   [PieceType.Queen]: { white: "♕", black: "♛" },
+//   [PieceType.King]: { white: "♔", black: "♚" },
+//   [PieceType.Empty]: { white: "·", black: "·" },
+// } as const;
 
 export type TxBuilder = Promise<Transaction>;

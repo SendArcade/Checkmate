@@ -53,6 +53,11 @@ export type Chess = {
               },
               {
                 "kind": "account",
+                "path": "game_account.integrator_id",
+                "account": "gameAccount"
+              },
+              {
+                "kind": "account",
                 "path": "game_account.game_id",
                 "account": "gameAccount"
               }
@@ -90,8 +95,35 @@ export type Chess = {
           "signer": true
         },
         {
-          "name": "gameRegistry",
+          "name": "integratorConfig",
           "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  110,
+                  116,
+                  101,
+                  103,
+                  114,
+                  97,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "integrator_config.integrator_id",
+                "account": "integratorConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "gameAuthority",
           "pda": {
             "seeds": [
               {
@@ -102,13 +134,14 @@ export type Chess = {
                   109,
                   101,
                   95,
-                  114,
-                  101,
-                  103,
-                  105,
-                  115,
+                  97,
+                  117,
                   116,
+                  104,
+                  111,
                   114,
+                  105,
+                  116,
                   121
                 ]
               }
@@ -137,6 +170,11 @@ export type Chess = {
               },
               {
                 "kind": "account",
+                "path": "game_account.integrator_id",
+                "account": "gameAccount"
+              },
+              {
+                "kind": "account",
                 "path": "game_account.game_id",
                 "account": "gameAccount"
               }
@@ -144,32 +182,70 @@ export type Chess = {
           }
         },
         {
-          "name": "gameEscrow",
+          "name": "tokenMint"
+        },
+        {
+          "name": "tokenVault"
+        },
+        {
+          "name": "playerTokenAccount",
           "writable": true,
           "pda": {
             "seeds": [
               {
-                "kind": "const",
-                "value": [
-                  103,
-                  97,
-                  109,
-                  101,
-                  95,
-                  101,
-                  115,
-                  99,
-                  114,
-                  111,
-                  119
-                ]
+                "kind": "account",
+                "path": "creator"
               },
               {
                 "kind": "account",
-                "path": "gameAccount"
+                "path": "tokenProgram"
+              },
+              {
+                "kind": "account",
+                "path": "tokenMint"
               }
-            ]
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
           }
+        },
+        {
+          "name": "tokenProgram"
         },
         {
           "name": "systemProgram",
@@ -197,8 +273,178 @@ export type Chess = {
           "signer": true
         },
         {
-          "name": "gameRegistry",
+          "name": "platformConfig",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "platformTokenAccount",
           "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "platform_config.fee_vault",
+                "account": "platformConfig"
+              },
+              {
+                "kind": "account",
+                "path": "tokenProgram"
+              },
+              {
+                "kind": "account",
+                "path": "tokenMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "integratorConfig",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  110,
+                  116,
+                  101,
+                  103,
+                  114,
+                  97,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "integrator_config.integrator_id",
+                "account": "integratorConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "integratorTokenAccount",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "integrator_config.fee_vault",
+                "account": "integratorConfig"
+              },
+              {
+                "kind": "account",
+                "path": "tokenProgram"
+              },
+              {
+                "kind": "account",
+                "path": "tokenMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "gameAuthority",
           "pda": {
             "seeds": [
               {
@@ -209,17 +455,81 @@ export type Chess = {
                   109,
                   101,
                   95,
-                  114,
-                  101,
-                  103,
-                  105,
-                  115,
+                  97,
+                  117,
                   116,
+                  104,
+                  111,
                   114,
+                  105,
+                  116,
                   121
                 ]
               }
             ]
+          }
+        },
+        {
+          "name": "tokenMint"
+        },
+        {
+          "name": "tokenVault"
+        },
+        {
+          "name": "playerTokenAccount",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "claimer"
+              },
+              {
+                "kind": "account",
+                "path": "tokenProgram"
+              },
+              {
+                "kind": "account",
+                "path": "tokenMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
           }
         },
         {
@@ -244,6 +554,11 @@ export type Chess = {
               },
               {
                 "kind": "account",
+                "path": "game_account.integrator_id",
+                "account": "gameAccount"
+              },
+              {
+                "kind": "account",
                 "path": "game_account.game_id",
                 "account": "gameAccount"
               }
@@ -251,32 +566,11 @@ export type Chess = {
           }
         },
         {
-          "name": "gameEscrow",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  103,
-                  97,
-                  109,
-                  101,
-                  95,
-                  101,
-                  115,
-                  99,
-                  114,
-                  111,
-                  119
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "gameAccount"
-              }
-            ]
-          }
+          "name": "associatedTokenProgram",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "tokenProgram"
         },
         {
           "name": "systemProgram",
@@ -330,92 +624,6 @@ export type Chess = {
               }
             ]
           }
-        },
-        {
-          "name": "gameEscrow",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  103,
-                  97,
-                  109,
-                  101,
-                  95,
-                  101,
-                  115,
-                  99,
-                  114,
-                  111,
-                  119
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "gameAccount"
-              }
-            ]
-          }
-        }
-      ],
-      "args": []
-    },
-    {
-      "name": "commitAndUndelegateGameAccount",
-      "discriminator": [
-        111,
-        221,
-        88,
-        32,
-        39,
-        32,
-        119,
-        248
-      ],
-      "accounts": [
-        {
-          "name": "payer",
-          "writable": true,
-          "signer": true
-        },
-        {
-          "name": "gameAccount",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  99,
-                  104,
-                  101,
-                  115,
-                  115,
-                  95,
-                  103,
-                  97,
-                  109,
-                  101
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "game_account.game_id",
-                "account": "gameAccount"
-              }
-            ]
-          }
-        },
-        {
-          "name": "magicProgram",
-          "address": "Magic11111111111111111111111111111111111111"
-        },
-        {
-          "name": "magicContext",
-          "writable": true,
-          "address": "MagicContext1111111111111111111111111111111"
         }
       ],
       "args": []
@@ -439,8 +647,35 @@ export type Chess = {
           "signer": true
         },
         {
-          "name": "gameRegistry",
+          "name": "integratorConfig",
           "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  110,
+                  116,
+                  101,
+                  103,
+                  114,
+                  97,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "integrator_config.integrator_id",
+                "account": "integratorConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "gameAuthority",
           "pda": {
             "seeds": [
               {
@@ -451,13 +686,14 @@ export type Chess = {
                   109,
                   101,
                   95,
-                  114,
-                  101,
-                  103,
-                  105,
-                  115,
+                  97,
+                  117,
                   116,
+                  104,
+                  111,
                   114,
+                  105,
+                  116,
                   121
                 ]
               }
@@ -486,32 +722,101 @@ export type Chess = {
               },
               {
                 "kind": "account",
-                "path": "game_registry.next_game_id",
-                "account": "gameRegistry"
+                "path": "integrator_config.integrator_id",
+                "account": "integratorConfig"
+              },
+              {
+                "kind": "account",
+                "path": "integrator_config.next_game_id",
+                "account": "integratorConfig"
               }
             ]
           }
         },
         {
-          "name": "gameEscrow",
+          "name": "tokenMint"
+        },
+        {
+          "name": "creatorTokenAccount",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "account",
+                "path": "tokenProgram"
+              },
+              {
+                "kind": "account",
+                "path": "tokenMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "tokenVault",
           "writable": true,
           "pda": {
             "seeds": [
               {
                 "kind": "const",
                 "value": [
-                  103,
-                  97,
-                  109,
-                  101,
-                  95,
-                  101,
-                  115,
-                  99,
-                  114,
+                  116,
                   111,
-                  119
+                  107,
+                  101,
+                  110,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
                 ]
+              },
+              {
+                "kind": "account",
+                "path": "tokenMint"
               },
               {
                 "kind": "account",
@@ -550,6 +855,13 @@ export type Chess = {
           }
         },
         {
+          "name": "tokenProgram"
+        },
+        {
+          "name": "associatedTokenProgram",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
           "name": "systemProgram",
           "address": "11111111111111111111111111111111"
         }
@@ -576,6 +888,68 @@ export type Chess = {
         {
           "name": "allowDrawOffers",
           "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "createPlatformConfig",
+      "discriminator": [
+        176,
+        90,
+        196,
+        175,
+        253,
+        113,
+        220,
+        20
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "feeBasisPoints",
+          "type": "u16"
+        },
+        {
+          "name": "feeVault",
+          "type": "pubkey"
         }
       ]
     },
@@ -619,6 +993,11 @@ export type Chess = {
               },
               {
                 "kind": "account",
+                "path": "game_account.integrator_id",
+                "account": "gameAccount"
+              },
+              {
+                "kind": "account",
                 "path": "game_account.game_id",
                 "account": "gameAccount"
               }
@@ -638,45 +1017,46 @@ export type Chess = {
       "args": []
     },
     {
-      "name": "initialize",
+      "name": "initializeIntegrator",
       "discriminator": [
-        175,
-        175,
-        109,
-        31,
-        13,
-        152,
-        155,
-        237
+        1,
+        16,
+        173,
+        170,
+        242,
+        141,
+        162,
+        145
       ],
       "accounts": [
         {
-          "name": "authority",
+          "name": "integrator",
           "writable": true,
           "signer": true
         },
         {
-          "name": "gameRegistry",
+          "name": "integratorConfig",
           "writable": true,
           "pda": {
             "seeds": [
               {
                 "kind": "const",
                 "value": [
-                  103,
-                  97,
-                  109,
-                  101,
-                  95,
-                  114,
-                  101,
-                  103,
                   105,
-                  115,
+                  110,
                   116,
+                  101,
+                  103,
                   114,
-                  121
+                  97,
+                  116,
+                  111,
+                  114
                 ]
+              },
+              {
+                "kind": "arg",
+                "path": "integratorId"
               }
             ]
           }
@@ -686,7 +1066,20 @@ export type Chess = {
           "address": "11111111111111111111111111111111"
         }
       ],
-      "args": []
+      "args": [
+        {
+          "name": "integratorId",
+          "type": "pubkey"
+        },
+        {
+          "name": "feeBasisPoints",
+          "type": "u16"
+        },
+        {
+          "name": "feeVault",
+          "type": "pubkey"
+        }
+      ]
     },
     {
       "name": "joinGame",
@@ -707,8 +1100,35 @@ export type Chess = {
           "signer": true
         },
         {
-          "name": "gameRegistry",
+          "name": "integratorConfig",
           "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  110,
+                  116,
+                  101,
+                  103,
+                  114,
+                  97,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "integrator_config.integrator_id",
+                "account": "integratorConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "gameAuthority",
           "pda": {
             "seeds": [
               {
@@ -719,13 +1139,14 @@ export type Chess = {
                   109,
                   101,
                   95,
-                  114,
-                  101,
-                  103,
-                  105,
-                  115,
+                  97,
+                  117,
                   116,
+                  104,
+                  111,
                   114,
+                  105,
+                  116,
                   121
                 ]
               }
@@ -885,6 +1306,11 @@ export type Chess = {
               },
               {
                 "kind": "account",
+                "path": "game_account.integrator_id",
+                "account": "gameAccount"
+              },
+              {
+                "kind": "account",
                 "path": "game_account.game_id",
                 "account": "gameAccount"
               }
@@ -892,31 +1318,70 @@ export type Chess = {
           }
         },
         {
-          "name": "gameEscrow",
+          "name": "tokenMint",
+          "relations": [
+            "gameAccount"
+          ]
+        },
+        {
+          "name": "tokenVault",
+          "writable": true
+        },
+        {
+          "name": "playerTokenAccount",
           "writable": true,
           "pda": {
             "seeds": [
               {
-                "kind": "const",
-                "value": [
-                  103,
-                  97,
-                  109,
-                  101,
-                  95,
-                  101,
-                  115,
-                  99,
-                  114,
-                  111,
-                  119
-                ]
+                "kind": "account",
+                "path": "joiner"
               },
               {
                 "kind": "account",
-                "path": "gameAccount"
+                "path": "tokenProgram"
+              },
+              {
+                "kind": "account",
+                "path": "tokenMint"
               }
-            ]
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
           }
         },
         {
@@ -1055,6 +1520,9 @@ export type Chess = {
           "writable": true
         },
         {
+          "name": "tokenProgram"
+        },
+        {
           "name": "systemProgram",
           "address": "11111111111111111111111111111111"
         },
@@ -1106,6 +1574,11 @@ export type Chess = {
                   109,
                   101
                 ]
+              },
+              {
+                "kind": "account",
+                "path": "game_account.integrator_id",
+                "account": "gameAccount"
               },
               {
                 "kind": "account",
@@ -1187,6 +1660,11 @@ export type Chess = {
                   109,
                   101
                 ]
+              },
+              {
+                "kind": "account",
+                "path": "game_account.integrator_id",
+                "account": "gameAccount"
               },
               {
                 "kind": "account",
@@ -1276,6 +1754,11 @@ export type Chess = {
               },
               {
                 "kind": "account",
+                "path": "game_account.integrator_id",
+                "account": "gameAccount"
+              },
+              {
+                "kind": "account",
                 "path": "game_account.game_id",
                 "account": "gameAccount"
               }
@@ -1284,6 +1767,137 @@ export type Chess = {
         }
       ],
       "args": []
+    },
+    {
+      "name": "updateIntegratorConfig",
+      "discriminator": [
+        108,
+        35,
+        130,
+        58,
+        254,
+        18,
+        167,
+        4
+      ],
+      "accounts": [
+        {
+          "name": "integrator",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "integratorConfig"
+          ]
+        },
+        {
+          "name": "integratorConfig",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  110,
+                  116,
+                  101,
+                  103,
+                  114,
+                  97,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "integrator_config.integrator_id",
+                "account": "integratorConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "feeBasisPoints",
+          "type": {
+            "option": "u16"
+          }
+        },
+        {
+          "name": "feeVault",
+          "type": {
+            "option": "pubkey"
+          }
+        }
+      ]
+    },
+    {
+      "name": "updatePlatformConfig",
+      "discriminator": [
+        195,
+        60,
+        76,
+        129,
+        146,
+        45,
+        67,
+        143
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "feeBasisPoints",
+          "type": {
+            "option": "u16"
+          }
+        },
+        {
+          "name": "feeVault",
+          "type": {
+            "option": "pubkey"
+          }
+        }
+      ]
     }
   ],
   "accounts": [
@@ -1301,29 +1915,16 @@ export type Chess = {
       ]
     },
     {
-      "name": "gameEscrow",
+      "name": "integratorConfig",
       "discriminator": [
-        37,
-        195,
-        2,
-        234,
-        81,
-        128,
-        248,
-        133
-      ]
-    },
-    {
-      "name": "gameRegistry",
-      "discriminator": [
-        24,
-        88,
-        182,
-        125,
-        149,
-        163,
-        9,
-        71
+        222,
+        107,
+        253,
+        91,
+        117,
+        41,
+        5,
+        100
       ]
     },
     {
@@ -1338,201 +1939,219 @@ export type Chess = {
         2,
         140
       ]
+    },
+    {
+      "name": "platformConfig",
+      "discriminator": [
+        160,
+        78,
+        128,
+        0,
+        248,
+        83,
+        230,
+        160
+      ]
     }
   ],
   "errors": [
     {
       "code": 6000,
+      "name": "invalidAdmin",
+      "msg": "Invalid admin"
+    },
+    {
+      "code": 6001,
       "name": "entryFeeTooHigh",
       "msg": "Entry fee is too high"
     },
     {
-      "code": 6001,
+      "code": 6002,
       "name": "insufficientFunds",
       "msg": "Insufficient funds to create game"
     },
     {
-      "code": 6002,
+      "code": 6003,
       "name": "gameNotWaiting",
       "msg": "Game is not in waiting state"
     },
     {
-      "code": 6003,
+      "code": 6004,
       "name": "notGamePlayer",
       "msg": "Player is not part of this game"
     },
     {
-      "code": 6004,
+      "code": 6005,
       "name": "gameNotActive",
       "msg": "Game is not active"
     },
     {
-      "code": 6005,
+      "code": 6006,
       "name": "notPlayerTurn",
       "msg": "Not player's turn"
     },
     {
-      "code": 6006,
+      "code": 6007,
       "name": "invalidMove",
       "msg": "Invalid move"
     },
     {
-      "code": 6007,
+      "code": 6008,
       "name": "gameAlreadyFinished",
       "msg": "Game already finished"
     },
     {
-      "code": 6008,
+      "code": 6009,
       "name": "playerAlreadyDeposited",
       "msg": "Player already deposited"
     },
     {
-      "code": 6009,
+      "code": 6010,
       "name": "entryFeeRequired",
       "msg": "Entry fee required"
     },
     {
-      "code": 6010,
+      "code": 6011,
       "name": "unauthorized",
       "msg": "Unauthorized action"
     },
     {
-      "code": 6011,
+      "code": 6012,
       "name": "invalidGameState",
       "msg": "Invalid game state"
     },
     {
-      "code": 6012,
+      "code": 6013,
       "name": "timeExpired",
       "msg": "Time limit exceeded"
     },
     {
-      "code": 6013,
+      "code": 6014,
       "name": "invalidPromotion",
       "msg": "Invalid piece promotion"
     },
     {
-      "code": 6014,
+      "code": 6015,
       "name": "kingInCheck",
       "msg": "King in check"
     },
     {
-      "code": 6015,
+      "code": 6016,
       "name": "moveExposesKing",
       "msg": "Move would leave king in check"
     },
     {
-      "code": 6016,
+      "code": 6017,
       "name": "noDrawOffer",
       "msg": "Draw offer not pending"
     },
     {
-      "code": 6017,
+      "code": 6018,
       "name": "cannotOfferDraw",
       "msg": "Cannot offer draw"
     },
     {
-      "code": 6018,
+      "code": 6019,
       "name": "cannotJoinOwnGame",
       "msg": "Cannot join your own game"
     },
     {
-      "code": 6019,
+      "code": 6020,
       "name": "gameAlreadyFull",
       "msg": "Game is already full"
     },
     {
-      "code": 6020,
+      "code": 6021,
       "name": "invalidSquare",
       "msg": "Invalid square"
     },
     {
-      "code": 6021,
+      "code": 6022,
       "name": "noPieceAtSquare",
       "msg": "No piece at source square"
     },
     {
-      "code": 6022,
+      "code": 6023,
       "name": "notYourPiece",
       "msg": "Not your piece"
     },
     {
-      "code": 6023,
+      "code": 6024,
       "name": "promotionRequired",
       "msg": "Promotion required"
     },
     {
-      "code": 6024,
+      "code": 6025,
       "name": "kingNotFound",
       "msg": "King not found"
     },
     {
-      "code": 6025,
+      "code": 6026,
       "name": "gameNotFinished",
       "msg": "Game is not finished yet"
     },
     {
-      "code": 6026,
+      "code": 6027,
       "name": "winningsAlreadyDistributed",
       "msg": "Winnings have already been distributed"
     },
     {
-      "code": 6027,
+      "code": 6028,
       "name": "noFundsToDistribute",
       "msg": "No funds available to distribute"
     },
     {
-      "code": 6028,
+      "code": 6029,
       "name": "noWinnerDetermined",
       "msg": "No winner has been determined"
     },
     {
-      "code": 6029,
+      "code": 6030,
       "name": "invalidGameResult",
       "msg": "Invalid game result for distribution"
     },
     {
-      "code": 6030,
+      "code": 6031,
       "name": "alreadyClaimed",
       "msg": "Player has already claimed winnings"
     },
     {
-      "code": 6031,
+      "code": 6032,
       "name": "drawOffersNotAllowed",
       "msg": "Draw offers are not allowed in this game"
     },
     {
-      "code": 6032,
+      "code": 6033,
       "name": "drawOfferAlreadyPending",
       "msg": "Draw offer already pending"
     },
     {
-      "code": 6033,
+      "code": 6034,
       "name": "noDrawOfferPending",
       "msg": "No draw offer pending"
     },
     {
-      "code": 6034,
+      "code": 6035,
       "name": "cannotAcceptOwnDrawOffer",
       "msg": "Cannot accept your own draw offer"
     },
     {
-      "code": 6035,
+      "code": 6036,
       "name": "cannotRejectOwnDrawOffer",
       "msg": "Cannot reject your own draw offer"
     },
     {
-      "code": 6036,
+      "code": 6037,
       "name": "notDrawOfferRecipient",
       "msg": "Only the player who didn't offer can accept/reject"
     },
     {
-      "code": 6037,
+      "code": 6038,
       "name": "invalidPieceType",
       "msg": "Invalid piece type"
     },
     {
-      "code": 6038,
+      "code": 6039,
       "name": "tooManyMoves",
       "msg": "Too many moves made in this game"
     }
@@ -1666,6 +2285,10 @@ export type Chess = {
             "type": "u64"
           },
           {
+            "name": "integratorId",
+            "type": "pubkey"
+          },
+          {
             "name": "bump",
             "type": "u8"
           },
@@ -1757,16 +2380,20 @@ export type Chess = {
             }
           },
           {
+            "name": "tokenMint",
+            "type": "pubkey"
+          },
+          {
+            "name": "tokenVault",
+            "type": "pubkey"
+          },
+          {
             "name": "entryFee",
             "type": "u64"
           },
           {
             "name": "totalPrizePool",
             "type": "u64"
-          },
-          {
-            "name": "platformFeePercentage",
-            "type": "u8"
           },
           {
             "name": "winner",
@@ -1857,22 +2484,6 @@ export type Chess = {
             "type": {
               "option": "i64"
             }
-          }
-        ]
-      }
-    },
-    {
-      "name": "gameEscrow",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "gameAccount",
-            "type": "pubkey"
-          },
-          {
-            "name": "escrowBump",
-            "type": "u8"
           },
           {
             "name": "totalDeposited",
@@ -1884,10 +2495,6 @@ export type Chess = {
           },
           {
             "name": "blackDeposit",
-            "type": "u64"
-          },
-          {
-            "name": "platformFeeReserved",
             "type": "u64"
           },
           {
@@ -1913,38 +2520,6 @@ export type Chess = {
           {
             "name": "distributionComplete",
             "type": "bool"
-          }
-        ]
-      }
-    },
-    {
-      "name": "gameRegistry",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "totalGamesCreated",
-            "type": "u64"
-          },
-          {
-            "name": "activeGamesCount",
-            "type": "u32"
-          },
-          {
-            "name": "totalVolume",
-            "type": "u64"
-          },
-          {
-            "name": "platformFeesCollected",
-            "type": "u64"
-          },
-          {
-            "name": "nextGameId",
-            "type": "u64"
-          },
-          {
-            "name": "registryBump",
-            "type": "u8"
           }
         ]
       }
@@ -2009,6 +2584,54 @@ export type Chess = {
           },
           {
             "name": "timedOut"
+          }
+        ]
+      }
+    },
+    {
+      "name": "integratorConfig",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "integratorId",
+            "type": "pubkey"
+          },
+          {
+            "name": "integrator",
+            "type": "pubkey"
+          },
+          {
+            "name": "feeBasisPoints",
+            "type": "u16"
+          },
+          {
+            "name": "feeVault",
+            "type": "pubkey"
+          },
+          {
+            "name": "totalGamesCreated",
+            "type": "u64"
+          },
+          {
+            "name": "activeGamesCount",
+            "type": "u32"
+          },
+          {
+            "name": "totalVolume",
+            "type": "u64"
+          },
+          {
+            "name": "platformFeesCollected",
+            "type": "u64"
+          },
+          {
+            "name": "nextGameId",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
           }
         ]
       }
@@ -2132,6 +2755,30 @@ export type Chess = {
       }
     },
     {
+      "name": "platformConfig",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feeBasisPoints",
+            "type": "u16"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "feeVault",
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
       "name": "playerColor",
       "type": {
         "kind": "enum",
@@ -2186,13 +2833,6 @@ export type Chess = {
           }
         ]
       }
-    }
-  ],
-  "constants": [
-    {
-      "name": "seed",
-      "type": "string",
-      "value": "\"anchor\""
     }
   ]
 };

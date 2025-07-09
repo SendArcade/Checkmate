@@ -182,6 +182,7 @@ pub struct RatingChange {
 pub struct GameAccount {
     // PDA info
     pub game_id: u64,
+    pub integrator_id: Pubkey,
     pub bump: u8,
 
     // Players
@@ -250,6 +251,7 @@ pub struct GameAccount {
 impl GameAccount {
     pub fn new(
         game_id: u64,
+        integrator_id: Pubkey,
         bump: u8,
         player_white: Pubkey,
         entry_fee: u64,
@@ -262,6 +264,7 @@ impl GameAccount {
 
         Self {
             game_id,
+            integrator_id,
             bump,
             player_white,
             player_black: None,

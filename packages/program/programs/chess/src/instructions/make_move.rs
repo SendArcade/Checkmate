@@ -16,6 +16,7 @@ pub struct MakeMove<'info> {
         mut,
         seeds = [
             GAME_SEED,
+            game_account.integrator_id.as_ref(),
             game_account.game_id.to_le_bytes().as_ref()
         ],
         bump = game_account.bump,

@@ -5,6 +5,7 @@ use anchor_lang::prelude::*;
 pub struct PlatformConfig {
     pub fee_basis_points: u16, // 500 = 5%
     pub authority: Pubkey,
+    pub fee_vault: Pubkey,
     pub bump: u8,
 }
 
@@ -17,8 +18,10 @@ impl PlatformConfig {
 #[account]
 #[derive(InitSpace)]
 pub struct IntegratorConfig {
+    pub integrator_id: Pubkey,
     pub integrator: Pubkey,
     pub fee_basis_points: u16, // 500 = 5%
+    pub fee_vault: Pubkey,
     pub total_games_created: u64,
     pub active_games_count: u32,
     pub total_volume: u64,

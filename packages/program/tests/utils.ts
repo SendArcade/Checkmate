@@ -1,7 +1,13 @@
 import * as anchor from "@coral-xyz/anchor";
 import { Program } from "@coral-xyz/anchor";
-import { PublicKey, Keypair, SystemProgram } from "@solana/web3.js";
+import { PublicKey, Keypair, Transaction } from "@solana/web3.js";
 import { Chess } from "../target/types/chess";
+import {
+  getAssociatedTokenAddressSync,
+  createAssociatedTokenAccountIdempotentInstruction,
+  createMintToInstruction,
+  TOKEN_PROGRAM_ID,
+} from "@solana/spl-token";
 
 export interface GameAccounts {
   gameRegistry: PublicKey;
@@ -51,11 +57,31 @@ export class ChessTestUtils {
   }
 
   /**
-   * Get the PDA for game registry
+   * Get the PDA for the platform config
    */
-  getGameRegistryPDA(): [PublicKey, number] {
+  getPlatformConfigPDA(): [PublicKey, number] {
     return PublicKey.findProgramAddressSync(
-      [Buffer.from("game_registry")],
+      [Buffer.from("platform_config")],
+      this.program.programId
+    );
+  }
+
+  /**
+   * Get the PDA for the game authority
+   */
+  getGameAuthorityPDA(): [PublicKey, number] {
+    return PublicKey.findProgramAddressSync(
+      [Buffer.from("game_authority")],
+      this.program.programId
+    );
+  }
+
+  /**
+   * Get the PDA for the integrator config
+   */
+  getIntegratorConfigPDA(integratorId: PublicKey): [PublicKey, number] {
+    return PublicKey.findProgramAddressSync(
+      [Buffer.from("integrator"), integratorId.toBuffer()],
       this.program.programId
     );
   }
@@ -63,10 +89,14 @@ export class ChessTestUtils {
   /**
    * Get the PDA for a specific game
    */
-  getGameAccountPDA(gameId: number): [PublicKey, number] {
+  getGameAccountPDA(
+    integrator: PublicKey,
+    gameId: number
+  ): [PublicKey, number] {
     return PublicKey.findProgramAddressSync(
       [
         anchor.utils.bytes.utf8.encode("chess_game"),
+        integrator.toBuffer(),
         new anchor.BN(gameId).toArrayLike(Buffer, "le", 8),
       ],
       this.program.programId
@@ -74,11 +104,14 @@ export class ChessTestUtils {
   }
 
   /**
-   * Get the PDA for game escrow
+   * Get the PDA for game token vault
    */
-  getGameEscrowPDA(gameAccount: PublicKey): [PublicKey, number] {
+  getGameTokenVault(
+    mint: PublicKey,
+    gameAccount: PublicKey
+  ): [PublicKey, number] {
     return PublicKey.findProgramAddressSync(
-      [Buffer.from("game_escrow"), gameAccount.toBuffer()],
+      [Buffer.from("token_vault"), mint.toBuffer(), gameAccount.toBuffer()],
       this.program.programId
     );
   }
@@ -101,23 +134,6 @@ export class ChessTestUtils {
       [Buffer.from("player_profile"), player.toBuffer()],
       this.program.programId
     );
-  }
-
-  /**
-   * Get all PDAs for a game
-   */
-  getGamePDAs(gameId: number): GameAccounts {
-    const [gameRegistry] = this.getGameRegistryPDA();
-    const [gameAccount] = this.getGameAccountPDA(gameId);
-    const [gameEscrow] = this.getGameEscrowPDA(gameAccount);
-    const [moveHistory] = this.getMoveHistoryPDA(gameAccount);
-
-    return {
-      gameRegistry,
-      gameAccount,
-      gameEscrow,
-      moveHistory,
-    };
   }
 
   /**
@@ -150,6 +166,20 @@ export class ChessTestUtils {
   }
 
   /**
+   * Fetch platform config account data
+   */
+  async fetchPlatformConfigAccount(platformConfig: PublicKey) {
+    return await this.program.account.platformConfig.fetch(platformConfig);
+  }
+
+  /**
+   * Fetch integrator config account data
+   */
+  async fetchIntegratorConfigAccount(integratorConfig: PublicKey) {
+    return await this.program.account.integratorConfig.fetch(integratorConfig);
+  }
+
+  /**
    * Fetch game account data
    */
   async fetchGameAccount(gameAccount: PublicKey) {
@@ -157,24 +187,10 @@ export class ChessTestUtils {
   }
 
   /**
-   * Fetch game registry data
-   */
-  async fetchGameRegistry(gameRegistry: PublicKey) {
-    return await this.program.account.gameRegistry.fetch(gameRegistry);
-  }
-
-  /**
-   * Fetch game escrow data
-   */
-  async fetchGameEscrow(gameEscrow: PublicKey) {
-    return await this.program.account.gameEscrow.fetch(gameEscrow);
-  }
-
-  /**
    * Fetch move history data
    */
   async fetchMoveHistory(moveHistory: PublicKey) {
-    // return await this.program.account.moveHistory.fetch(moveHistory);
+    return await this.program.account.moveHistory.fetch(moveHistory);
   }
 
   /**
@@ -517,5 +533,133 @@ export class ChessTestUtils {
     if (!changesFound) {
       console.log("   No changes detected");
     }
+  }
+
+  /**
+   * Get token account balance
+   */
+  async getTokenAccountBalance(tokenAccount: PublicKey): Promise<number> {
+    const balance = await this.provider.connection.getTokenAccountBalance(
+      tokenAccount
+    );
+    return parseInt(balance.value.amount);
+  }
+
+  /**
+   * Helper to setup player with tokens
+   */
+  async setupPlayerWithTokens(
+    mint: PublicKey,
+    player: Keypair,
+    amount: number = 1_000_000_000
+  ): Promise<PublicKey> {
+    await this.airdropSol(player, 10);
+
+    const playerTokenAccount = getAssociatedTokenAddressSync(
+      mint,
+      player.publicKey,
+      false,
+      TOKEN_PROGRAM_ID
+    );
+
+    const tx = new Transaction().add(
+      createAssociatedTokenAccountIdempotentInstruction(
+        this.provider.publicKey,
+        playerTokenAccount,
+        player.publicKey,
+        mint,
+        TOKEN_PROGRAM_ID
+      ),
+      createMintToInstruction(
+        mint,
+        playerTokenAccount,
+        this.provider.publicKey,
+        amount,
+        [],
+        TOKEN_PROGRAM_ID
+      )
+    );
+
+    await this.provider.sendAndConfirm(tx);
+    return playerTokenAccount;
+  }
+
+  /**
+   * Create a game with all necessary accounts
+   */
+  async createTestGame(
+    integratorId: PublicKey,
+    creator: Keypair,
+    tokenMint: PublicKey,
+    entryFee: number,
+    gameOptions?: {
+      timeControl?: any;
+      ratedGame?: boolean;
+      allowDrawOffers?: boolean;
+    }
+  ): Promise<{
+    integratorConfig: PublicKey;
+    gameAccount: PublicKey;
+    tokenVault: PublicKey;
+    moveHistory: PublicKey;
+    gameId: number;
+  }> {
+    const options = {
+      timeControl: null,
+      ratedGame: false,
+      allowDrawOffers: true,
+      ...gameOptions,
+    };
+
+    const [integratorConfigPDA] = this.getIntegratorConfigPDA(integratorId);
+    const config = await this.fetchIntegratorConfigAccount(integratorConfigPDA);
+    const gameId = config.nextGameId.toNumber();
+
+    const [gameAccountPDA] = this.getGameAccountPDA(config.integrator, gameId);
+
+    const [tokenVaultPDA] = this.getGameTokenVault(tokenMint, gameAccountPDA);
+
+    const [moveHistoryPDA] = this.getMoveHistoryPDA(gameAccountPDA);
+
+    const [gameAuthorityPDA] = this.getGameAuthorityPDA();
+
+    const creatorTokenAccount = getAssociatedTokenAddressSync(
+      tokenMint,
+      creator.publicKey,
+      false,
+      TOKEN_PROGRAM_ID
+    );
+
+    // Create the game
+    await this.program.methods
+      .createGame(
+        new anchor.BN(entryFee),
+        options.timeControl,
+        options.ratedGame,
+        options.allowDrawOffers
+      )
+      .accountsPartial({
+        creator: creator.publicKey,
+        integratorConfig: integratorConfigPDA,
+        gameAuthority: gameAuthorityPDA,
+        gameAccount: gameAccountPDA,
+        tokenMint: tokenMint,
+        creatorTokenAccount: creatorTokenAccount,
+        tokenVault: tokenVaultPDA,
+        moveHistory: moveHistoryPDA,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: anchor.utils.token.ASSOCIATED_PROGRAM_ID,
+        systemProgram: anchor.web3.SystemProgram.programId,
+      })
+      .signers([creator])
+      .rpc();
+
+    return {
+      integratorConfig: integratorConfigPDA,
+      gameAccount: gameAccountPDA,
+      tokenVault: tokenVaultPDA,
+      moveHistory: moveHistoryPDA,
+      gameId,
+    };
   }
 }

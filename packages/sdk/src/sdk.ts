@@ -3,16 +3,16 @@ import {
   SystemProgram,
   GetProgramAccountsFilter,
   Commitment,
+  PublicKey,
 } from "@solana/web3.js";
 import { Program, BN, type IdlTypes } from "@coral-xyz/anchor";
 import invariant from "invariant";
 import {
+  InitializeIntegratorParams,
   CreateGameParams,
   MakeMoveParams,
   GameInfo,
   GameAccountData,
-  GameEscrowData,
-  GameRegistryData,
   GameState,
   LegalMove,
   ChessGameError,
@@ -22,7 +22,7 @@ import {
   AcceptDrawParams,
   ForfeitParams,
   CancelParams,
-  InitializeProgramIx,
+  InitializeIntegratorIx,
   CreateGameIxs,
   CancelGameIxs,
   JoinGameParams,
@@ -33,22 +33,24 @@ import {
   RejectDrawIxs,
   AcceptDrawIxs,
   ForfeitIxs,
-  InitializeProgramParams,
 } from "./types";
 import { ChessUtils } from "./utils";
 import { Chess } from "./idl/chess";
 import chessIdl from "./idl/chess.json";
 import {
   getGameAccountPDA,
-  getGameEscrowPDA,
-  getGameRegistryPDA,
+  getGameAuthorityPDA,
+  getGameTokenVaultPDA,
+  getIntegratorConfigPDA,
   getMoveHistoryPDA,
+  getPlatformConfigPDA,
 } from "./pda";
+import { parseGameAccountData, parseMoveHistoryData } from "./parser";
 import {
-  parseGameAccountData,
-  parseGameEscrowData,
-  parseMoveHistoryData,
-} from "./parser";
+  ASSOCIATED_TOKEN_PROGRAM_ID,
+  getAssociatedTokenAddressSync,
+  TOKEN_PROGRAM_ID,
+} from "@solana/spl-token";
 
 export class ChessGameSDK {
   private _connection: Connection;
@@ -75,23 +77,27 @@ export class ChessGameSDK {
   /**
    * Initialize the chess game program (admin only)
    */
-  async initializeProgramIx(
-    params: InitializeProgramParams
-  ): Promise<InitializeProgramIx> {
-    const [gameRegistryPDA] = getGameRegistryPDA();
+  async initializeIntegratorIx(
+    params: InitializeIntegratorParams
+  ): Promise<InitializeIntegratorIx> {
+    const [integratorConfigPDA] = getIntegratorConfigPDA(params.integratorId);
 
     const instruction = await this.getProgram()
-      .methods.initialize()
+      .methods.initializeIntegrator(
+        params.integratorId,
+        params.feeBasisPoints,
+        params.feeVault
+      )
       .accountsPartial({
-        authority: params.admin,
-        gameRegistry: gameRegistryPDA,
+        integrator: params.integrator,
+        integratorConfig: integratorConfigPDA,
         systemProgram: SystemProgram.programId,
       })
       .instruction();
 
     return {
       instruction,
-      gameRegistryAddress: gameRegistryPDA,
+      integratorConfigPDA,
     };
   }
 
@@ -104,13 +110,32 @@ export class ChessGameSDK {
       "Entry fee must be a non-negative number"
     );
 
-    const registry = await this.getGameRegistry();
-    const gameId = registry.nextGameId;
+    const [integratorConfigPDA] = getIntegratorConfigPDA(params.integratorId);
+    const integratorConfig = await this.getIntegratorConfigAccount(
+      integratorConfigPDA
+    );
+    const gameId = integratorConfig.nextGameId.toNumber();
 
-    const [gameRegistryPDA] = getGameRegistryPDA();
-    const [gameAccountPDA] = getGameAccountPDA(gameId);
-    const [gameEscrowPDA] = getGameEscrowPDA(gameAccountPDA);
+    const [gameAccountPDA] = getGameAccountPDA(
+      integratorConfig.integratorId,
+      gameId
+    );
+
+    const [gameAuthorityPda] = getGameAuthorityPDA();
+
+    const [tokenVaultPDA] = getGameTokenVaultPDA(
+      params.tokenMint,
+      gameAccountPDA
+    );
+
     const [moveHistoryPDA] = getMoveHistoryPDA(gameAccountPDA);
+
+    const creatorTokenAccount = getAssociatedTokenAddressSync(
+      params.tokenMint,
+      params.creator,
+      false,
+      TOKEN_PROGRAM_ID
+    );
 
     const instruction = await this.getProgram()
       .methods.createGame(
@@ -121,10 +146,15 @@ export class ChessGameSDK {
       )
       .accountsPartial({
         creator: params.creator,
-        gameRegistry: gameRegistryPDA,
+        integratorConfig: integratorConfigPDA,
+        gameAuthority: gameAuthorityPda,
         gameAccount: gameAccountPDA,
-        gameEscrow: gameEscrowPDA,
+        tokenMint: params.tokenMint,
+        creatorTokenAccount,
+        tokenVault: tokenVaultPDA,
         moveHistory: moveHistoryPDA,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
         systemProgram: SystemProgram.programId,
       })
       .instruction();
@@ -140,12 +170,19 @@ export class ChessGameSDK {
    * Cancel a chess game
    */
   async cancelGameIx(params: CancelParams): Promise<CancelGameIxs> {
-    const [gameAccountPDA] = getGameAccountPDA(params.gameId);
+    const [integratorConfigPDA] = getIntegratorConfigPDA(params.integratorId);
+    const [gameAccountPDA] = getGameAccountPDA(
+      params.integratorId,
+      params.gameId
+    );
+    const [gameAuthorityPDA] = getGameAuthorityPDA();
 
     const instruction = await this.getProgram()
       .methods.cancelGame()
       .accountsPartial({
         creator: params.creator,
+        integratorConfig: integratorConfigPDA,
+        gameAuthority: gameAuthorityPDA,
         gameAccount: gameAccountPDA,
       })
       .instruction();
@@ -160,19 +197,37 @@ export class ChessGameSDK {
    * Join an existing game
    */
   async joinGameIx(params: JoinGameParams): Promise<JoinGameIxs> {
-    const [gameRegistryPDA] = getGameRegistryPDA();
-    const [gameAccountPDA] = getGameAccountPDA(params.gameId);
-    const [gameEscrowPDA] = getGameEscrowPDA(gameAccountPDA);
+    const [integratorConfigPDA] = getIntegratorConfigPDA(params.integratorId);
+    const [gameAccountPDA] = getGameAccountPDA(
+      params.integratorId,
+      params.gameId
+    );
+    const [gameAuthorityPDA] = getGameAuthorityPDA();
+    const [tokenVaultPDA] = getGameTokenVaultPDA(
+      params.tokenMint,
+      gameAccountPDA
+    );
     const [moveHistoryPDA] = getMoveHistoryPDA(gameAccountPDA);
+
+    const playerTokenAccount = getAssociatedTokenAddressSync(
+      params.tokenMint,
+      params.player,
+      false,
+      TOKEN_PROGRAM_ID
+    );
 
     const instruction = await this.getProgram()
       .methods.joinGame()
       .accountsPartial({
         joiner: params.player,
-        gameRegistry: gameRegistryPDA,
+        integratorConfig: integratorConfigPDA,
+        gameAuthority: gameAuthorityPDA,
         gameAccount: gameAccountPDA,
-        gameEscrow: gameEscrowPDA,
+        tokenMint: params.tokenMint,
+        tokenVault: tokenVaultPDA,
+        playerTokenAccount,
         moveHistory: moveHistoryPDA,
+        tokenProgram: TOKEN_PROGRAM_ID,
         systemProgram: SystemProgram.programId,
       })
       .instruction();
@@ -187,7 +242,10 @@ export class ChessGameSDK {
    * Make a move in a chess game
    */
   async makeMoveIx(params: MakeMoveParams): Promise<MakeMoveIxs> {
-    const [gameAccountPDA] = getGameAccountPDA(params.gameId);
+    const [gameAccountPDA] = getGameAccountPDA(
+      params.integratorId,
+      params.gameId
+    );
     const [moveHistoryPDA] = getMoveHistoryPDA(gameAccountPDA);
 
     // Convert square notation to indices if needed
@@ -227,17 +285,60 @@ export class ChessGameSDK {
   async claimWinningsIx(
     params: ClaimWinningsParams
   ): Promise<ClaimWinningsIxs> {
-    const [gameRegistryPDA] = getGameRegistryPDA();
-    const [gameAccountPDA] = getGameAccountPDA(params.gameId);
-    const [gameEscrowPDA] = getGameEscrowPDA(gameAccountPDA);
+    const [platformConfigPDA] = getPlatformConfigPDA();
+    const [integratorConfigPDA] = getIntegratorConfigPDA(params.integratorId);
+    const [gameAuthorityPDA] = getGameAuthorityPDA();
+    const [gameAccountPDA] = getGameAccountPDA(
+      params.integratorId,
+      params.gameId
+    );
+    const [gameTokenVaultPDA] = getGameTokenVaultPDA(
+      params.tokenMint,
+      gameAccountPDA
+    );
+
+    const [platformConfig, integratorConfig] = await Promise.all([
+      this.getProgram().account.platformConfig.fetch(platformConfigPDA),
+      this.getIntegratorConfigAccount(integratorConfigPDA),
+    ]);
+
+    const platformTokenAccount = getAssociatedTokenAddressSync(
+      params.tokenMint,
+      platformConfig.feeVault,
+      false,
+      TOKEN_PROGRAM_ID
+    );
+
+    const integratorTokenAccount = getAssociatedTokenAddressSync(
+      params.tokenMint,
+      integratorConfig.feeVault,
+      false,
+      TOKEN_PROGRAM_ID
+    );
+
+    const playerTokenAccount = getAssociatedTokenAddressSync(
+      params.tokenMint,
+      params.player,
+      false,
+      TOKEN_PROGRAM_ID
+    );
 
     const instruction = await this.getProgram()
       .methods.claimWinnings()
       .accountsPartial({
         claimer: params.player,
+        platformConfig: platformConfigPDA,
+        platformTokenAccount,
+        integratorConfig: integratorConfigPDA,
+        integratorTokenAccount,
+        gameAuthority: gameAuthorityPDA,
         gameAccount: gameAccountPDA,
-        gameRegistry: gameRegistryPDA,
-        gameEscrow: gameEscrowPDA,
+        tokenMint: params.tokenMint,
+        tokenVault: gameTokenVaultPDA,
+        playerTokenAccount,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
       })
       .instruction();
 
@@ -251,7 +352,10 @@ export class ChessGameSDK {
    * Offer a draw in a chess game
    */
   async offerDrawIx(params: OfferDrawParams): Promise<OfferDrawIxs> {
-    const [gameAccountPDA] = getGameAccountPDA(params.gameId);
+    const [gameAccountPDA] = getGameAccountPDA(
+      params.integratorId,
+      params.gameId
+    );
 
     const instruction = await this.getProgram()
       .methods.offerDraw()
@@ -260,6 +364,7 @@ export class ChessGameSDK {
         gameAccount: gameAccountPDA,
       })
       .instruction();
+
     return {
       instruction,
       gameAccountAddress: gameAccountPDA,
@@ -270,7 +375,10 @@ export class ChessGameSDK {
    * Reject a draw offer in a chess game
    */
   async rejectDrawIx(params: RejectDrawParams): Promise<RejectDrawIxs> {
-    const [gameAccountPDA] = getGameAccountPDA(params.gameId);
+    const [gameAccountPDA] = getGameAccountPDA(
+      params.integratorId,
+      params.gameId
+    );
 
     const instruction = await this.getProgram()
       .methods.rejectDraw()
@@ -290,7 +398,10 @@ export class ChessGameSDK {
    * Accept a draw offer in a chess game
    */
   async acceptDrawIx(params: AcceptDrawParams): Promise<AcceptDrawIxs> {
-    const [gameAccountPDA] = getGameAccountPDA(params.gameId);
+    const [gameAccountPDA] = getGameAccountPDA(
+      params.integratorId,
+      params.gameId
+    );
 
     const instruction = await this.getProgram()
       .methods.acceptDraw()
@@ -310,7 +421,10 @@ export class ChessGameSDK {
    * Forfeit a chess game
    */
   async forfeitGameIx(params: ForfeitParams): Promise<ForfeitIxs> {
-    const [gameAccountPDA] = getGameAccountPDA(params.gameId);
+    const [gameAccountPDA] = getGameAccountPDA(
+      params.integratorId,
+      params.gameId
+    );
 
     const instruction = await this.getProgram()
       .methods.forfeitGame()
@@ -327,32 +441,24 @@ export class ChessGameSDK {
   }
 
   /**
-   * Get game registry data
+   * Fetch integrator config account data
    */
-  async getGameRegistry(er: boolean = false): Promise<GameRegistryData> {
-    const [gameRegistryPDA] = getGameRegistryPDA();
-    const data = await this.getProgram(er).account.gameRegistry.fetch(
-      gameRegistryPDA
+  async getIntegratorConfigAccount(integratorId: PublicKey) {
+    const [integratorConfigPDA] = getIntegratorConfigPDA(integratorId);
+    return await this.getProgram().account.integratorConfig.fetch(
+      integratorConfigPDA
     );
-
-    return {
-      totalGamesCreated: data.totalGamesCreated.toNumber(),
-      activeGamesCount: data.activeGamesCount,
-      totalVolume: data.totalVolume.toNumber(),
-      platformFeesCollected: data.platformFeesCollected.toNumber(),
-      nextGameId: data.nextGameId.toNumber(),
-      registryBump: data.registryBump,
-    };
   }
 
   /**
    * Get game account data
    */
   async getGameAccount(
+    integratorId: PublicKey,
     gameId: number,
     er: boolean = false
   ): Promise<GameAccountData | null> {
-    const [gameAccountPDA] = getGameAccountPDA(gameId);
+    const [gameAccountPDA] = getGameAccountPDA(integratorId, gameId);
     const data = await this.getProgram(er).account.gameAccount.fetch(
       gameAccountPDA
     );
@@ -364,23 +470,21 @@ export class ChessGameSDK {
    * Get complete game information
    */
   async getGameInfo(
+    integratorId: PublicKey,
     gameId: number,
     er: boolean = false
   ): Promise<GameInfo | null> {
-    const [gameAccountPDA] = getGameAccountPDA(gameId);
-    const [gameEscrowPDA] = getGameEscrowPDA(gameAccountPDA);
+    const [gameAccountPDA] = getGameAccountPDA(integratorId, gameId);
     const [moveHistoryPDA] = getMoveHistoryPDA(gameAccountPDA);
 
-    const [gameData, escrowData, moveHistoryData] = await Promise.all([
+    const [gameData, moveHistoryData] = await Promise.all([
       this.getProgram(er).account.gameAccount.fetch(gameAccountPDA),
-      this.getProgram(er).account.gameEscrow.fetch(gameEscrowPDA),
       this.getProgram(er).account.moveHistory.fetch(moveHistoryPDA),
     ]);
 
     return {
       gameAccount: gameAccountPDA,
       gameData: parseGameAccountData(gameData),
-      escrowData: parseGameEscrowData(escrowData),
       moveHistoryData: parseMoveHistoryData(moveHistoryData),
     };
   }
@@ -401,11 +505,12 @@ export class ChessGameSDK {
    * Get current game state for chess engine
    */
   async getGameState(
+    integratorId: PublicKey,
     gameId: number,
     er: boolean = false
   ): Promise<GameState | null> {
     try {
-      const gameData = await this.getGameAccount(gameId, er);
+      const gameData = await this.getGameAccount(integratorId, gameId, er);
       if (!gameData) return null;
 
       return this.utils.parseGameState(gameData);
@@ -419,34 +524,16 @@ export class ChessGameSDK {
   }
 
   /**
-   * Get escrow data for a game
-   */
-  async getGameEscrowData(
-    gameId: number,
-    er: boolean = false
-  ): Promise<GameEscrowData | null> {
-    const [gameAccountPDA] = getGameAccountPDA(gameId);
-    const [gameEscrowPDA] = getGameEscrowPDA(gameAccountPDA);
-
-    const data = await this.getProgram(er).account.gameEscrow.fetch(
-      gameEscrowPDA
-    );
-
-    if (!data) return null;
-
-    return parseGameEscrowData(data);
-  }
-
-  /**
    * Get legal moves for current position
    */
   async getLegalMoves(
+    integratorId: PublicKey,
     gameId: number,
     square?: number,
     er: boolean = false
   ): Promise<LegalMove[]> {
     try {
-      const gameData = await this.getGameAccount(gameId, er);
+      const gameData = await this.getGameAccount(integratorId, gameId, er);
       if (!gameData) return [];
 
       return this.utils.getLegalMoves(

@@ -51,10 +51,12 @@ pub struct CreatePlatformConfig<'info> {
 pub fn create_platform_config(
     ctx: Context<CreatePlatformConfig>,
     fee_basis_points: u16,
+    fee_vault: Pubkey,
 ) -> Result<()> {
     let config = &mut ctx.accounts.config;
 
     config.fee_basis_points = fee_basis_points;
+    config.fee_vault = fee_vault;
     config.bump = ctx.bumps.config;
     config.authority = ctx.accounts.admin.key();
 
@@ -78,11 +80,16 @@ pub struct UpdatePlatformConfig<'info> {
 pub fn update_platform_config(
     ctx: Context<UpdatePlatformConfig>,
     fee_basis_points: Option<u16>,
+    fee_vault: Option<Pubkey>,
 ) -> Result<()> {
     let config = &mut ctx.accounts.config;
 
     if let Some(fee) = fee_basis_points {
         config.fee_basis_points = fee;
+    }
+
+    if let Some(fee_vault) = fee_vault {
+        config.fee_vault = fee_vault;
     }
 
     Ok(())

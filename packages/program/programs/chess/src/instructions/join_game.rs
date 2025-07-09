@@ -15,8 +15,8 @@ pub struct JoinGame<'info> {
 
     #[account(
         mut,
-        seeds = [INTEGRATOR_SEED, integrator_config.integrator.as_ref()],
-        bump
+        seeds = [INTEGRATOR_SEED, integrator_config.integrator_id.as_ref()],
+        bump = integrator_config.bump,
     )]
     pub integrator_config: Account<'info, IntegratorConfig>,
 
@@ -34,6 +34,7 @@ pub struct JoinGame<'info> {
         del,
         seeds = [
             GAME_SEED,
+            game_account.integrator_id.as_ref(),
             game_account.game_id.to_le_bytes().as_ref()
         ],
         bump = game_account.bump,
@@ -48,6 +49,7 @@ pub struct JoinGame<'info> {
     pub token_mint: Box<InterfaceAccount<'info, Mint>>,
 
     #[account(
+        mut,
         token::mint = token_mint,
         token::authority = game_authority,
         token::token_program = token_program,
@@ -141,6 +143,7 @@ pub fn handler(ctx: Context<JoinGame>) -> Result<()> {
         }
     }
 
+    #[cfg(not(feature = "local"))]
     {
         let game_account = &ctx.accounts.game_account;
         let move_history = &ctx.accounts.move_history;
@@ -149,7 +152,11 @@ pub fn handler(ctx: Context<JoinGame>) -> Result<()> {
             game_account.exit(&crate::ID)?;
             ctx.accounts.delegate_game_account(
                 &ctx.accounts.joiner,
-                &[GAME_SEED, &game_account.game_id.to_le_bytes()],
+                &[
+                    GAME_SEED,
+                    game_account.integrator_id.as_ref(),
+                    &game_account.game_id.to_le_bytes(),
+                ],
                 DelegateConfig::default(),
             )?;
 

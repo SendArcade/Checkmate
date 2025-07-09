@@ -18,8 +18,8 @@ pub struct CreateGame<'info> {
 
     #[account(
         mut,
-        seeds = [INTEGRATOR_SEED, integrator_config.integrator.as_ref()],
-        bump
+        seeds = [INTEGRATOR_SEED, integrator_config.integrator_id.as_ref()],
+        bump = integrator_config.bump,
     )]
     pub integrator_config: Account<'info, IntegratorConfig>,
 
@@ -38,7 +38,7 @@ pub struct CreateGame<'info> {
         space = 8 + GameAccount::INIT_SPACE,
         seeds = [
             GAME_SEED,
-            integrator_config.integrator.as_ref(),
+            integrator_config.integrator_id.as_ref(),
             &integrator_config.next_game_id.to_le_bytes()
         ],
         bump
@@ -122,6 +122,7 @@ pub fn handler(
 
     game_account.set_inner(GameAccount::new(
         game_id,
+        integrator_config.integrator_id,
         ctx.bumps.game_account,
         creator.key(),
         entry_fee,

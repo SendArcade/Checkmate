@@ -47,6 +47,11 @@
               },
               {
                 "kind": "account",
+                "path": "game_account.integrator_id",
+                "account": "GameAccount"
+              },
+              {
+                "kind": "account",
                 "path": "game_account.game_id",
                 "account": "GameAccount"
               }
@@ -84,8 +89,35 @@
           "signer": true
         },
         {
-          "name": "game_registry",
+          "name": "integrator_config",
           "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  110,
+                  116,
+                  101,
+                  103,
+                  114,
+                  97,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "integrator_config.integrator_id",
+                "account": "IntegratorConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "game_authority",
           "pda": {
             "seeds": [
               {
@@ -96,13 +128,14 @@
                   109,
                   101,
                   95,
-                  114,
-                  101,
-                  103,
-                  105,
-                  115,
+                  97,
+                  117,
                   116,
+                  104,
+                  111,
                   114,
+                  105,
+                  116,
                   121
                 ]
               }
@@ -131,6 +164,11 @@
               },
               {
                 "kind": "account",
+                "path": "game_account.integrator_id",
+                "account": "GameAccount"
+              },
+              {
+                "kind": "account",
                 "path": "game_account.game_id",
                 "account": "GameAccount"
               }
@@ -138,32 +176,70 @@
           }
         },
         {
-          "name": "game_escrow",
+          "name": "token_mint"
+        },
+        {
+          "name": "token_vault"
+        },
+        {
+          "name": "player_token_account",
           "writable": true,
           "pda": {
             "seeds": [
               {
-                "kind": "const",
-                "value": [
-                  103,
-                  97,
-                  109,
-                  101,
-                  95,
-                  101,
-                  115,
-                  99,
-                  114,
-                  111,
-                  119
-                ]
+                "kind": "account",
+                "path": "creator"
               },
               {
                 "kind": "account",
-                "path": "game_account"
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
               }
-            ]
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
           }
+        },
+        {
+          "name": "token_program"
         },
         {
           "name": "system_program",
@@ -191,8 +267,178 @@
           "signer": true
         },
         {
-          "name": "game_registry",
+          "name": "platform_config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "platform_token_account",
           "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "platform_config.fee_vault",
+                "account": "PlatformConfig"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "integrator_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  110,
+                  116,
+                  101,
+                  103,
+                  114,
+                  97,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "integrator_config.integrator_id",
+                "account": "IntegratorConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "integrator_token_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "integrator_config.fee_vault",
+                "account": "IntegratorConfig"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "game_authority",
           "pda": {
             "seeds": [
               {
@@ -203,17 +449,81 @@
                   109,
                   101,
                   95,
-                  114,
-                  101,
-                  103,
-                  105,
-                  115,
+                  97,
+                  117,
                   116,
+                  104,
+                  111,
                   114,
+                  105,
+                  116,
                   121
                 ]
               }
             ]
+          }
+        },
+        {
+          "name": "token_mint"
+        },
+        {
+          "name": "token_vault"
+        },
+        {
+          "name": "player_token_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "claimer"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
           }
         },
         {
@@ -238,6 +548,11 @@
               },
               {
                 "kind": "account",
+                "path": "game_account.integrator_id",
+                "account": "GameAccount"
+              },
+              {
+                "kind": "account",
                 "path": "game_account.game_id",
                 "account": "GameAccount"
               }
@@ -245,32 +560,11 @@
           }
         },
         {
-          "name": "game_escrow",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  103,
-                  97,
-                  109,
-                  101,
-                  95,
-                  101,
-                  115,
-                  99,
-                  114,
-                  111,
-                  119
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "game_account"
-              }
-            ]
-          }
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "token_program"
         },
         {
           "name": "system_program",
@@ -324,92 +618,6 @@
               }
             ]
           }
-        },
-        {
-          "name": "game_escrow",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  103,
-                  97,
-                  109,
-                  101,
-                  95,
-                  101,
-                  115,
-                  99,
-                  114,
-                  111,
-                  119
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "game_account"
-              }
-            ]
-          }
-        }
-      ],
-      "args": []
-    },
-    {
-      "name": "commit_and_undelegate_game_account",
-      "discriminator": [
-        111,
-        221,
-        88,
-        32,
-        39,
-        32,
-        119,
-        248
-      ],
-      "accounts": [
-        {
-          "name": "payer",
-          "writable": true,
-          "signer": true
-        },
-        {
-          "name": "game_account",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  99,
-                  104,
-                  101,
-                  115,
-                  115,
-                  95,
-                  103,
-                  97,
-                  109,
-                  101
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "game_account.game_id",
-                "account": "GameAccount"
-              }
-            ]
-          }
-        },
-        {
-          "name": "magic_program",
-          "address": "Magic11111111111111111111111111111111111111"
-        },
-        {
-          "name": "magic_context",
-          "writable": true,
-          "address": "MagicContext1111111111111111111111111111111"
         }
       ],
       "args": []
@@ -433,8 +641,35 @@
           "signer": true
         },
         {
-          "name": "game_registry",
+          "name": "integrator_config",
           "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  110,
+                  116,
+                  101,
+                  103,
+                  114,
+                  97,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "integrator_config.integrator_id",
+                "account": "IntegratorConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "game_authority",
           "pda": {
             "seeds": [
               {
@@ -445,13 +680,14 @@
                   109,
                   101,
                   95,
-                  114,
-                  101,
-                  103,
-                  105,
-                  115,
+                  97,
+                  117,
                   116,
+                  104,
+                  111,
                   114,
+                  105,
+                  116,
                   121
                 ]
               }
@@ -480,32 +716,101 @@
               },
               {
                 "kind": "account",
-                "path": "game_registry.next_game_id",
-                "account": "GameRegistry"
+                "path": "integrator_config.integrator_id",
+                "account": "IntegratorConfig"
+              },
+              {
+                "kind": "account",
+                "path": "integrator_config.next_game_id",
+                "account": "IntegratorConfig"
               }
             ]
           }
         },
         {
-          "name": "game_escrow",
+          "name": "token_mint"
+        },
+        {
+          "name": "creator_token_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "token_vault",
           "writable": true,
           "pda": {
             "seeds": [
               {
                 "kind": "const",
                 "value": [
-                  103,
-                  97,
-                  109,
-                  101,
-                  95,
-                  101,
-                  115,
-                  99,
-                  114,
+                  116,
                   111,
-                  119
+                  107,
+                  101,
+                  110,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
                 ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
               },
               {
                 "kind": "account",
@@ -544,6 +849,13 @@
           }
         },
         {
+          "name": "token_program"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
           "name": "system_program",
           "address": "11111111111111111111111111111111"
         }
@@ -570,6 +882,68 @@
         {
           "name": "allow_draw_offers",
           "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "create_platform_config",
+      "discriminator": [
+        176,
+        90,
+        196,
+        175,
+        253,
+        113,
+        220,
+        20
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "fee_basis_points",
+          "type": "u16"
+        },
+        {
+          "name": "fee_vault",
+          "type": "pubkey"
         }
       ]
     },
@@ -613,6 +987,11 @@
               },
               {
                 "kind": "account",
+                "path": "game_account.integrator_id",
+                "account": "GameAccount"
+              },
+              {
+                "kind": "account",
                 "path": "game_account.game_id",
                 "account": "GameAccount"
               }
@@ -632,45 +1011,46 @@
       "args": []
     },
     {
-      "name": "initialize",
+      "name": "initialize_integrator",
       "discriminator": [
-        175,
-        175,
-        109,
-        31,
-        13,
-        152,
-        155,
-        237
+        1,
+        16,
+        173,
+        170,
+        242,
+        141,
+        162,
+        145
       ],
       "accounts": [
         {
-          "name": "authority",
+          "name": "integrator",
           "writable": true,
           "signer": true
         },
         {
-          "name": "game_registry",
+          "name": "integrator_config",
           "writable": true,
           "pda": {
             "seeds": [
               {
                 "kind": "const",
                 "value": [
-                  103,
-                  97,
-                  109,
-                  101,
-                  95,
-                  114,
-                  101,
-                  103,
                   105,
-                  115,
+                  110,
                   116,
+                  101,
+                  103,
                   114,
-                  121
+                  97,
+                  116,
+                  111,
+                  114
                 ]
+              },
+              {
+                "kind": "arg",
+                "path": "integrator_id"
               }
             ]
           }
@@ -680,7 +1060,20 @@
           "address": "11111111111111111111111111111111"
         }
       ],
-      "args": []
+      "args": [
+        {
+          "name": "integrator_id",
+          "type": "pubkey"
+        },
+        {
+          "name": "fee_basis_points",
+          "type": "u16"
+        },
+        {
+          "name": "fee_vault",
+          "type": "pubkey"
+        }
+      ]
     },
     {
       "name": "join_game",
@@ -701,8 +1094,35 @@
           "signer": true
         },
         {
-          "name": "game_registry",
+          "name": "integrator_config",
           "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  110,
+                  116,
+                  101,
+                  103,
+                  114,
+                  97,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "integrator_config.integrator_id",
+                "account": "IntegratorConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "game_authority",
           "pda": {
             "seeds": [
               {
@@ -713,13 +1133,14 @@
                   109,
                   101,
                   95,
-                  114,
-                  101,
-                  103,
-                  105,
-                  115,
+                  97,
+                  117,
                   116,
+                  104,
+                  111,
                   114,
+                  105,
+                  116,
                   121
                 ]
               }
@@ -879,6 +1300,11 @@
               },
               {
                 "kind": "account",
+                "path": "game_account.integrator_id",
+                "account": "GameAccount"
+              },
+              {
+                "kind": "account",
                 "path": "game_account.game_id",
                 "account": "GameAccount"
               }
@@ -886,31 +1312,70 @@
           }
         },
         {
-          "name": "game_escrow",
+          "name": "token_mint",
+          "relations": [
+            "game_account"
+          ]
+        },
+        {
+          "name": "token_vault",
+          "writable": true
+        },
+        {
+          "name": "player_token_account",
           "writable": true,
           "pda": {
             "seeds": [
               {
-                "kind": "const",
-                "value": [
-                  103,
-                  97,
-                  109,
-                  101,
-                  95,
-                  101,
-                  115,
-                  99,
-                  114,
-                  111,
-                  119
-                ]
+                "kind": "account",
+                "path": "joiner"
               },
               {
                 "kind": "account",
-                "path": "game_account"
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
               }
-            ]
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
           }
         },
         {
@@ -1049,6 +1514,9 @@
           "writable": true
         },
         {
+          "name": "token_program"
+        },
+        {
           "name": "system_program",
           "address": "11111111111111111111111111111111"
         },
@@ -1100,6 +1568,11 @@
                   109,
                   101
                 ]
+              },
+              {
+                "kind": "account",
+                "path": "game_account.integrator_id",
+                "account": "GameAccount"
               },
               {
                 "kind": "account",
@@ -1181,6 +1654,11 @@
                   109,
                   101
                 ]
+              },
+              {
+                "kind": "account",
+                "path": "game_account.integrator_id",
+                "account": "GameAccount"
               },
               {
                 "kind": "account",
@@ -1270,6 +1748,11 @@
               },
               {
                 "kind": "account",
+                "path": "game_account.integrator_id",
+                "account": "GameAccount"
+              },
+              {
+                "kind": "account",
                 "path": "game_account.game_id",
                 "account": "GameAccount"
               }
@@ -1278,6 +1761,137 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "update_integrator_config",
+      "discriminator": [
+        108,
+        35,
+        130,
+        58,
+        254,
+        18,
+        167,
+        4
+      ],
+      "accounts": [
+        {
+          "name": "integrator",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "integrator_config"
+          ]
+        },
+        {
+          "name": "integrator_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  110,
+                  116,
+                  101,
+                  103,
+                  114,
+                  97,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "integrator_config.integrator_id",
+                "account": "IntegratorConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "fee_basis_points",
+          "type": {
+            "option": "u16"
+          }
+        },
+        {
+          "name": "fee_vault",
+          "type": {
+            "option": "pubkey"
+          }
+        }
+      ]
+    },
+    {
+      "name": "update_platform_config",
+      "discriminator": [
+        195,
+        60,
+        76,
+        129,
+        146,
+        45,
+        67,
+        143
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  116,
+                  102,
+                  111,
+                  114,
+                  109,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "fee_basis_points",
+          "type": {
+            "option": "u16"
+          }
+        },
+        {
+          "name": "fee_vault",
+          "type": {
+            "option": "pubkey"
+          }
+        }
+      ]
     }
   ],
   "accounts": [
@@ -1295,29 +1909,16 @@
       ]
     },
     {
-      "name": "GameEscrow",
+      "name": "IntegratorConfig",
       "discriminator": [
-        37,
-        195,
-        2,
-        234,
-        81,
-        128,
-        248,
-        133
-      ]
-    },
-    {
-      "name": "GameRegistry",
-      "discriminator": [
-        24,
-        88,
-        182,
-        125,
-        149,
-        163,
-        9,
-        71
+        222,
+        107,
+        253,
+        91,
+        117,
+        41,
+        5,
+        100
       ]
     },
     {
@@ -1332,201 +1933,219 @@
         2,
         140
       ]
+    },
+    {
+      "name": "PlatformConfig",
+      "discriminator": [
+        160,
+        78,
+        128,
+        0,
+        248,
+        83,
+        230,
+        160
+      ]
     }
   ],
   "errors": [
     {
       "code": 6000,
+      "name": "InvalidAdmin",
+      "msg": "Invalid admin"
+    },
+    {
+      "code": 6001,
       "name": "EntryFeeTooHigh",
       "msg": "Entry fee is too high"
     },
     {
-      "code": 6001,
+      "code": 6002,
       "name": "InsufficientFunds",
       "msg": "Insufficient funds to create game"
     },
     {
-      "code": 6002,
+      "code": 6003,
       "name": "GameNotWaiting",
       "msg": "Game is not in waiting state"
     },
     {
-      "code": 6003,
+      "code": 6004,
       "name": "NotGamePlayer",
       "msg": "Player is not part of this game"
     },
     {
-      "code": 6004,
+      "code": 6005,
       "name": "GameNotActive",
       "msg": "Game is not active"
     },
     {
-      "code": 6005,
+      "code": 6006,
       "name": "NotPlayerTurn",
       "msg": "Not player's turn"
     },
     {
-      "code": 6006,
+      "code": 6007,
       "name": "InvalidMove",
       "msg": "Invalid move"
     },
     {
-      "code": 6007,
+      "code": 6008,
       "name": "GameAlreadyFinished",
       "msg": "Game already finished"
     },
     {
-      "code": 6008,
+      "code": 6009,
       "name": "PlayerAlreadyDeposited",
       "msg": "Player already deposited"
     },
     {
-      "code": 6009,
+      "code": 6010,
       "name": "EntryFeeRequired",
       "msg": "Entry fee required"
     },
     {
-      "code": 6010,
+      "code": 6011,
       "name": "Unauthorized",
       "msg": "Unauthorized action"
     },
     {
-      "code": 6011,
+      "code": 6012,
       "name": "InvalidGameState",
       "msg": "Invalid game state"
     },
     {
-      "code": 6012,
+      "code": 6013,
       "name": "TimeExpired",
       "msg": "Time limit exceeded"
     },
     {
-      "code": 6013,
+      "code": 6014,
       "name": "InvalidPromotion",
       "msg": "Invalid piece promotion"
     },
     {
-      "code": 6014,
+      "code": 6015,
       "name": "KingInCheck",
       "msg": "King in check"
     },
     {
-      "code": 6015,
+      "code": 6016,
       "name": "MoveExposesKing",
       "msg": "Move would leave king in check"
     },
     {
-      "code": 6016,
+      "code": 6017,
       "name": "NoDrawOffer",
       "msg": "Draw offer not pending"
     },
     {
-      "code": 6017,
+      "code": 6018,
       "name": "CannotOfferDraw",
       "msg": "Cannot offer draw"
     },
     {
-      "code": 6018,
+      "code": 6019,
       "name": "CannotJoinOwnGame",
       "msg": "Cannot join your own game"
     },
     {
-      "code": 6019,
+      "code": 6020,
       "name": "GameAlreadyFull",
       "msg": "Game is already full"
     },
     {
-      "code": 6020,
+      "code": 6021,
       "name": "InvalidSquare",
       "msg": "Invalid square"
     },
     {
-      "code": 6021,
+      "code": 6022,
       "name": "NoPieceAtSquare",
       "msg": "No piece at source square"
     },
     {
-      "code": 6022,
+      "code": 6023,
       "name": "NotYourPiece",
       "msg": "Not your piece"
     },
     {
-      "code": 6023,
+      "code": 6024,
       "name": "PromotionRequired",
       "msg": "Promotion required"
     },
     {
-      "code": 6024,
+      "code": 6025,
       "name": "KingNotFound",
       "msg": "King not found"
     },
     {
-      "code": 6025,
+      "code": 6026,
       "name": "GameNotFinished",
       "msg": "Game is not finished yet"
     },
     {
-      "code": 6026,
+      "code": 6027,
       "name": "WinningsAlreadyDistributed",
       "msg": "Winnings have already been distributed"
     },
     {
-      "code": 6027,
+      "code": 6028,
       "name": "NoFundsToDistribute",
       "msg": "No funds available to distribute"
     },
     {
-      "code": 6028,
+      "code": 6029,
       "name": "NoWinnerDetermined",
       "msg": "No winner has been determined"
     },
     {
-      "code": 6029,
+      "code": 6030,
       "name": "InvalidGameResult",
       "msg": "Invalid game result for distribution"
     },
     {
-      "code": 6030,
+      "code": 6031,
       "name": "AlreadyClaimed",
       "msg": "Player has already claimed winnings"
     },
     {
-      "code": 6031,
+      "code": 6032,
       "name": "DrawOffersNotAllowed",
       "msg": "Draw offers are not allowed in this game"
     },
     {
-      "code": 6032,
+      "code": 6033,
       "name": "DrawOfferAlreadyPending",
       "msg": "Draw offer already pending"
     },
     {
-      "code": 6033,
+      "code": 6034,
       "name": "NoDrawOfferPending",
       "msg": "No draw offer pending"
     },
     {
-      "code": 6034,
+      "code": 6035,
       "name": "CannotAcceptOwnDrawOffer",
       "msg": "Cannot accept your own draw offer"
     },
     {
-      "code": 6035,
+      "code": 6036,
       "name": "CannotRejectOwnDrawOffer",
       "msg": "Cannot reject your own draw offer"
     },
     {
-      "code": 6036,
+      "code": 6037,
       "name": "NotDrawOfferRecipient",
       "msg": "Only the player who didn't offer can accept/reject"
     },
     {
-      "code": 6037,
+      "code": 6038,
       "name": "InvalidPieceType",
       "msg": "Invalid piece type"
     },
     {
-      "code": 6038,
+      "code": 6039,
       "name": "TooManyMoves",
       "msg": "Too many moves made in this game"
     }
@@ -1660,6 +2279,10 @@
             "type": "u64"
           },
           {
+            "name": "integrator_id",
+            "type": "pubkey"
+          },
+          {
             "name": "bump",
             "type": "u8"
           },
@@ -1751,16 +2374,20 @@
             }
           },
           {
+            "name": "token_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_vault",
+            "type": "pubkey"
+          },
+          {
             "name": "entry_fee",
             "type": "u64"
           },
           {
             "name": "total_prize_pool",
             "type": "u64"
-          },
-          {
-            "name": "platform_fee_percentage",
-            "type": "u8"
           },
           {
             "name": "winner",
@@ -1851,22 +2478,6 @@
             "type": {
               "option": "i64"
             }
-          }
-        ]
-      }
-    },
-    {
-      "name": "GameEscrow",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "game_account",
-            "type": "pubkey"
-          },
-          {
-            "name": "escrow_bump",
-            "type": "u8"
           },
           {
             "name": "total_deposited",
@@ -1878,10 +2489,6 @@
           },
           {
             "name": "black_deposit",
-            "type": "u64"
-          },
-          {
-            "name": "platform_fee_reserved",
             "type": "u64"
           },
           {
@@ -1907,38 +2514,6 @@
           {
             "name": "distribution_complete",
             "type": "bool"
-          }
-        ]
-      }
-    },
-    {
-      "name": "GameRegistry",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "total_games_created",
-            "type": "u64"
-          },
-          {
-            "name": "active_games_count",
-            "type": "u32"
-          },
-          {
-            "name": "total_volume",
-            "type": "u64"
-          },
-          {
-            "name": "platform_fees_collected",
-            "type": "u64"
-          },
-          {
-            "name": "next_game_id",
-            "type": "u64"
-          },
-          {
-            "name": "registry_bump",
-            "type": "u8"
           }
         ]
       }
@@ -2003,6 +2578,54 @@
           },
           {
             "name": "TimedOut"
+          }
+        ]
+      }
+    },
+    {
+      "name": "IntegratorConfig",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "integrator_id",
+            "type": "pubkey"
+          },
+          {
+            "name": "integrator",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_basis_points",
+            "type": "u16"
+          },
+          {
+            "name": "fee_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_games_created",
+            "type": "u64"
+          },
+          {
+            "name": "active_games_count",
+            "type": "u32"
+          },
+          {
+            "name": "total_volume",
+            "type": "u64"
+          },
+          {
+            "name": "platform_fees_collected",
+            "type": "u64"
+          },
+          {
+            "name": "next_game_id",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
           }
         ]
       }
@@ -2126,6 +2749,30 @@
       }
     },
     {
+      "name": "PlatformConfig",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "fee_basis_points",
+            "type": "u16"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
       "name": "PlayerColor",
       "type": {
         "kind": "enum",
@@ -2180,13 +2827,6 @@
           }
         ]
       }
-    }
-  ],
-  "constants": [
-    {
-      "name": "SEED",
-      "type": "string",
-      "value": "\"anchor\""
     }
   ]
 }

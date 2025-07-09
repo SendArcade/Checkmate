@@ -1,5 +1,8 @@
 use anchor_lang::prelude::*;
-use anchor_spl::token_interface::{Mint, TokenAccount, TokenInterface};
+use anchor_spl::{
+    associated_token::AssociatedToken,
+    token_interface::{Mint, TokenAccount, TokenInterface},
+};
 
 use crate::{
     error::ChessError, transfer_from_pool, GameAccount, GameResult, GameStatus, IntegratorConfig,
@@ -20,10 +23,26 @@ pub struct ClaimWinnings<'info> {
 
     #[account(
         mut,
-        seeds = [INTEGRATOR_SEED, integrator_config.integrator.as_ref()],
-        bump
+        associated_token::authority = platform_config.fee_vault,
+        associated_token::mint = token_mint,
+        associated_token::token_program = token_program,
+    )]
+    pub platform_token_account: Box<InterfaceAccount<'info, TokenAccount>>,
+
+    #[account(
+        mut,
+        seeds = [INTEGRATOR_SEED, integrator_config.integrator_id.as_ref()],
+        bump = integrator_config.bump,
     )]
     pub integrator_config: Account<'info, IntegratorConfig>,
+
+    #[account(
+        mut,
+        associated_token::authority = integrator_config.fee_vault,
+        associated_token::mint = token_mint,
+        associated_token::token_program = token_program,
+    )]
+    pub integrator_token_account: Box<InterfaceAccount<'info, TokenAccount>>,
 
     /// CHECK: game authority
     #[account(
@@ -58,6 +77,7 @@ pub struct ClaimWinnings<'info> {
         mut,
         seeds = [
             GAME_SEED,
+            game_account.integrator_id.as_ref(),
             game_account.game_id.to_le_bytes().as_ref()
         ],
         bump = game_account.bump,
@@ -65,6 +85,7 @@ pub struct ClaimWinnings<'info> {
     )]
     pub game_account: Account<'info, GameAccount>,
 
+    pub associated_token_program: Program<'info, AssociatedToken>,
     pub token_program: Interface<'info, TokenInterface>,
     pub system_program: Program<'info, System>,
 }
@@ -116,7 +137,7 @@ impl<'info> ClaimWinnings<'info> {
         Ok(player_amount)
     }
 
-    fn finalize_distribution(&mut self) -> Result<()> {
+    fn finalize_distribution(&mut self, game_authority_bump: u8) -> Result<()> {
         let game_account = &mut self.game_account;
         let platform_config = &self.platform_config;
         let integrator_config = &mut self.integrator_config;
@@ -132,31 +153,29 @@ impl<'info> ClaimWinnings<'info> {
         };
 
         if platform_fee > 0 {
-            // transfer_from_pool(
-            //     game_escrow.to_account_info(),
-            //     &ctx.accounts.token_mint,
-            //     &ctx.accounts.token_vault,
-            //     &ctx.accounts.player_token_account,
-            //     &ctx.accounts.token_program,
-            //     claimer_amount,
-            //     game_escrow.escrow_bump,
-            //     &ctx.accounts.game_account.key(),
-            // )?;
+            transfer_from_pool(
+                self.game_authority.to_account_info(),
+                &self.token_mint,
+                &self.token_vault,
+                &self.platform_token_account,
+                &self.token_program,
+                platform_fee,
+                game_authority_bump,
+            )?;
 
             integrator_config.platform_fees_collected += platform_fee;
         }
 
         if integrator_fee > 0 {
-            // transfer_from_pool(
-            //     game_escrow.to_account_info(),
-            //     &ctx.accounts.token_mint,
-            //     &ctx.accounts.token_vault,
-            //     &ctx.accounts.player_token_account,
-            //     &ctx.accounts.token_program,
-            //     claimer_amount,
-            //     game_escrow.escrow_bump,
-            //     &ctx.accounts.game_account.key(),
-            // )?;
+            transfer_from_pool(
+                self.game_authority.to_account_info(),
+                &self.token_mint,
+                &self.token_vault,
+                &self.integrator_token_account,
+                &self.token_program,
+                platform_fee,
+                game_authority_bump,
+            )?;
 
             integrator_config.platform_fees_collected += integrator_fee;
         }
@@ -221,7 +240,8 @@ pub fn handler(ctx: Context<ClaimWinnings>) -> Result<()> {
     }
 
     if game_account.white_claimed && game_account.black_claimed {
-        ctx.accounts.finalize_distribution()?;
+        ctx.accounts
+            .finalize_distribution(ctx.bumps.game_authority)?;
     }
 
     Ok(())

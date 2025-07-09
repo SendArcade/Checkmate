@@ -1,8 +1,9 @@
 import { IdlAccounts, IdlTypes } from "@coral-xyz/anchor";
 import {
+  PlatformConfig,
+  IntegratorConfig,
   ChessMove,
   GameAccountData,
-  GameEscrowData,
   GameResult,
   GameStatus,
   MoveHistoryData,
@@ -12,22 +13,58 @@ import {
 } from "./types";
 import { Chess } from "./idl/chess";
 
+export function parsePlatformConfigAccountData(
+  data: IdlAccounts<Chess>["platformConfig"]
+): PlatformConfig {
+  return {
+    authority: data.authority,
+    feeVault: data.feeVault,
+    feeBasisPoints: data.feeBasisPoints,
+    bump: data.bump,
+  };
+}
+
+export function parseIntegratorConfigAccountData(
+  data: IdlAccounts<Chess>["integratorConfig"]
+): IntegratorConfig {
+  return {
+    integratorId: data.integratorId,
+    integrator: data.integrator,
+    feeBasisPoints: data.feeBasisPoints,
+    feeVault: data.feeVault,
+    totalGamesCreated: data.totalGamesCreated.toNumber(),
+    activeGamesCount: data.activeGamesCount,
+    totalVolume: data.totalVolume.toNumber(),
+    platformFeesCollected: data.platformFeesCollected.toNumber(),
+    nextGameId: data.nextGameId.toNumber(),
+    bump: data.bump,
+  };
+}
+
 export function parseGameAccountData(
   data: IdlAccounts<Chess>["gameAccount"]
 ): GameAccountData {
   return {
+    // PDA info
     gameId: data.gameId.toNumber(),
     bump: data.bump,
+    integratorId: data.integratorId,
+
+    // Players
     playerWhite: data.playerWhite,
     playerBlack: data.playerBlack || undefined,
     playerWhiteDeposited: data.playerWhiteDeposited,
     playerBlackDeposited: data.playerBlackDeposited,
+
+    // Game State
     gameStatus: parseGameStatus(data.gameStatus),
     currentTurn: parsePlayerColor(data.currentTurn),
     boardState: Array.from(data.boardState),
     moveCount: data.moveCount,
     halfmoveClock: data.halfmoveClock,
     fullmoveNumber: data.fullmoveNumber,
+
+    // Chess-specific state
     castlingRights: data.castlingRights,
     enPassantSquare: data.enPassantSquare || undefined,
     kingWhiteSquare: data.kingWhiteSquare,
@@ -38,11 +75,18 @@ export function parseGameAccountData(
           specialMove: parseSpecialMove(data.lastMove.specialMove),
         }
       : undefined,
+
+    // Financial
+    tokenMint: data.tokenMint,
+    tokenVault: data.tokenVault,
     entryFee: data.entryFee.toNumber(),
     totalPrizePool: data.totalPrizePool.toNumber(),
-    platformFeePercentage: data.platformFeePercentage,
+
+    // Game Outcome
     winner: data.winner || undefined,
     gameResult: parseGameResult(data.gameResult),
+
+    // Timing
     createdAt: data.createdAt.toNumber(),
     startedAt: data.startedAt ? data.startedAt.toNumber() : undefined,
     lastMoveAt: data.lastMoveAt ? data.lastMoveAt.toNumber() : undefined,
@@ -52,9 +96,12 @@ export function parseGameAccountData(
     totalTimeLimitBlack: data.totalTimeLimitBlack || undefined,
     timeUsedWhite: data.timeUsedWhite,
     timeUsedBlack: data.timeUsedBlack,
+
+    // Game Settings
     ratedGame: data.ratedGame,
     allowDrawOffers: data.allowDrawOffers,
 
+    // draw
     drawOfferPending: data.drawOfferPending || false,
     drawOfferedAt: data.drawOfferedAt
       ? data.drawOfferedAt.toNumber()
@@ -62,19 +109,11 @@ export function parseGameAccountData(
     drawOfferedBy: data.drawOfferedBy
       ? this.parsePlayerColor(data.drawOfferedBy)
       : undefined,
-  };
-}
 
-export function parseGameEscrowData(
-  data: IdlAccounts<Chess>["gameEscrow"]
-): GameEscrowData {
-  return {
-    gameAccount: data.gameAccount,
-    escrowBump: data.escrowBump,
+    // game escrow
     totalDeposited: data.totalDeposited.toNumber(),
     whiteDeposit: data.whiteDeposit.toNumber(),
     blackDeposit: data.blackDeposit.toNumber(),
-    platformFeeReserved: data.platformFeeReserved.toNumber(),
     isLocked: data.isLocked,
     whiteClaimed: data.whiteClaimed,
     blackClaimed: data.blackClaimed,
@@ -83,6 +122,25 @@ export function parseGameEscrowData(
     distributionComplete: data.distributionComplete,
   };
 }
+
+// export function parseGameEscrowData(
+//   data: IdlAccounts<Chess>["gameEscrow"]
+// ): GameEscrowData {
+//   return {
+//     gameAccount: data.gameAccount,
+//     escrowBump: data.escrowBump,
+//     totalDeposited: data.totalDeposited.toNumber(),
+//     whiteDeposit: data.whiteDeposit.toNumber(),
+//     blackDeposit: data.blackDeposit.toNumber(),
+//     platformFeeReserved: data.platformFeeReserved.toNumber(),
+//     isLocked: data.isLocked,
+//     whiteClaimed: data.whiteClaimed,
+//     blackClaimed: data.blackClaimed,
+//     whiteClaimedAmount: data.whiteClaimedAmount.toNumber(),
+//     blackClaimedAmount: data.blackClaimedAmount.toNumber(),
+//     distributionComplete: data.distributionComplete,
+//   };
+// }
 
 export function parseMoveHistoryData(
   data: IdlAccounts<Chess>["moveHistory"]
