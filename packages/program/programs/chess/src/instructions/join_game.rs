@@ -143,7 +143,7 @@ pub fn handler(ctx: Context<JoinGame>) -> Result<()> {
         }
     }
 
-    #[cfg(not(feature = "local"))]
+    // #[cfg(not(feature = "local"))]
     {
         let game_account = &ctx.accounts.game_account;
         let move_history = &ctx.accounts.move_history;

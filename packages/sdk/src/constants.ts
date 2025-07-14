@@ -15,7 +15,7 @@ export const CHESS_CONSTANTS = {
   SEEDS: {
     PLATFORM_CONFIG: "platform_config",
     GAME_AUTHORITY: "platform_config",
-    INTEGRATOR_CONFOG: "integrator",
+    INTEGRATOR_CONFIG: "integrator",
     GAME: "chess_game",
     TOKEN_VAULT: "token_vault",
     // GAME_ESCROW: "game_escrow",
