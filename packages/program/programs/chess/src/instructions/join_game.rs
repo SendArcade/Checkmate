@@ -1,5 +1,8 @@
 use anchor_lang::prelude::*;
-use anchor_spl::token_interface::{Mint, TokenAccount, TokenInterface};
+use anchor_spl::{
+    associated_token::AssociatedToken,
+    token_interface::{Mint, TokenAccount, TokenInterface},
+};
 use ephemeral_rollups_sdk::{anchor::delegate, cpi::DelegateConfig};
 
 use crate::{
@@ -18,7 +21,7 @@ pub struct JoinGame<'info> {
         seeds = [INTEGRATOR_SEED, integrator_config.integrator_id.as_ref()],
         bump = integrator_config.bump,
     )]
-    pub integrator_config: Account<'info, IntegratorConfig>,
+    pub integrator_config: Box<Account<'info, IntegratorConfig>>,
 
     /// CHECK: game authority
     #[account(
@@ -41,7 +44,7 @@ pub struct JoinGame<'info> {
         has_one = token_mint,
         constraint = game_account.can_accept_player() @ ChessError::GameNotWaiting
     )]
-    pub game_account: Account<'info, GameAccount>,
+    pub game_account: Box<Account<'info, GameAccount>>,
 
     #[account(
         mint::token_program = token_program,
@@ -62,12 +65,13 @@ pub struct JoinGame<'info> {
         associated_token::authority = joiner,
         associated_token::token_program = token_program
     )]
-    pub player_token_account: InterfaceAccount<'info, TokenAccount>,
+    pub player_token_account: Box<InterfaceAccount<'info, TokenAccount>>,
 
     #[account(mut, del)]
     pub move_history: AccountLoader<'info, MoveHistory>,
 
     pub token_program: Interface<'info, TokenInterface>,
+    pub associated_token_program: Program<'info, AssociatedToken>,
     pub system_program: Program<'info, System>,
 }
 
@@ -76,13 +80,11 @@ impl<'info> JoinGame<'info> {
         let game_account = &self.game_account;
         let joiner = &self.joiner;
 
-        // Validate joiner is not the white player
         require!(
             game_account.player_white != joiner.key(),
             ChessError::CannotJoinOwnGame
         );
 
-        // Validate game state
         require!(
             game_account.game_status == GameStatus::WaitingForPlayer,
             ChessError::GameNotWaiting
@@ -143,7 +145,7 @@ pub fn handler(ctx: Context<JoinGame>) -> Result<()> {
         }
     }
 
-    // #[cfg(not(feature = "local"))]
+    #[cfg(not(feature = "local"))]
     {
         let game_account = &ctx.accounts.game_account;
         let move_history = &ctx.accounts.move_history;

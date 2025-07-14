@@ -44,7 +44,6 @@ impl<'info> RejectDraw<'info> {
         let player_color = game_account.get_player_color(&player.key()).unwrap();
         let offering_player_color = game_account.draw_offered_by.as_ref().unwrap();
 
-        // Validate the player is not rejecting their own draw offer
         require!(
             &player_color != offering_player_color,
             ChessError::CannotRejectOwnDrawOffer
@@ -58,20 +57,10 @@ pub fn handler(ctx: Context<RejectDraw>) -> Result<()> {
     ctx.accounts.validate()?;
 
     let game_account = &mut ctx.accounts.game_account;
-    let player = &ctx.accounts.player;
-
-    let player_color = game_account.get_player_color(&player.key()).unwrap();
 
     game_account.draw_offer_pending = false;
     game_account.draw_offered_by = None;
     game_account.draw_offered_at = None;
-
-    msg!(
-        "Draw rejected by {:?} player {} in game {}",
-        player_color,
-        player.key(),
-        game_account.game_id
-    );
 
     Ok(())
 }

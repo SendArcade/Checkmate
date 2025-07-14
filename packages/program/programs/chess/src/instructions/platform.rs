@@ -37,7 +37,7 @@ pub struct CreatePlatformConfig<'info> {
     pub admin: Signer<'info>,
 
     #[account(
-        init,
+        init_if_needed,
         seeds = [PLATFORM_CONFIG_SEED.as_ref()],
         bump,
         payer = admin,
@@ -72,7 +72,6 @@ pub struct UpdatePlatformConfig<'info> {
         mut,
         seeds = [PLATFORM_CONFIG_SEED.as_ref()],
         bump = config.bump,
-        // constraint = config.authority == admin.key() @ ChessError::InvalidAdmin
     )]
     pub config: Account<'info, PlatformConfig>,
 }

@@ -73,16 +73,5 @@ pub fn handler(ctx: Context<ForfeitGame>) -> Result<()> {
         &ctx.accounts.magic_program,
     )?;
 
-    msg!(
-        "Game {} forfeited by {:?} player: {}",
-        game_account.game_id,
-        forfeiting_player_color,
-        player.key()
-    );
-
-    if let Some(winner) = game_account.winner {
-        msg!("Winner: {}", winner);
-    }
-
     Ok(())
 }
