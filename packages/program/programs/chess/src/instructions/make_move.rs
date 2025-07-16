@@ -6,7 +6,7 @@ use crate::{
     PlayerColor, GAME_SEED,
 };
 
-#[commit]
+#[cfg(feature = "local")]
 #[derive(Accounts)]
 pub struct MakeMove<'info> {
     #[account(mut)]
@@ -36,13 +36,36 @@ pub struct MakeMove<'info> {
     pub move_history: AccountLoader<'info, MoveHistory>,
 }
 
+#[cfg(not(feature = "local"))]
+#[commit]
+#[derive(Accounts)]
+pub struct MakeMove<'info> {
+    #[account(mut)]
+    pub player: Signer<'info>,
+
+    #[account(
+        mut,
+        seeds = [
+            GAME_SEED,
+            game_account.integrator_id.as_ref(),
+            game_account.game_id.to_le_bytes().as_ref()
+        ],
+        bump = game_account.bump,
+        constraint = game_account.game_status == GameStatus::InProgress @ ChessError::GameNotActive,
+        constraint = game_account.is_player(&player.key()) @ ChessError::NotGamePlayer
+    )]
+    pub game_account: Account<'info, GameAccount>,
+
+    #[account(mut)]
+    pub move_history: AccountLoader<'info, MoveHistory>,
+}
+
 impl<'info> MakeMove<'info> {
     pub fn validate(&self, from_square: u8, to_square: u8) -> Result<()> {
         require!(from_square < 64, ChessError::InvalidSquare);
         require!(to_square < 64, ChessError::InvalidSquare);
         require!(from_square != to_square, ChessError::InvalidMove);
 
-        // Check time limits if applicable
         let game_account = &self.game_account;
         let player_color = game_account.get_player_color(&self.player.key()).unwrap();
 
@@ -159,7 +182,6 @@ pub fn handler(
         piece_type,
         &game_account.castling_rights,
         game_account.en_passant_square,
-        // promotion_piece.clone(),
     );
 
     utils::apply_move_to_board(
@@ -190,7 +212,6 @@ pub fn handler(
         }
     }
 
-    // Update game state
     game_account.move_count += 1;
     game_account.last_move_at = Some(clock.unix_timestamp);
 
@@ -206,7 +227,6 @@ pub fn handler(
         game_account.fullmove_number += 1;
     }
 
-    // Store the last move
     game_account.last_move = Some(LastMove {
         from_square,
         to_square,
@@ -219,7 +239,6 @@ pub fn handler(
         special_move: special_move.clone(),
     });
 
-    // Create move record for history
     let chess_move = ChessMove {
         from_square,
         _padding1: [0; 3],
@@ -234,37 +253,27 @@ pub fn handler(
         special_move: special_move.clone().to_u8(),
         _padding6: [0; 3],
         timestamp: clock.unix_timestamp,
-        // move_notation: utils::move_to_algebraic_notation(
-        //     from_square,
-        //     to_square,
-        //     piece_type,
-        //     captured_piece_type,
-        //     special_move,
-        //     promotion_piece,
-        // ),
-        // time_taken,
     };
 
     move_history.add_move(chess_move.clone())?;
 
-    // Switch turns
     game_account.switch_turn();
 
-    // Check for game end conditions
     let game_over = utils::check_game_end_conditions(game_account)?;
 
     if game_over {
         game_account.finished_at = Some(clock.unix_timestamp);
-        msg!("Game ended: {:?}", &game_account.game_result);
 
-        game_account.exit(&crate::ID)?;
-
-        commit_and_undelegate_accounts(
-            &ctx.accounts.player,
-            vec![&game_account.to_account_info()],
-            &ctx.accounts.magic_context,
-            &ctx.accounts.magic_program,
-        )?;
+        #[cfg(not(feature = "local"))]
+        {
+            game_account.exit(&crate::ID)?;
+            commit_and_undelegate_accounts(
+                &ctx.accounts.player,
+                vec![&game_account.to_account_info()],
+                &ctx.accounts.magic_context,
+                &ctx.accounts.magic_program,
+            )?;
+        }
 
         return Ok(());
     }

@@ -134,7 +134,6 @@ pub fn handler(
 
     game_account.allow_draw_offers = allow_draw_offers;
 
-    // Initialize move history
     move_history.game_account = game_account.key();
     move_history.history_bump = ctx.bumps.move_history;
     move_history.moves = [ChessMove::default(); 50];

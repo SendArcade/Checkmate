@@ -5,10 +5,11 @@ use anchor_spl::{
 };
 
 use crate::{
-    error::ChessError, CastlingRights, ChessMove, GameAccount, GameResult, GameStatus, PieceType,
-    PlayerColor, SpecialMove,
+    error::ChessError, CastlingRights, GameAccount, GameResult, GameStatus, PieceType, PlayerColor,
+    SpecialMove,
 };
 
+/// Get piece type from encoded piece byte
 pub fn get_piece_type(piece_byte: u8) -> PieceType {
     match piece_byte & 0x0F {
         0 => PieceType::Empty,
@@ -41,7 +42,6 @@ pub fn is_valid_chess_move(
     en_passant_square: Option<u8>,
     promotion_piece: Option<PieceType>,
 ) -> Result<bool> {
-    // Basic validation
     if from >= 64 || to >= 64 || from == to {
         return Ok(false);
     }
@@ -54,7 +54,6 @@ pub fn is_valid_chess_move(
         return Ok(false);
     }
 
-    // Validate move based on piece type
     match piece_type {
         PieceType::Pawn => validate_pawn_move(
             board,
@@ -73,7 +72,6 @@ pub fn is_valid_chess_move(
     }
 }
 
-/// Validate pawn move
 pub fn validate_pawn_move(
     board: &[u8; 64],
     from: u8,
@@ -95,36 +93,6 @@ pub fn validate_pawn_move(
     let rank_diff = (to_rank as i8) - (from_rank as i8);
     let file_diff = (to_file as i8) - (from_file as i8);
 
-    // Forward moves
-    if file_diff == 0 {
-        // Single step forward
-        if rank_diff == direction && board[to as usize] == 0 {
-            return Ok(true);
-        }
-        // Double step from starting position
-        let starting_rank = match color {
-            PlayerColor::White => 1,
-            PlayerColor::Black => 6,
-        };
-        if from_rank == starting_rank && rank_diff == direction * 2 && board[to as usize] == 0 {
-            return Ok(true);
-        }
-    }
-    // Diagonal captures
-    else if file_diff.abs() == 1 && rank_diff == direction {
-        // Regular capture
-        if board[to as usize] != 0 {
-            return Ok(true);
-        }
-        // En passant capture
-        if let Some(ep_square) = en_passant_square {
-            if to == ep_square {
-                return Ok(true);
-            }
-        }
-    }
-
-    // Check for promotion requirement
     let promotion_rank = match color {
         PlayerColor::White => 7,
         PlayerColor::Black => 0,
@@ -143,6 +111,39 @@ pub fn validate_pawn_move(
         }
     }
 
+    // Forward moves
+    if file_diff == 0 {
+        // Single step forward
+        if rank_diff == direction && board[to as usize] == 0 {
+            return Ok(true);
+        }
+        // Double step from starting position
+        let starting_rank = match color {
+            PlayerColor::White => 1,
+            PlayerColor::Black => 6,
+        };
+        if from_rank == starting_rank && rank_diff == direction * 2 && board[to as usize] == 0 {
+            // Check that the square in between is also empty
+            let middle_square = (from as i8 + direction * 8) as usize;
+            if board[middle_square] == 0 {
+                return Ok(true);
+            }
+        }
+    }
+    // Diagonal captures
+    else if file_diff.abs() == 1 && rank_diff == direction {
+        // Regular capture
+        if board[to as usize] != 0 {
+            return Ok(true);
+        }
+        // En passant capture
+        if let Some(ep_square) = en_passant_square {
+            if to == ep_square {
+                return Ok(true);
+            }
+        }
+    }
+
     Ok(false)
 }
 
@@ -158,7 +159,6 @@ pub fn validate_rook_move(board: &[u8; 64], from: u8, to: u8) -> Result<bool> {
         return Ok(false);
     }
 
-    // Check if path is clear
     Ok(is_path_clear(board, from, to))
 }
 
@@ -191,7 +191,6 @@ pub fn validate_bishop_move(board: &[u8; 64], from: u8, to: u8) -> Result<bool> 
         return Ok(false);
     }
 
-    // Check if path is clear
     Ok(is_path_clear(board, from, to))
 }
 
@@ -239,9 +238,7 @@ pub fn validate_castling(
     castling_rights: &CastlingRights,
 ) -> Result<bool> {
     let color = get_piece_color(board[king_from as usize]);
-    // let rank = king_from / 8;
 
-    // Check castling rights
     let can_castle = match (color, king_to % 8) {
         (PlayerColor::White, 6) => castling_rights.white_kingside, // Kingside
         (PlayerColor::White, 2) => castling_rights.white_queenside, // Queenside
@@ -260,7 +257,7 @@ pub fn validate_castling(
         (king_from + 1, king_from + 2)
     } else {
         // Queenside: check squares 1, 2, 3
-        (king_from - 3, king_from - 1)
+        (king_from - 2, king_from - 1)
     };
 
     for square in start..=end {
@@ -307,15 +304,12 @@ pub fn move_leaves_king_in_check(
     player_color: &PlayerColor,
     _castling_rights: &CastlingRights,
 ) -> Result<bool> {
-    // Create a copy of the board with the move applied
     let mut temp_board = *board;
     temp_board[to as usize] = temp_board[from as usize];
     temp_board[from as usize] = 0;
 
-    // Find the king position
     let king_square = find_king_position(&temp_board, &player_color)?;
 
-    // Check if king is under attack
     Ok(is_square_under_attack(
         &temp_board,
         king_square,
@@ -346,12 +340,10 @@ pub fn is_square_under_attack(board: &[u8; 64], square: u8, defending_color: &Pl
         PlayerColor::Black => PlayerColor::White,
     };
 
-    // Check all squares for attacking pieces
     for (i, &piece) in board.iter().enumerate() {
         if piece != 0 && get_piece_color(piece) == attacking_color {
             let piece_type = get_piece_type(piece);
 
-            // Check if this piece can attack the target square
             if can_piece_attack(board, i as u8, square, piece_type).unwrap_or(false) {
                 return true;
             }
@@ -424,13 +416,12 @@ pub fn determine_special_move(
             }
         }
         PieceType::Pawn => {
-            // Check for en passant
             if let Some(ep_square) = en_passant_square {
                 if to == ep_square && board[to as usize] == 0 {
                     return SpecialMove::EnPassant;
                 }
             }
-            // Check for promotion
+
             let to_rank = to / 8;
             if to_rank == 0 || to_rank == 7 {
                 SpecialMove::Promotion
@@ -562,71 +553,71 @@ pub fn calculate_en_passant_square(from: u8, to: u8, piece_type: PieceType) -> O
 }
 
 /// Convert move to algebraic notation
-pub fn move_to_algebraic_notation(
-    from: u8,
-    to: u8,
-    piece_type: PieceType,
-    captured_piece: Option<PieceType>,
-    special_move: SpecialMove,
-    promotion_piece: Option<PieceType>,
-) -> String {
-    match special_move {
-        SpecialMove::Castling => {
-            if to % 8 == 6 {
-                "O-O".to_string()
-            } else {
-                "O-O-O".to_string()
-            }
-        }
-        _ => {
-            let mut notation = String::new();
+// pub fn move_to_algebraic_notation(
+//     from: u8,
+//     to: u8,
+//     piece_type: PieceType,
+//     captured_piece: Option<PieceType>,
+//     special_move: SpecialMove,
+//     promotion_piece: Option<PieceType>,
+// ) -> String {
+//     match special_move {
+//         SpecialMove::Castling => {
+//             if to % 8 == 6 {
+//                 "O-O".to_string()
+//             } else {
+//                 "O-O-O".to_string()
+//             }
+//         }
+//         _ => {
+//             let mut notation = String::new();
 
-            // Piece symbol (except for pawns)
-            if piece_type != PieceType::Pawn {
-                notation.push(match piece_type {
-                    PieceType::King => 'K',
-                    PieceType::Queen => 'Q',
-                    PieceType::Rook => 'R',
-                    PieceType::Bishop => 'B',
-                    PieceType::Knight => 'N',
-                    _ => '?',
-                });
-            }
+//             // Piece symbol (except for pawns)
+//             if piece_type != PieceType::Pawn {
+//                 notation.push(match piece_type {
+//                     PieceType::King => 'K',
+//                     PieceType::Queen => 'Q',
+//                     PieceType::Rook => 'R',
+//                     PieceType::Bishop => 'B',
+//                     PieceType::Knight => 'N',
+//                     _ => '?',
+//                 });
+//             }
 
-            // Capture notation
-            if captured_piece.is_some() || special_move == SpecialMove::EnPassant {
-                if piece_type == PieceType::Pawn {
-                    notation.push((b'a' + (from % 8)) as char);
-                }
-                notation.push('x');
-            }
+//             // Capture notation
+//             if captured_piece.is_some() || special_move == SpecialMove::EnPassant {
+//                 if piece_type == PieceType::Pawn {
+//                     notation.push((b'a' + (from % 8)) as char);
+//                 }
+//                 notation.push('x');
+//             }
 
-            // Destination square
-            notation.push_str(&square_to_notation(to));
+//             // Destination square
+//             notation.push_str(&square_to_notation(to));
 
-            // Promotion
-            if let Some(promo) = promotion_piece {
-                notation.push('=');
-                notation.push(match promo {
-                    PieceType::Queen => 'Q',
-                    PieceType::Rook => 'R',
-                    PieceType::Bishop => 'B',
-                    PieceType::Knight => 'N',
-                    _ => '?',
-                });
-            }
+//             // Promotion
+//             if let Some(promo) = promotion_piece {
+//                 notation.push('=');
+//                 notation.push(match promo {
+//                     PieceType::Queen => 'Q',
+//                     PieceType::Rook => 'R',
+//                     PieceType::Bishop => 'B',
+//                     PieceType::Knight => 'N',
+//                     _ => '?',
+//                 });
+//             }
 
-            notation
-        }
-    }
-}
+//             notation
+//         }
+//     }
+// }
 
 /// Helper to get piece color from a move (simplified)
-pub fn get_piece_color_from_move(_chess_move: &ChessMove) -> PlayerColor {
-    // This would need to be implemented based on the move context
-    // For now, return White as placeholder
-    PlayerColor::White
-}
+// pub fn get_piece_color_from_move(_chess_move: &ChessMove) -> PlayerColor {
+//     // This would need to be implemented based on the move context
+//     // For now, return White as placeholder
+//     PlayerColor::White
+// }
 
 /// Convert square index to algebraic notation
 pub fn square_to_notation(square: u8) -> String {
@@ -637,8 +628,11 @@ pub fn square_to_notation(square: u8) -> String {
 
 /// Check for game end conditions
 pub fn check_game_end_conditions(game_account: &mut GameAccount) -> Result<bool> {
-    // Check for checkmate
-    if is_checkmate(&game_account.board_state, game_account.current_turn.clone())? {
+    if is_checkmate(
+        &game_account.board_state,
+        game_account.current_turn.clone(),
+        game_account,
+    )? {
         game_account.game_status = GameStatus::Finished;
         game_account.game_result = GameResult::Checkmate;
         game_account.winner = match game_account.current_turn {
@@ -648,14 +642,16 @@ pub fn check_game_end_conditions(game_account: &mut GameAccount) -> Result<bool>
         return Ok(true);
     }
 
-    // Check for stalemate
-    if is_stalemate(&game_account.board_state, game_account.current_turn.clone())? {
+    if is_stalemate(
+        &game_account.board_state,
+        game_account.current_turn.clone(),
+        game_account,
+    )? {
         game_account.game_status = GameStatus::Finished;
         game_account.game_result = GameResult::Stalemate;
         return Ok(true);
     }
 
-    // Check for 50-move rule
     if game_account.halfmove_clock >= 100 {
         // 50 full moves = 100 half moves
         game_account.game_status = GameStatus::Finished;
@@ -663,7 +659,6 @@ pub fn check_game_end_conditions(game_account: &mut GameAccount) -> Result<bool>
         return Ok(true);
     }
 
-    // Check for insufficient material
     if is_insufficient_material(&game_account.board_state)? {
         game_account.game_status = GameStatus::Finished;
         game_account.game_result = GameResult::InsufficientMaterial;
@@ -674,19 +669,26 @@ pub fn check_game_end_conditions(game_account: &mut GameAccount) -> Result<bool>
 }
 
 /// Check if position is checkmate
-pub fn is_checkmate(board: &[u8; 64], color: PlayerColor) -> Result<bool> {
-    // King must be in check
+pub fn is_checkmate(
+    board: &[u8; 64],
+    color: PlayerColor,
+    game_account: &GameAccount,
+) -> Result<bool> {
     let king_square = find_king_position(board, &color)?;
     if !is_square_under_attack(board, king_square, &color) {
         return Ok(false);
     }
 
     // No legal moves available
-    Ok(count_legal_moves(board, color) == 0)
+    Ok(count_legal_moves(board, color, game_account) == 0)
 }
 
 /// Check if position is stalemate
-pub fn is_stalemate(board: &[u8; 64], color: PlayerColor) -> Result<bool> {
+pub fn is_stalemate(
+    board: &[u8; 64],
+    color: PlayerColor,
+    game_account: &GameAccount,
+) -> Result<bool> {
     // King must NOT be in check
     let king_square = find_king_position(board, &color)?;
     if is_square_under_attack(board, king_square, &color) {
@@ -694,43 +696,105 @@ pub fn is_stalemate(board: &[u8; 64], color: PlayerColor) -> Result<bool> {
     }
 
     // No legal moves available
-    Ok(count_legal_moves(board, color) == 0)
+    Ok(count_legal_moves(board, color, game_account) == 0)
 }
 
-/// Count legal moves for a color
-pub fn count_legal_moves(board: &[u8; 64], color: PlayerColor) -> u32 {
+pub fn count_legal_moves(board: &[u8; 64], color: PlayerColor, game_account: &GameAccount) -> u32 {
     let mut count = 0;
 
     for from in 0..64 {
         let piece = board[from];
         if piece != 0 && get_piece_color(piece) == color {
+            let piece_type = get_piece_type(piece);
+
             for to in 0..64 {
                 if from != to {
-                    // This is a simplified check - in a full implementation,
-                    // you'd need to validate each move properly
-                    let piece_type = get_piece_type(piece);
-                    if is_valid_chess_move(
+                    let is_valid = is_valid_chess_move(
                         board,
                         from as u8,
                         to as u8,
                         piece_type,
-                        &CastlingRights::default(),
-                        None,
-                        None,
+                        &game_account.castling_rights,
+                        game_account.en_passant_square,
+                        None, // We'll handle promotions separately
                     )
-                    .unwrap_or(false)
-                    {
-                        // Check if move leaves king in check
-                        if !move_leaves_king_in_check(
-                            board,
-                            from as u8,
-                            to as u8,
-                            &color,
-                            &CastlingRights::default(),
-                        )
-                        .unwrap_or(true)
-                        {
-                            count += 1;
+                    .unwrap_or(false);
+
+                    if is_valid {
+                        // For pawn moves to back rank, we need to check all promotion pieces
+                        if piece_type == PieceType::Pawn {
+                            let to_rank = (to as u8) / 8;
+                            let promotion_rank = match color {
+                                PlayerColor::White => 7,
+                                PlayerColor::Black => 0,
+                            };
+
+                            if to_rank == promotion_rank {
+                                // Try all promotion pieces
+                                let promotion_pieces = [
+                                    PieceType::Queen,
+                                    PieceType::Rook,
+                                    PieceType::Bishop,
+                                    PieceType::Knight,
+                                ];
+
+                                for &promo_piece in &promotion_pieces {
+                                    let promo_valid = is_valid_chess_move(
+                                        board,
+                                        from as u8,
+                                        to as u8,
+                                        piece_type,
+                                        &game_account.castling_rights,
+                                        game_account.en_passant_square,
+                                        Some(promo_piece),
+                                    )
+                                    .unwrap_or(false);
+
+                                    if promo_valid {
+                                        let leaves_check = move_leaves_king_in_check(
+                                            board,
+                                            from as u8,
+                                            to as u8,
+                                            &color,
+                                            &game_account.castling_rights,
+                                        )
+                                        .unwrap_or(true);
+
+                                        if !leaves_check {
+                                            count += 1;
+                                            break; // One valid promotion is enough to count this move
+                                        }
+                                    }
+                                }
+                            } else {
+                                // Regular pawn move (not promotion)
+                                let leaves_check = move_leaves_king_in_check(
+                                    board,
+                                    from as u8,
+                                    to as u8,
+                                    &color,
+                                    &game_account.castling_rights,
+                                )
+                                .unwrap_or(true);
+
+                                if !leaves_check {
+                                    count += 1;
+                                }
+                            }
+                        } else {
+                            // Non-pawn piece move
+                            let leaves_check = move_leaves_king_in_check(
+                                board,
+                                from as u8,
+                                to as u8,
+                                &color,
+                                &game_account.castling_rights,
+                            )
+                            .unwrap_or(true);
+
+                            if !leaves_check {
+                                count += 1;
+                            }
                         }
                     }
                 }
@@ -784,37 +848,6 @@ pub fn is_insufficient_material(board: &[u8; 64]) -> Result<bool> {
     Ok(false)
 }
 
-//
-// pub fn transfer_from_escrow<'info>(
-//     escrow_info: &AccountInfo<'info>,
-//     recipient_info: &AccountInfo<'info>,
-//     amount: u64,
-//     escrow_bump: u8,
-//     game_account_key: Pubkey,
-// ) -> Result<()> {
-//     if amount == 0 {
-//         return Ok(());
-//     }
-
-//     let transfer_instruction = system_program::Transfer {
-//         from: escrow_info.clone(),
-//         to: recipient_info.clone(),
-//     };
-
-//     let seeds = &[GAME_ESCROW_SEED, game_account_key.as_ref(), &[escrow_bump]];
-
-//     let signer_seeds = [&seeds[..]];
-
-//     // let signer_seeds = &[GAME_ESCROW_SEED, game_account_key.as_ref(), &[escrow_bump]];
-
-//     let cpi_context =
-//         CpiContext::new_with_signer(escrow_info.clone(), transfer_instruction, &signer_seeds);
-
-//     system_program::transfer(cpi_context, amount)?;
-
-//     Ok(())
-// }
-
 pub fn transfer_tokens<'info>(
     from: &InterfaceAccount<'info, TokenAccount>,
     to: &InterfaceAccount<'info, TokenAccount>,
@@ -843,19 +876,6 @@ pub fn transfer_from_user<'a, 'c: 'info, 'info>(
     token_program: &'a Interface<'info, TokenInterface>,
     amount: u64,
 ) -> Result<()> {
-    // let accounts = TransferChecked {
-    //     from: token_owner_account.to_account_info(),
-    //     mint: token_mint.to_account_info(),
-    //     to: destination_token_account.to_account_info(),
-    //     authority: authority.to_account_info(),
-    // };
-
-    // let cpi_context = CpiContext::new(token_program.to_account_info(), accounts);
-
-    // transfer_checked(cpi_context, amount, token_mint.decimals)?;
-
-    // Ok(())
-
     let destination_account = destination_token_account.to_account_info();
 
     let instruction = spl_token_2022::instruction::transfer_checked(
@@ -890,23 +910,6 @@ pub fn transfer_from_pool<'c: 'info, 'info>(
     amount: u64,
     bump: u8,
 ) -> Result<()> {
-    // let accounts = TransferChecked {
-    //     from: token_vault.to_account_info(),
-    //     mint: token_mint.to_account_info(),
-    //     to: token_owner_account.to_account_info(),
-    //     authority: pool_authority,
-    // };
-
-    // let signer_seeds = game_authority_seeds!(bump);
-
-    // let cpi_context = CpiContext::new_with_signer(
-    //     token_program.to_account_info(),
-    //     accounts,
-    //     &[&signer_seeds[..]],
-    // );
-
-    // transfer_checked(cpi_context, amount, token_mint.decimals)?;
-
     let signer_seeds = game_authority_seeds!(bump);
 
     let instruction = spl_token_2022::instruction::transfer_checked(

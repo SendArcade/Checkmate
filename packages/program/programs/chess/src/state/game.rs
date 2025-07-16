@@ -359,7 +359,7 @@ impl GameAccount {
         if square < 64 {
             self.board_state[square as usize]
         } else {
-            0 // Invalid square
+            0
         }
     }
 
@@ -451,17 +451,6 @@ impl GameAccount {
         }
     }
 
-    // /// Calculate total prize pool minus platform fees
-    // pub fn calculate_winner_prize(&self) -> u64 {
-    //     let platform_fee = (self.total_prize_pool * self.platform_fee_percentage as u64) / 100;
-    //     self.total_prize_pool.saturating_sub(platform_fee)
-    // }
-
-    // /// Calculate platform fee amount
-    // pub fn calculate_platform_fee(&self) -> u64 {
-    //     (self.total_prize_pool * self.platform_fee_percentage as u64) / 100
-    // }
-
     /// Get time limit for a specific player
     pub fn get_time_limit_for_player(&self, color: PlayerColor) -> Option<u32> {
         match color {
@@ -482,26 +471,6 @@ impl GameAccount {
         self.draw_offered_at = None;
     }
 }
-
-// #[account]
-// #[derive(Debug, Default, InitSpace)]
-// pub struct GameEscrow {
-//     pub game_account: Pubkey,
-//     pub escrow_bump: u8,
-//     pub total_deposited: u64,
-//     pub white_deposit: u64,
-//     pub black_deposit: u64,
-//     pub platform_fee_reserved: u64,
-//     pub is_locked: bool,
-
-//     pub white_claimed: bool,
-//     pub black_claimed: bool,
-//     pub white_claimed_amount: u64,
-//     pub black_claimed_amount: u64,
-//     pub distribution_complete: bool,
-// }
-
-// impl GameEscrow {}
 
 #[account(zero_copy)]
 #[derive(Debug, InitSpace)]

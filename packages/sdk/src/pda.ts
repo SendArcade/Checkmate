@@ -30,7 +30,7 @@ export function getIntegratorConfigPDA(
 ): [PublicKey, number] {
   return PublicKey.findProgramAddressSync(
     [
-      Buffer.from(CHESS_CONSTANTS.SEEDS.INTEGRATOR_CONFOG),
+      Buffer.from(CHESS_CONSTANTS.SEEDS.INTEGRATOR_CONFIG),
       integratorId.toBuffer(),
     ],
     CHESS_PROGRAM_ID

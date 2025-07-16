@@ -185,7 +185,6 @@ impl<'info> ClaimWinnings<'info> {
         integrator_config.active_games_count =
             integrator_config.active_games_count.saturating_sub(1);
 
-        msg!("Distribution finalized for game {}", game_account.game_id);
         Ok(())
     }
 }
