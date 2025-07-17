@@ -8,20 +8,72 @@ import {
 } from "@solana/web3.js";
 import { Chess } from "../../target/types/chess";
 import { setupTokens } from "./token";
-import { setupPlatformConfig, setupIntegrator } from "./accounts";
+// import { setupPlatformConfig, setupIntegrator } from "./accounts";
 import BN from "bn.js";
 import {
   findGameAuthorityPDA,
   findGamePDA,
+  findIntegratorConfigPDA,
   findMoveHistoryPDA,
+  findPlatformConfigPDA,
   findTokenVaultPDA,
 } from "./pda";
 import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
+  createMint,
 } from "@solana/spl-token";
 import { displayBoard } from "./helper";
-import { indexToAlgebraic } from "./board";
+import { createMoveFromAlgebraic, indexToAlgebraic } from "./board";
+import { DEFAULT_FEES } from "./constants";
+
+export async function setupPlatformConfig(
+  program: Program<Chess>,
+  admin: Keypair,
+  feeBasisPoints: number = DEFAULT_FEES.PLATFORM_FEE_BASIS_POINTS,
+  feeVault?: PublicKey
+): Promise<PublicKey> {
+  const [platformConfigPDA, _] = findPlatformConfigPDA();
+
+  const actualFeeVault = feeVault || admin.publicKey;
+
+  await program.methods
+    .createPlatformConfig(feeBasisPoints, actualFeeVault)
+    .accountsPartial({
+      admin: admin.publicKey,
+      config: platformConfigPDA,
+      systemProgram: anchor.web3.SystemProgram.programId,
+    })
+    .signers([admin])
+    .rpc();
+
+  return platformConfigPDA;
+}
+
+export async function setupIntegrator(
+  program: Program<Chess>,
+  integrator: Keypair,
+  integratorId?: PublicKey,
+  feeBasisPoints: number = DEFAULT_FEES.INTEGRATOR_FEE_BASIS_POINTS,
+  feeVault?: PublicKey
+): Promise<PublicKey> {
+  const actualIntegratorId = integratorId || integrator.publicKey;
+  const actualFeeVault = feeVault || integrator.publicKey;
+
+  const [integratorConfigPDA, _] = findIntegratorConfigPDA(actualIntegratorId);
+
+  await program.methods
+    .initializeIntegrator(actualIntegratorId, feeBasisPoints, actualFeeVault)
+    .accountsPartial({
+      integrator: integrator.publicKey,
+      integratorConfig: integratorConfigPDA,
+      systemProgram: anchor.web3.SystemProgram.programId,
+    })
+    .signers([integrator])
+    .rpc();
+
+  return integratorConfigPDA;
+}
 
 /**
  * Create all accounts needed for testing
@@ -38,20 +90,17 @@ export async function setupTestEnvironment(): Promise<{
   mint: Keypair;
   tokenAccounts: Map<string, PublicKey>;
 }> {
-  // Set up program and connection
   const provider = anchor.AnchorProvider.env();
   anchor.setProvider(provider);
   const program = anchor.workspace.chess as Program<Chess>;
   const connection = provider.connection;
 
-  // Create keypairs for all roles
   const payer = anchor.web3.Keypair.generate();
   const admin = anchor.web3.Keypair.generate();
   const integrator = anchor.web3.Keypair.generate();
   const playerWhite = anchor.web3.Keypair.generate();
   const playerBlack = anchor.web3.Keypair.generate();
 
-  // Fund all accounts
   const airdropAmount = 10_000_000_000; // 10 SOL
   const accounts = [payer, admin, integrator, playerWhite, playerBlack];
 
@@ -63,12 +112,11 @@ export async function setupTestEnvironment(): Promise<{
     await connection.confirmTransaction(signature);
   }
 
-  // Set up tokens
   const { mint, tokenAccounts } = await setupTokens(
     connection,
     payer,
     [admin, integrator, playerWhite, playerBlack],
-    BigInt(1_000_000_000_000) // 10 tokens with 9 decimals
+    BigInt(1_000_000_000_000)
   );
 
   return {
@@ -102,21 +150,18 @@ export async function setupTestEnvironmentWithConfig(): Promise<{
   integratorConfig: PublicKey;
   integratorId: PublicKey;
 }> {
-  // Set up program and connection
   const provider = anchor.AnchorProvider.env();
   anchor.setProvider(provider);
   const program = anchor.workspace.chess as Program<Chess>;
   const connection = provider.connection;
 
-  // Create keypairs for all roles
   const payer = anchor.web3.Keypair.generate();
   const admin = anchor.web3.Keypair.generate();
   const integrator = anchor.web3.Keypair.generate();
   const playerWhite = anchor.web3.Keypair.generate();
   const playerBlack = anchor.web3.Keypair.generate();
 
-  // Fund all accounts
-  const airdropAmount = 10_000_000_000; // 10 SOL
+  const airdropAmount = 10_000_000_000;
   const accounts = [payer, admin, integrator, playerWhite, playerBlack];
 
   for (const account of accounts) {
@@ -127,18 +172,15 @@ export async function setupTestEnvironmentWithConfig(): Promise<{
     await connection.confirmTransaction(signature);
   }
 
-  // Set up tokens
   const { mint, tokenAccounts } = await setupTokens(
     connection,
     payer,
     [admin, integrator, playerWhite, playerBlack],
-    BigInt(1_000_000_000_000) // 10 tokens with 9 decimals
+    BigInt(1_000_000_000_000)
   );
 
-  // Set up platform config
   const platformConfig = await setupPlatformConfig(program, admin);
 
-  // Set up integrator
   const integratorId = integrator.publicKey;
   const integratorConfig = await setupIntegrator(
     program,
@@ -179,14 +221,14 @@ export async function createGameForTest(
     } | null;
     ratedGame?: boolean;
     allowDrawOffers?: boolean;
-  } = {}
+  } = {},
+  createOnly = false
 ): Promise<{
   gameAccount: PublicKey;
   tokenVault: PublicKey;
   moveHistory: PublicKey;
   gameId: BN;
 }> {
-  // Set up a game between playerWhite and playerBlack
   const integratorConfig = await env.program.account.integratorConfig.fetch(
     env.integratorConfig
   );
@@ -203,19 +245,16 @@ export async function createGameForTest(
 
   const [moveHistory, _historyBump] = findMoveHistoryPDA(gameAccount);
 
-  // Get creator's token account
   const creatorTokenAccount = env.tokenAccounts.get(
     env.playerWhite.publicKey.toBase58()
   )!;
 
-  // Default parameters
-  const entryFee = params.entryFee || new BN(1_000_000); // 0.001 token
+  const entryFee = params.entryFee || new BN(1_000_000_000);
   const timeControl = params.timeControl || null;
   const ratedGame = params.ratedGame !== undefined ? params.ratedGame : false;
   const allowDrawOffers =
     params.allowDrawOffers !== undefined ? params.allowDrawOffers : true;
 
-  // Create the game
   await env.program.methods
     .createGame(entryFee, timeControl, ratedGame, allowDrawOffers)
     .accountsPartial({
@@ -234,28 +273,28 @@ export async function createGameForTest(
     .signers([env.playerWhite])
     .rpc();
 
-  // Joiner's token account
-  const playerTokenAccount = env.tokenAccounts.get(
-    env.playerBlack.publicKey.toBase58()
-  )!;
+  if (!createOnly) {
+    const playerTokenAccount = env.tokenAccounts.get(
+      env.playerBlack.publicKey.toBase58()
+    )!;
 
-  // Join the game
-  await env.program.methods
-    .joinGame()
-    .accountsPartial({
-      joiner: env.playerBlack.publicKey,
-      integratorConfig: env.integratorConfig,
-      gameAuthority,
-      gameAccount,
-      tokenMint: env.mint.publicKey,
-      tokenVault,
-      playerTokenAccount,
-      moveHistory,
-      tokenProgram: TOKEN_PROGRAM_ID,
-      systemProgram: anchor.web3.SystemProgram.programId,
-    })
-    .signers([env.playerBlack])
-    .rpc();
+    await env.program.methods
+      .joinGame()
+      .accountsPartial({
+        joiner: env.playerBlack.publicKey,
+        integratorConfig: env.integratorConfig,
+        gameAuthority,
+        gameAccount,
+        tokenMint: env.mint.publicKey,
+        tokenVault,
+        playerTokenAccount,
+        moveHistory,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        systemProgram: anchor.web3.SystemProgram.programId,
+      })
+      .signers([env.playerBlack])
+      .rpc();
+  }
 
   return {
     gameAccount,
@@ -308,4 +347,63 @@ export async function makeMove(
   }
 
   return tx;
+}
+
+export async function createGameAndFinishForTest(
+  env: Awaited<ReturnType<typeof setupTestEnvironmentWithConfig>>,
+  params: {
+    entryFee?: BN;
+    timeControl?: {
+      initialTime: number;
+      increment: number;
+      moveTimeLimit: number | null;
+    } | null;
+    ratedGame?: boolean;
+    allowDrawOffers?: boolean;
+  } = {}
+): Promise<{
+  gameAccount: PublicKey;
+  tokenVault: PublicKey;
+  moveHistory: PublicKey;
+  gameId: BN;
+}> {
+  const gameData = await createGameForTest(env, params);
+
+  await makeMove(
+    env.program,
+    env.playerWhite,
+    gameData.gameAccount,
+    gameData.moveHistory,
+    createMoveFromAlgebraic("f2", "f3"),
+    true
+  );
+
+  await makeMove(
+    env.program,
+    env.playerBlack,
+    gameData.gameAccount,
+    gameData.moveHistory,
+    createMoveFromAlgebraic("e7", "e5"),
+    true
+  );
+
+  await makeMove(
+    env.program,
+    env.playerWhite,
+    gameData.gameAccount,
+    gameData.moveHistory,
+    createMoveFromAlgebraic("g2", "g4"),
+    true
+  );
+
+  await makeMove(
+    env.program,
+    env.playerBlack,
+    gameData.gameAccount,
+    gameData.moveHistory,
+    createMoveFromAlgebraic("d8", "h4"),
+    true
+  );
+
+  return gameData;
 }

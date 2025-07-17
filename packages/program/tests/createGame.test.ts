@@ -3,7 +3,6 @@ import { Program } from "@coral-xyz/anchor";
 import { PublicKey, Keypair, TokenAmount } from "@solana/web3.js";
 import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
-  getAssociatedTokenAddressSync,
   TOKEN_PROGRAM_ID,
 } from "@solana/spl-token";
 import { Chess } from "../target/types/chess";

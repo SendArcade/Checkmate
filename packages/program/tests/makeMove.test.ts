@@ -24,15 +24,6 @@ describe("Make Move", () => {
   let moveHistory: PublicKey;
   let env: Awaited<ReturnType<typeof setupTestEnvironmentWithConfig>>;
 
-  const computeUnitIxs = [
-    ComputeBudgetProgram.setComputeUnitLimit({
-      units: 1_000_000,
-    }),
-    ComputeBudgetProgram.setComputeUnitPrice({
-      microLamports: 30,
-    }),
-  ];
-
   before(async () => {
     env = await setupTestEnvironmentWithConfig();
     program = env.program;

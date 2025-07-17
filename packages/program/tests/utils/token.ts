@@ -15,94 +15,97 @@ import {
   getAssociatedTokenAddressSync,
   getMinimumBalanceForRentExemptMint,
   getMint,
+  createMint,
+  createAccount,
+  mintTo,
   createMintToInstruction,
   createAssociatedTokenAccountInstruction,
   ASSOCIATED_TOKEN_PROGRAM_ID,
 } from "@solana/spl-token";
 import { TEST } from "./constants";
 
-/**
- * Create a new token mint
- * @param connection Solana connection
- * @param payer Payer for the transaction
- * @param mintAuthority Authority that can mint tokens
- * @param freezeAuthority Authority that can freeze token accounts (optional)
- * @param decimals Number of decimals for the mint
- * @returns The new mint keypair
- */
-export async function createMint(
-  connection: Connection,
-  payer: Keypair,
-  mintAuthority: PublicKey,
-  freezeAuthority: PublicKey | null = null,
-  decimals: number = TEST.DEFAULT_MINT_DECIMALS
-): Promise<Keypair> {
-  const tokenMint = Keypair.generate();
-  const lamports = await getMinimumBalanceForRentExemptMint(connection);
+// /**
+//  * Create a new token mint
+//  * @param connection Solana connection
+//  * @param payer Payer for the transaction
+//  * @param mintAuthority Authority that can mint tokens
+//  * @param freezeAuthority Authority that can freeze token accounts (optional)
+//  * @param decimals Number of decimals for the mint
+//  * @returns The new mint keypair
+//  */
+// // export async function createMint(
+// //   connection: Connection,
+// //   payer: Keypair,
+// //   mintAuthority: PublicKey,
+// //   freezeAuthority: PublicKey | null = null,
+// //   decimals: number = TEST.DEFAULT_MINT_DECIMALS
+// // ): Promise<Keypair> {
+// //   const tokenMint = Keypair.generate();
+// //   const lamports = await getMinimumBalanceForRentExemptMint(connection);
 
-  const transaction = new Transaction().add(
-    SystemProgram.createAccount({
-      fromPubkey: payer.publicKey,
-      newAccountPubkey: tokenMint.publicKey,
-      space: MINT_SIZE,
-      lamports,
-      programId: TOKEN_PROGRAM_ID,
-    }),
-    createInitializeMint2Instruction(
-      tokenMint.publicKey,
-      decimals,
-      mintAuthority,
-      freezeAuthority,
-      TOKEN_PROGRAM_ID
-    )
-  );
+// //   const transaction = new Transaction().add(
+// //     SystemProgram.createAccount({
+// //       fromPubkey: payer.publicKey,
+// //       newAccountPubkey: tokenMint.publicKey,
+// //       space: MINT_SIZE,
+// //       lamports,
+// //       programId: TOKEN_PROGRAM_ID,
+// //     }),
+// //     createInitializeMint2Instruction(
+// //       tokenMint.publicKey,
+// //       decimals,
+// //       mintAuthority,
+// //       freezeAuthority,
+// //       TOKEN_PROGRAM_ID
+// //     )
+// //   );
 
-  await sendAndConfirmTransaction(connection, transaction, [payer, tokenMint], {
-    commitment: "confirmed",
-  });
+// //   await sendAndConfirmTransaction(connection, transaction, [payer, tokenMint], {
+// //     commitment: "confirmed",
+// //   });
 
-  return tokenMint;
-}
+// //   return tokenMint;
+// // }
 
-/**
- * Create an associated token account for a wallet
- * @param connection Solana connection
- * @param payer Payer for the transaction
- * @param mint Token mint
- * @param owner Owner of the token account
- * @returns The token account public key
- */
-export async function createTokenAccount(
-  connection: Connection,
-  payer: Keypair,
-  mint: PublicKey,
-  owner: PublicKey
-): Promise<PublicKey> {
-  const tokenAccount = getAssociatedTokenAddressSync(
-    mint,
-    owner,
-    false,
-    TOKEN_PROGRAM_ID,
-    ASSOCIATED_TOKEN_PROGRAM_ID
-  );
+// /**
+//  * Create an associated token account for a wallet
+//  * @param connection Solana connection
+//  * @param payer Payer for the transaction
+//  * @param mint Token mint
+//  * @param owner Owner of the token account
+//  * @returns The token account public key
+//  */
+// // export async function createTokenAccount(
+// //   connection: Connection,
+// //   payer: Keypair,
+// //   mint: PublicKey,
+// //   owner: PublicKey
+// // ): Promise<PublicKey> {
+// //   const tokenAccount = getAssociatedTokenAddressSync(
+// //     mint,
+// //     owner,
+// //     false,
+// //     TOKEN_PROGRAM_ID,
+// //     ASSOCIATED_TOKEN_PROGRAM_ID
+// //   );
 
-  const transaction = new Transaction().add(
-    createAssociatedTokenAccountIdempotentInstruction(
-      payer.publicKey,
-      tokenAccount,
-      owner,
-      mint,
-      TOKEN_PROGRAM_ID,
-      ASSOCIATED_TOKEN_PROGRAM_ID
-    )
-  );
+// //   const transaction = new Transaction().add(
+// //     createAssociatedTokenAccountIdempotentInstruction(
+// //       payer.publicKey,
+// //       tokenAccount,
+// //       owner,
+// //       mint,
+// //       TOKEN_PROGRAM_ID,
+// //       ASSOCIATED_TOKEN_PROGRAM_ID
+// //     )
+// //   );
 
-  await sendAndConfirmTransaction(connection, transaction, [payer], {
-    commitment: "confirmed",
-  });
+// //   await sendAndConfirmTransaction(connection, transaction, [payer], {
+// //     commitment: "confirmed",
+// //   });
 
-  return tokenAccount;
-}
+// //   return tokenAccount;
+// // }
 
 /**
  * Mint tokens to a token account
@@ -113,29 +116,29 @@ export async function createTokenAccount(
  * @param authority Mint authority
  * @param amount Amount to mint
  */
-export async function mintTokens(
-  connection: Connection,
-  payer: Keypair,
-  mint: PublicKey,
-  destination: PublicKey,
-  authority: Keypair,
-  amount: number | bigint
-): Promise<void> {
-  const transaction = new Transaction().add(
-    createMintToInstruction(
-      mint,
-      destination,
-      authority.publicKey,
-      amount,
-      [],
-      TOKEN_PROGRAM_ID
-    )
-  );
+// export async function mintTokens(
+//   connection: Connection,
+//   payer: Keypair,
+//   mint: PublicKey,
+//   destination: PublicKey,
+//   authority: Keypair,
+//   amount: number | bigint
+// ): Promise<void> {
+//   const transaction = new Transaction().add(
+//     createMintToInstruction(
+//       mint,
+//       destination,
+//       authority.publicKey,
+//       amount,
+//       [],
+//       TOKEN_PROGRAM_ID
+//     )
+//   );
 
-  await sendAndConfirmTransaction(connection, transaction, [payer, authority], {
-    commitment: "confirmed",
-  });
-}
+//   await sendAndConfirmTransaction(connection, transaction, [payer, authority], {
+//     commitment: "confirmed",
+//   });
+// }
 
 /**
  * Setup a token mint and token accounts for testing
@@ -154,22 +157,28 @@ export async function setupTokens(
   mint: Keypair;
   tokenAccounts: Map<string, PublicKey>;
 }> {
-  // Create the mint
-  const mint = await createMint(connection, payer, payer.publicKey);
+  const mint = Keypair.generate();
 
-  // Create token accounts for each wallet
+  await createMint(
+    connection,
+    payer,
+    payer.publicKey,
+    payer.publicKey,
+    TEST.DEFAULT_MINT_DECIMALS,
+    mint
+  );
+
   const tokenAccounts = new Map<string, PublicKey>();
 
   for (const wallet of wallets) {
-    const tokenAccount = await createTokenAccount(
+    const tokenAccount = await createAccount(
       connection,
       payer,
       mint.publicKey,
       wallet.publicKey
     );
 
-    // Mint tokens to the account
-    await mintTokens(
+    await mintTo(
       connection,
       payer,
       mint.publicKey,
