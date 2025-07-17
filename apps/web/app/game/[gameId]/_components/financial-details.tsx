@@ -5,16 +5,18 @@ import { Separator } from "@/components/ui/separator";
 import { lamportsToSol } from "@/lib/utils";
 import { Coins } from "lucide-react";
 
+const platformFeePercentage = 5
+
 interface FinancialDetailsProps {
   entryFee: number;
   totalPrizePool: number;
-  platformFeePercentage: number;
+  // platformFeePercentage: number;
 }
 
 export function FinancialDetails({
   entryFee,
   totalPrizePool,
-  platformFeePercentage,
+  // platformFeePercentage,
 }: FinancialDetailsProps) {
   const platformFee = (totalPrizePool * platformFeePercentage) / 100;
   const winnerPrize = totalPrizePool - platformFee;

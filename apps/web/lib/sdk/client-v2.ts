@@ -6,6 +6,7 @@ import {
   ComputeBudgetProgram,
   Transaction,
   sendAndConfirmTransaction,
+  AccountInfo,
 } from "@solana/web3.js";
 import { BN } from "@coral-xyz/anchor";
 import { AnchorWallet } from "@solana/wallet-adapter-react";
@@ -19,15 +20,12 @@ import {
   TransactionResult,
   GameInfo,
   GameAccountData,
-  GameEscrowData,
-  GameRegistryData,
   ChessMove,
   GameState,
   LegalMove,
   PlayerColor,
   GameStatus,
   PieceType,
-  CHESS_CONSTANTS,
   ChessGameError,
   GameNotFoundError,
   GameResult,
@@ -40,6 +38,19 @@ import {
   ChessUtils,
   JoinGameParams,
 } from "@checkmate/sdk";
+import { min } from "bn.js";
+
+// Platform Config PDA: 84GjXSsKEob39wG6aVkzsH7EMoYNu4QY6W4g6CoJkzNj
+// IntegratorId CyHUEVsYUJwT74YBvHPZwhrFcxdGc56YSJoKmszFAgQL
+// integratorConfigPDA Bc8JYzzurqAkUkPWshMmjEmJQtsB5fk3J6xFkjfFBNLh
+
+export const INTEGRATOR_ID = new PublicKey(
+  "CyHUEVsYUJwT74YBvHPZwhrFcxdGc56YSJoKmszFAgQL"
+);
+
+export const TOKEN_MINT = new PublicKey(
+  "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
+);
 
 /**
  * Enhanced Chess Game Client with improved error handling and transaction management
@@ -67,28 +78,6 @@ export class ChessGameClient {
   }
 
   /**
-   * Initialize the chess game program (admin only)
-   */
-  async initializeProgram(): Promise<SdkResponse<TransactionResult>> {
-    try {
-      const { instruction } = await this.sdk.initializeProgramIx({
-        admin: this.wallet.publicKey,
-      });
-
-      const transaction = new Transaction().add(instruction);
-      const signature = await this.sendTransaction(transaction);
-
-      return {
-        success: true,
-        data: { signature, confirmed: true },
-        signature,
-      };
-    } catch (error) {
-      return this.handleError("Failed to initialize program", error);
-    }
-  }
-
-  /**
    * Create a new chess game
    */
   async createGame(params: {
@@ -98,15 +87,15 @@ export class ChessGameClient {
     allowDrawOffers?: boolean;
   }): Promise<SdkResponse<{ gameId: number; gameAccount: PublicKey }>> {
     try {
-      console.log("Creating game with params:", params);
-
       if (params.entryFee < 0) {
         throw new ChessGameError("Entry fee cannot be negative");
       }
 
       const createGameParams: CreateGameParams = {
         creator: this.wallet.publicKey,
-        entryFee: new BN(params.entryFee * LAMPORTS_PER_SOL),
+        entryFee: new BN(params.entryFee * 10 ** 6),
+        integratorId: INTEGRATOR_ID,
+        tokenMint: TOKEN_MINT,
         timeControl: params.timeControl || null,
         ratedGame: params.ratedGame || false,
         allowDrawOffers: params.allowDrawOffers !== false,
@@ -138,6 +127,8 @@ export class ChessGameClient {
       const params: CancelParams = {
         creator: this.wallet.publicKey,
         gameId,
+        integratorId: INTEGRATOR_ID,
+        tokenMint: TOKEN_MINT,
       };
 
       const { instruction } = await this.sdk.cancelGameIx(params);
@@ -159,8 +150,7 @@ export class ChessGameClient {
    */
   async joinGame(gameId: number): Promise<SdkResponse<TransactionResult>> {
     try {
-      // Validate game exists and can be joined
-      const gameData = await this.sdk.getGameAccount(gameId);
+      const gameData = await this.sdk.getGameAccount(INTEGRATOR_ID, gameId);
       if (!gameData) {
         throw new GameNotFoundError(gameId);
       }
@@ -180,6 +170,8 @@ export class ChessGameClient {
       const params: JoinGameParams = {
         player: this.wallet.publicKey,
         gameId,
+        integratorId: INTEGRATOR_ID,
+        tokenMint: TOKEN_MINT,
       };
 
       const { instruction } = await this.sdk.joinGameIx(params);
@@ -213,6 +205,7 @@ export class ChessGameClient {
         fromSquare: params.fromSquare,
         toSquare: params.toSquare,
         promotionPiece: params.promotionPiece,
+        integratorId: INTEGRATOR_ID,
       };
 
       const { instruction } = await this.sdk.makeMoveIx(makeMoveParams);
@@ -250,6 +243,8 @@ export class ChessGameClient {
       const params: ClaimWinningsParams = {
         player: this.wallet.publicKey,
         gameId,
+        integratorId: INTEGRATOR_ID,
+        tokenMint: TOKEN_MINT,
       };
 
       const { instruction } = await this.sdk.claimWinningsIx(params);
@@ -274,6 +269,7 @@ export class ChessGameClient {
       const params: OfferDrawParams = {
         player: this.wallet.publicKey,
         gameId,
+        integratorId: INTEGRATOR_ID,
       };
 
       const { instruction } = await this.sdk.offerDrawIx(params);
@@ -298,6 +294,7 @@ export class ChessGameClient {
       const params: RejectDrawParams = {
         player: this.wallet.publicKey,
         gameId,
+        integratorId: INTEGRATOR_ID,
       };
 
       const { instruction } = await this.sdk.rejectDrawIx(params);
@@ -322,6 +319,7 @@ export class ChessGameClient {
       const params: AcceptDrawParams = {
         player: this.wallet.publicKey,
         gameId,
+        integratorId: INTEGRATOR_ID,
       };
 
       const { instruction } = await this.sdk.acceptDrawIx(params);
@@ -346,6 +344,7 @@ export class ChessGameClient {
       const params: ForfeitParams = {
         player: this.wallet.publicKey,
         gameId,
+        integratorId: INTEGRATOR_ID,
       };
 
       const { instruction } = await this.sdk.forfeitGameIx(params);
@@ -367,60 +366,31 @@ export class ChessGameClient {
   // =============================================================================
 
   /**
-   * Get game registry data
-   */
-  async getGameRegistry(): Promise<GameRegistryData> {
-    return this.sdk.getGameRegistry();
-  }
-
-  /**
    * Get game account data
    */
   async getGameAccount(
     gameId: number,
     er: boolean = false
   ): Promise<GameAccountData | null> {
-    return this.sdk.getGameAccount(gameId, er);
+    return this.sdk.getGameAccount(INTEGRATOR_ID, gameId, er);
   }
 
   /**
    * Get complete game information
    */
   async getGameInfo(gameId: number): Promise<GameInfo | null> {
-    return this.sdk.getGameInfo(gameId);
+    return this.sdk.getGameInfo(INTEGRATOR_ID, gameId);
+  }
+
+   async decodeGameAccount(accountInfo: AccountInfo<Buffer>): Promise<GameAccountData | null> {
+    return this.sdk.decodeGameAccount(accountInfo);
   }
 
   /**
-   * Get games by filter
+   * Get games
    */
-  async getGames(filter: GameFilter = {}): Promise<GameAccountData[]> {
-    try {
-      const registry = await this.sdk.getGameRegistry();
-      const games: GameAccountData[] = [];
-
-      // Fetch recent games (last 10)
-      for (
-        let gameId = registry.nextGameId - 1;
-        gameId >= Math.max(registry.nextGameId - 10, 0);
-        gameId--
-      ) {
-        try {
-          const gameData = await this.sdk.getGameAccount(gameId);
-
-          if (gameData && this.matchesFilter(gameData, filter)) {
-            games.push(gameData);
-          }
-        } catch (error) {
-          // Skip games that don't exist or can't be fetched
-          continue;
-        }
-      }
-
-      return games;
-    } catch (error) {
-      console.error("Get games error:", error);
-      throw new ChessGameError("Failed to fetch games", "FETCH_ERROR", error);
-    }
+  async getGames(): Promise<GameAccountData[]> {
+    return this.sdk.getGames();
   }
 
   // =============================================================================
@@ -430,22 +400,15 @@ export class ChessGameClient {
   /**
    * Get current game state for chess engine
    */
-  async getGameState(gameId: number): Promise<GameState | null> {
-    return this.sdk.getGameState(gameId);
-  }
-
-  /**
-   * Get escrow data for a game
-   */
-  async getGameEscrowData(gameId: number): Promise<GameEscrowData | null> {
-    return this.sdk.getGameEscrowData(gameId);
-  }
+  // async getGameState(gameId: number): Promise<GameState | null> {
+  //   return this.sdk.getGameState(gameId);
+  // }
 
   /**
    * Get legal moves for current position
    */
   async getLegalMoves(gameId: number, square?: number): Promise<LegalMove[]> {
-    return this.sdk.getLegalMoves(gameId, square);
+    return this.sdk.getLegalMoves(INTEGRATOR_ID, gameId, square);
   }
 
   /**
@@ -459,26 +422,19 @@ export class ChessGameClient {
   // UTILITY FUNCTIONS
   // =============================================================================
 
-  /**
-   * Get wallet balance
-   */
-  // async getBalance(): Promise<number> {
-  //   return await this.connection.getBalance(this.wallet.publicKey);
+  // /**
+  //  * Convert lamports to SOL
+  //  */
+  // lamportsToSol(lamports: number): number {
+  //   return lamports / LAMPORTS_PER_SOL;
   // }
 
-  /**
-   * Convert lamports to SOL
-   */
-  lamportsToSol(lamports: number): number {
-    return lamports / LAMPORTS_PER_SOL;
-  }
-
-  /**
-   * Convert SOL to lamports
-   */
-  solToLamports(sol: number): number {
-    return sol * LAMPORTS_PER_SOL;
-  }
+  // /**
+  //  * Convert SOL to lamports
+  //  */
+  // solToLamports(sol: number): number {
+  //   return sol * LAMPORTS_PER_SOL;
+  // }
 
   /**
    * Send transaction with proper error handling
@@ -554,63 +510,3 @@ export class ChessGameClient {
     };
   }
 }
-
-// =============================================================================
-// USAGE EXAMPLE
-// =============================================================================
-
-/*
-// Example usage in your React component or application
-
-import { ChessGameClient } from './client';
-import { useWallet } from '@solana/wallet-adapter-react';
-
-function ChessGame() {
-  const wallet = useWallet();
-  const [client, setClient] = useState<ChessGameClient | null>(null);
-
-  useEffect(() => {
-    if (wallet.publicKey && wallet.signTransaction) {
-      const chessClient = new ChessGameClient(
-        wallet as AnchorWallet,
-        process.env.NEXT_PUBLIC_RPC_URL
-      );
-      setClient(chessClient);
-    }
-  }, [wallet]);
-
-  const createGame = async () => {
-    if (!client) return;
-    
-    const result = await client.createGame({
-      entryFee: 0.1, // 0.1 SOL
-      ratedGame: true,
-      allowDrawOffers: true,
-    });
-
-    if (result.success) {
-      console.log('Game created:', result.data);
-    } else {
-      console.error('Failed to create game:', result.error);
-    }
-  };
-
-  const makeMove = async (gameId: number) => {
-    if (!client) return;
-
-    const result = await client.makeMove({
-      gameId,
-      fromSquare: 'e2',
-      toSquare: 'e4',
-    });
-
-    if (result.success) {
-      console.log('Move made:', result.signature);
-    } else {
-      console.error('Failed to make move:', result.error);
-    }
-  };
-
-  // ... rest of your component
-}
-*/

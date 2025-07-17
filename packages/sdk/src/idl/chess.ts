@@ -5,7 +5,7 @@
  * IDL can be found at `target/idl/chess.json`.
  */
 export type Chess = {
-  "address": "Bj8b5ZJDNeAmoV8r9mmUnpcjfTEr29fk7gFCuC64r68M",
+  "address": "FLZ9jU8NUe9hwdKTKoU7A6HmDqPvFP2dKL1jJgUDw1Sm",
   "metadata": {
     "name": "chess",
     "version": "0.1.0",
@@ -185,7 +185,8 @@ export type Chess = {
           "name": "tokenMint"
         },
         {
-          "name": "tokenVault"
+          "name": "tokenVault",
+          "writable": true
         },
         {
           "name": "playerTokenAccount",
@@ -473,7 +474,8 @@ export type Chess = {
           "name": "tokenMint"
         },
         {
-          "name": "tokenVault"
+          "name": "tokenVault",
+          "writable": true
         },
         {
           "name": "playerTokenAccount",
@@ -1177,38 +1179,38 @@ export type Chess = {
             "program": {
               "kind": "const",
               "value": [
-                159,
-                95,
-                215,
-                175,
-                230,
-                225,
-                94,
-                200,
-                19,
-                58,
-                141,
-                30,
-                13,
                 213,
-                9,
-                238,
-                124,
-                237,
-                29,
-                175,
-                86,
-                249,
-                17,
-                142,
+                6,
                 1,
+                77,
+                148,
+                107,
+                163,
+                220,
+                10,
+                135,
                 103,
-                179,
+                71,
+                129,
+                255,
+                235,
+                118,
+                209,
+                227,
+                63,
+                154,
+                11,
                 158,
-                137,
-                3,
-                242,
-                22
+                152,
+                6,
+                97,
+                136,
+                68,
+                41,
+                123,
+                144,
+                123,
+                38
               ]
             }
           }
@@ -1408,38 +1410,38 @@ export type Chess = {
             "program": {
               "kind": "const",
               "value": [
-                159,
-                95,
-                215,
-                175,
-                230,
-                225,
-                94,
-                200,
-                19,
-                58,
-                141,
-                30,
-                13,
                 213,
-                9,
-                238,
-                124,
-                237,
-                29,
-                175,
-                86,
-                249,
-                17,
-                142,
+                6,
                 1,
+                77,
+                148,
+                107,
+                163,
+                220,
+                10,
+                135,
                 103,
-                179,
+                71,
+                129,
+                255,
+                235,
+                118,
+                209,
+                227,
+                63,
+                154,
+                11,
                 158,
-                137,
-                3,
-                242,
-                22
+                152,
+                6,
+                97,
+                136,
+                68,
+                41,
+                123,
+                144,
+                123,
+                38
               ]
             }
           }
@@ -1523,12 +1525,16 @@ export type Chess = {
           "name": "tokenProgram"
         },
         {
+          "name": "associatedTokenProgram",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
           "name": "systemProgram",
           "address": "11111111111111111111111111111111"
         },
         {
           "name": "ownerProgram",
-          "address": "Bj8b5ZJDNeAmoV8r9mmUnpcjfTEr29fk7gFCuC64r68M"
+          "address": "FLZ9jU8NUe9hwdKTKoU7A6HmDqPvFP2dKL1jJgUDw1Sm"
         },
         {
           "name": "delegationProgram",

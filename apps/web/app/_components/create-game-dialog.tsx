@@ -87,7 +87,7 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
 
     setLoading(true);
 
-    const settings: CreateGameParams = {
+    const settings = {
       entryFee: Number.parseFloat(formData.entryFee),
       timeControl: {
         initialTime: Number.parseInt(formData.initialTime),
@@ -102,7 +102,10 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
 
     try {
       const result = await sdk.createGame(settings);
-
+      if (!result.success) {
+        toast.error("Failed to create game. Please try again.");
+        return;
+      }
       await refetchGames();
 
       toast.success("Game created successfully!");
@@ -110,6 +113,7 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
       setOpen(false);
     } catch (error) {
       console.error("Failed to create game:", error);
+      toast.error("Failed to create game. Please try again.");
     } finally {
       setLoading(false);
     }

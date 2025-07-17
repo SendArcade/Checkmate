@@ -59,6 +59,7 @@ pub struct ClaimWinnings<'info> {
     pub token_mint: Box<InterfaceAccount<'info, Mint>>,
 
     #[account(
+        mut,
         token::mint = token_mint,
         token::authority = game_authority,
         token::token_program = token_program,

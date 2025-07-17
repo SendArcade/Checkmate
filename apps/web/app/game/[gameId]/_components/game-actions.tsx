@@ -85,8 +85,9 @@ export function GameActions({
     const id = toast.loading("Processing cancellation...");
     try {
       const result = await sdk.cancelGame(gameId);
-
-      console.log("result:", result.signature);
+      if (result.error) {
+        throw new Error(result.error);
+      }
 
       toast.success("Game cancelled successfully!", {
         id,

@@ -3,7 +3,7 @@ import BN from "bn.js";
 
 // Program ID - Replace with your actual program ID
 export const PROGRAM_ID = new PublicKey(
-  "Bj8b5ZJDNeAmoV8r9mmUnpcjfTEr29fk7gFCuC64r68M"
+  "FLZ9jU8NUe9hwdKTKoU7A6HmDqPvFP2dKL1jJgUDw1Sm"
 );
 
 // PDA Seeds
@@ -94,7 +94,7 @@ export const DEFAULT_TIME_CONTROLS = {
 // Default fees
 export const DEFAULT_FEES = {
   PLATFORM_FEE_BASIS_POINTS: 500, // 5%
-  INTEGRATOR_FEE_BASIS_POINTS: 300, // 3%
+  INTEGRATOR_FEE_BASIS_POINTS: 1000, // 10%
 };
 
 // Test constants

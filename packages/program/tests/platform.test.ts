@@ -2,7 +2,7 @@ import * as anchor from "@coral-xyz/anchor";
 import { Program } from "@coral-xyz/anchor";
 import { PublicKey, Keypair } from "@solana/web3.js";
 import { Chess } from "../target/types/chess";
-import { DEFAULT_FEES, SEEDS } from "./utils/constants";
+import { DEFAULT_FEES } from "./utils/constants";
 import { findPlatformConfigPDA } from "./utils/pda";
 import { setupTestEnvironment } from "./utils/setup";
 import { assert } from "chai";

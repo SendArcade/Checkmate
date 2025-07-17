@@ -20,7 +20,10 @@ import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { lamportsToSol, truncateWallet } from "@/lib/utils";
 import { toast } from "sonner";
 import { useSdk } from "@/hooks/use-sdk";
-import { useGameEscrow } from "@/hooks/use-games";
+// import { useGameEscrow } from "@/hooks/use-games";
+
+// TODO fetch from platform
+const platformFeePercentage = 5
 
 interface RewardClaimProps {
   gameId: number;
@@ -30,7 +33,9 @@ interface RewardClaimProps {
   playerWhite: PublicKey;
   playerBlack?: PublicKey;
   totalPrizePool: number;
-  platformFeePercentage: number;
+  // platformFeePercentage: number;
+  whiteClaimed?: boolean;
+  blackClaimed?: boolean;
   onClaimReward: () => void;
 }
 
@@ -42,7 +47,9 @@ export function RewardClaim({
   playerWhite,
   playerBlack,
   totalPrizePool,
-  platformFeePercentage,
+  // platformFeePercentage,
+  whiteClaimed,
+  blackClaimed,
   onClaimReward,
 }: RewardClaimProps) {
   const { connected, gameWallet } = useGameWallet();
@@ -50,9 +57,9 @@ export function RewardClaim({
   const { setVisible } = useWalletModal();
   const isWalletConnected = connected && !!gameWallet?.publicKey;
 
-  const { data: gameEscrow } = useGameEscrow(gameId, {
-    enabled: isWalletConnected,
-  });
+  // const { data: gameEscrow } = useGameEscrow(gameId, {
+  //   enabled: isWalletConnected,
+  // });
 
   const [isClaiming, setIsClaiming] = useState(false);
 
@@ -94,9 +101,8 @@ export function RewardClaim({
   const isEligibleForReward = !hasNoRewards && (isUserWinner || isUserInDraw);
 
   const hasClaimedReward =
-    (gameWallet?.publicKey === playerWhiteString &&
-      !!gameEscrow?.whiteClaimed) ||
-    (gameWallet?.publicKey === playerBlackString && !!gameEscrow?.blackClaimed);
+    (gameWallet?.publicKey === playerWhiteString && !!whiteClaimed) ||
+    (gameWallet?.publicKey === playerBlackString && !!blackClaimed);
 
   const rewardAmount = isUserWinner
     ? winnerPrize

@@ -1,6 +1,4 @@
-import {
-  AnchorWallet,
-} from "@solana/wallet-adapter-react";
+import { AnchorWallet } from "@solana/wallet-adapter-react";
 import { isVersionedTransaction } from "@solana/wallet-adapter-base";
 import { Keypair } from "@solana/web3.js";
 import { useMemo } from "react";

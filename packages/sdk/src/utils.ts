@@ -283,7 +283,6 @@ export class ChessUtils {
     castlingRights: CastlingRights,
     enPassantSquare?: number
   ): boolean {
-    // Basic bounds checking
     if (fromSquare < 0 || fromSquare > 63 || toSquare < 0 || toSquare > 63) {
       return false;
     }
@@ -292,7 +291,6 @@ export class ChessUtils {
       return false;
     }
 
-    // Check if there's a piece at the from square
     const piece = boardState[fromSquare];
     if (piece === 0) {
       return false;
@@ -332,7 +330,6 @@ export class ChessUtils {
     to: number,
     playerColor: PlayerColor
   ): boolean {
-    // Create a temporary board with the move applied
     const tempBoard = [...boardState];
     const piece = tempBoard[from];
     tempBoard[to] = piece;
@@ -345,7 +342,6 @@ export class ChessUtils {
     if (this.getPieceType(piece) === PieceType.King) {
       kingSquare = to;
     } else {
-      // Find the king on the board
       for (let i = 0; i < 64; i++) {
         const boardPiece = tempBoard[i];
         if (
@@ -388,6 +384,7 @@ export class ChessUtils {
     return false;
   }
 
+  // TODO need to verify this logic
   generatePossibleMoves(boardState: number[], fromSquare: number): number[] {
     const possibleMoves: number[] = [];
     const piece = boardState[fromSquare];

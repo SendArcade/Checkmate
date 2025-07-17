@@ -1,8 +1,13 @@
 import { useEffect, useRef, useCallback } from "react";
 import { Connection, PublicKey, AccountInfo } from "@solana/web3.js";
 import useSWR from "swr";
-import { GameAccountData, GameEscrowData, GameStatus } from "@/lib/sdk";
+import {
+  GameAccountData,
+  GameStatus,
+  getGameAccountPDA as internalGetGameAccountPDA,
+} from "@/lib/sdk";
 import { useSdk } from "./use-sdk";
+import { INTEGRATOR_ID } from "@/lib/sdk/client-v2";
 
 interface UseGameConfig {
   enabled?: boolean;
@@ -35,10 +40,8 @@ export function useGame(
     cacheKey,
     async ([_, id]) => {
       try {
-        // Try to get game from custom RPC (true = custom RPC)
         const game = await sdk.getGameAccount(Number(id), true);
         if (!game) {
-          // If not found, fallback to default RPC (false = default RPC)
           return sdk.getGameAccount(Number(id));
         }
         return game;
@@ -59,6 +62,7 @@ export function useGame(
       connection: Connection,
       address: PublicKey,
       onAccountChange: (
+        // @ts-expect-error
         accountInfo: AccountInfo<Buffer<ArrayBufferLike>> | null
       ) => void
     ) => {
@@ -102,28 +106,10 @@ export function useGame(
       }
 
       try {
-        // @ts-expect-error
-        const decoded = sdk.program.account.gameAccount.coder.accounts.decode(
-          "gameAccount",
-          accountInfo.data
-        );
-
-        return sdk["parseGameAccountData"](decoded);
+        return sdk.decodeGameAccount(accountInfo);
       } catch (error) {
         console.error("Error parsing account data:", error);
-        // Dont need it
-        try {
-          const decoded =
-            // @ts-expect-error
-            sdk.program.account.gameAccount.coder.accounts.decode(
-              "gameAccount",
-              accountInfo.data
-            );
-          return sdk["parseGameAccountData"](decoded);
-        } catch (fallbackError) {
-          console.error("Fallback parsing also failed:", fallbackError);
-          return null;
-        }
+        return null;
       }
     },
     []
@@ -132,7 +118,10 @@ export function useGame(
   const getGameAccountPDA = useCallback(
     (gameId: number): PublicKey | null => {
       try {
-        const [gameAccountPDA] = sdk.getGameAccountPDA(gameId);
+        const [gameAccountPDA] = internalGetGameAccountPDA(
+          INTEGRATOR_ID,
+          gameId
+        );
         return gameAccountPDA;
       } catch (error) {
         console.error("Error getting game account PDA:", error);
@@ -201,11 +190,12 @@ export function useGame(
       connection,
       gameAccountPDA,
       async (accountInfo) => {
+        console.log("Received account update for game:", gameId);
         if (!accountInfo) {
           console.warn("Account info is null, game might be closed");
           return;
         }
-
+        console.log("Account info received, parsing...");
         try {
           const parsedData = await parseAccountData(accountInfo);
           if (parsedData) {
@@ -314,51 +304,51 @@ export function useGames(config: UseGamesConfig = {}): UseGamesResult {
   };
 }
 
-interface UseGameEscrowConfig {
-  enabled?: boolean;
-  onError?: (error: Error) => void;
-  onSuccess?: (data: number) => void;
-}
+// interface UseGameEscrowConfig {
+//   enabled?: boolean;
+//   onError?: (error: Error) => void;
+//   onSuccess?: (data: number) => void;
+// }
 
-interface UseGameEscrowResult {
-  data?: GameEscrowData | null;
-  error: Error | undefined;
-  isLoading: boolean;
-  isError: boolean;
-  refetch: () => Promise<GameEscrowData | null | undefined>;
-}
+// interface UseGameEscrowResult {
+//   data?: GameEscrowData | null;
+//   error: Error | undefined;
+//   isLoading: boolean;
+//   isError: boolean;
+//   refetch: () => Promise<GameEscrowData | null | undefined>;
+// }
 
-export function useGameEscrow(
-  gameId?: number,
-  config: UseGameEscrowConfig = {}
-): UseGameEscrowResult {
-  const { enabled = true } = config;
+// export function useGameEscrow(
+//   gameId?: number,
+//   config: UseGameEscrowConfig = {}
+// ): UseGameEscrowResult {
+//   const { enabled = true } = config;
 
-  const { sdk } = useSdk();
+//   const { sdk } = useSdk();
 
-  const cacheKey = enabled && gameId ? ["game-escrow", gameId] : null;
+//   const cacheKey = enabled && gameId ? ["game-escrow", gameId] : null;
 
-  const { data, error, isLoading, mutate } = useSWR(
-    cacheKey,
-    ([_, id]) => {
-      return sdk.getGameEscrowData(Number(id));
-    },
-    {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: true,
-      shouldRetryOnError: false,
-    }
-  );
+//   const { data, error, isLoading, mutate } = useSWR(
+//     cacheKey,
+//     ([_, id]) => {
+//       return sdk.getGameEscrowData(Number(id));
+//     },
+//     {
+//       revalidateOnFocus: false,
+//       revalidateOnReconnect: true,
+//       shouldRetryOnError: false,
+//     }
+//   );
 
-  const refetch = async (): Promise<GameEscrowData | null | undefined> => {
-    return await mutate();
-  };
+//   const refetch = async (): Promise<GameEscrowData | null | undefined> => {
+//     return await mutate();
+//   };
 
-  return {
-    data,
-    error,
-    isLoading,
-    isError: !!error,
-    refetch,
-  };
-}
+//   return {
+//     data,
+//     error,
+//     isLoading,
+//     isError: !!error,
+//     refetch,
+//   };
+// }

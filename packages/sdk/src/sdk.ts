@@ -4,6 +4,7 @@ import {
   GetProgramAccountsFilter,
   Commitment,
   PublicKey,
+  AccountInfo,
 } from "@solana/web3.js";
 import { Program, BN, type IdlTypes } from "@coral-xyz/anchor";
 import invariant from "invariant";
@@ -55,7 +56,6 @@ import {
 export class ChessGameSDK {
   private _connection: Connection;
   private _erConnection: Connection;
-  // private program: Program<Chess>;
   private utils: ChessUtils;
 
   constructor(
@@ -127,7 +127,6 @@ export class ChessGameSDK {
       params.tokenMint,
       gameAccountPDA
     );
-
     const [moveHistoryPDA] = getMoveHistoryPDA(gameAccountPDA);
 
     const creatorTokenAccount = getAssociatedTokenAddressSync(
@@ -171,11 +170,25 @@ export class ChessGameSDK {
    */
   async cancelGameIx(params: CancelParams): Promise<CancelGameIxs> {
     const [integratorConfigPDA] = getIntegratorConfigPDA(params.integratorId);
+
     const [gameAccountPDA] = getGameAccountPDA(
       params.integratorId,
       params.gameId
     );
+
     const [gameAuthorityPDA] = getGameAuthorityPDA();
+
+    const [tokenVaultPDA] = getGameTokenVaultPDA(
+      params.tokenMint,
+      gameAccountPDA
+    );
+
+    const playerTokenAccount = getAssociatedTokenAddressSync(
+      params.tokenMint,
+      params.creator,
+      false,
+      TOKEN_PROGRAM_ID
+    );
 
     const instruction = await this.getProgram()
       .methods.cancelGame()
@@ -184,6 +197,11 @@ export class ChessGameSDK {
         integratorConfig: integratorConfigPDA,
         gameAuthority: gameAuthorityPDA,
         gameAccount: gameAccountPDA,
+        tokenMint: params.tokenMint,
+        tokenVault: tokenVaultPDA,
+        playerTokenAccount,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
       })
       .instruction();
 
@@ -443,8 +461,8 @@ export class ChessGameSDK {
   /**
    * Fetch integrator config account data
    */
-  async getIntegratorConfigAccount(integratorId: PublicKey) {
-    const [integratorConfigPDA] = getIntegratorConfigPDA(integratorId);
+  async getIntegratorConfigAccount(integratorConfigPDA: PublicKey) {
+    // const [integratorConfigPDA] = getIntegratorConfigPDA(integratorId);
     return await this.getProgram().account.integratorConfig.fetch(
       integratorConfigPDA
     );
@@ -464,6 +482,26 @@ export class ChessGameSDK {
     );
 
     return parseGameAccountData(data);
+  }
+
+  /**
+   * Decode game account data from raw account info
+   * @param accountInfo 
+   * @param er 
+   * @returns 
+   */
+  async decodeGameAccount(
+    accountInfo: AccountInfo<Buffer>,
+    er: boolean = false
+  ): Promise<GameAccountData | null> {
+    const decoded = await this.getProgram(
+      er
+    ).account.gameAccount.coder.accounts.decode(
+      "gameAccount",
+      accountInfo.data
+    );
+
+    return parseGameAccountData(decoded);
   }
 
   /**
@@ -496,9 +534,15 @@ export class ChessGameSDK {
     filters?: Buffer | GetProgramAccountsFilter[],
     er: boolean = false
   ): Promise<GameAccountData[]> {
-    const allGames = await this.getProgram(er).account.gameAccount.all(filters);
-
-    return allGames.map((pAccount) => parseGameAccountData(pAccount.account));
+    try {
+      const allGames = await this.getProgram(er).account.gameAccount.all(
+        filters
+      );
+      return allGames.map((pAccount) => parseGameAccountData(pAccount.account));
+    } catch (error) {
+      console.error("Error fetching games:", error);
+      return [];
+    }
   }
 
   /**

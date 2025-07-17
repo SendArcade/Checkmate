@@ -123,25 +123,6 @@ export function parseGameAccountData(
   };
 }
 
-// export function parseGameEscrowData(
-//   data: IdlAccounts<Chess>["gameEscrow"]
-// ): GameEscrowData {
-//   return {
-//     gameAccount: data.gameAccount,
-//     escrowBump: data.escrowBump,
-//     totalDeposited: data.totalDeposited.toNumber(),
-//     whiteDeposit: data.whiteDeposit.toNumber(),
-//     blackDeposit: data.blackDeposit.toNumber(),
-//     platformFeeReserved: data.platformFeeReserved.toNumber(),
-//     isLocked: data.isLocked,
-//     whiteClaimed: data.whiteClaimed,
-//     blackClaimed: data.blackClaimed,
-//     whiteClaimedAmount: data.whiteClaimedAmount.toNumber(),
-//     blackClaimedAmount: data.blackClaimedAmount.toNumber(),
-//     distributionComplete: data.distributionComplete,
-//   };
-// }
-
 export function parseMoveHistoryData(
   data: IdlAccounts<Chess>["moveHistory"]
 ): MoveHistoryData {

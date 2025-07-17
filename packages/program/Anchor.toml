@@ -6,7 +6,7 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-chess = "Bj8b5ZJDNeAmoV8r9mmUnpcjfTEr29fk7gFCuC64r68M"
+chess = "FLZ9jU8NUe9hwdKTKoU7A6HmDqPvFP2dKL1jJgUDw1Sm"
 
 [registry]
 url = "https://api.apr.dev"
@@ -16,9 +16,12 @@ cluster = "localnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]
-test = "pnpm exec ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.test.ts"
-# test = "pnpm exec ts-mocha -p ./tsconfig.json -t 1000000 tests/**/claim.test.ts"
-copy_idl = "node scripts/copy-idl.js"
+test = "pnpm exec ts-mocha -p ./tsconfig.json -t 1000000 tests/**/test.devnet.ts"
+
+[test]
+startup_wait = 5000
+shutdown_wait = 2000
+upgradeable = false
 
 [[test.genesis]]
 address = "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"

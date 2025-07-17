@@ -17,7 +17,7 @@ pub use instructions::*;
 pub use state::*;
 pub use utils::*;
 
-declare_id!("Bj8b5ZJDNeAmoV8r9mmUnpcjfTEr29fk7gFCuC64r68M");
+declare_id!("FLZ9jU8NUe9hwdKTKoU7A6HmDqPvFP2dKL1jJgUDw1Sm");
 
 #[ephemeral]
 #[program]

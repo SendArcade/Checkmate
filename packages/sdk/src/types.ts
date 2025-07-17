@@ -5,10 +5,6 @@ import {
 } from "@solana/web3.js";
 import { BN } from "@coral-xyz/anchor";
 
-// =============================================================================
-// CORE TYPES
-// =============================================================================
-
 export interface ChessGameConfig {
   programId: PublicKey;
   network: "mainnet-beta" | "testnet" | "devnet" | "localnet";
@@ -71,10 +67,6 @@ export enum SpecialMove {
   EnPassant = "enPassant",
   Promotion = "promotion",
 }
-
-// =============================================================================
-// ACCOUNT DATA INTERFACES
-// =============================================================================
 
 export interface GameAccountData {
   // PDA info
@@ -145,41 +137,6 @@ export interface GameAccountData {
   distributionComplete: boolean;
 }
 
-// export interface GameEscrowData {
-//   gameAccount: PublicKey;
-//   escrowBump: number;
-//   totalDeposited: number;
-//   whiteDeposit: number;
-//   blackDeposit: number;
-//   platformFeeReserved: number;
-//   isLocked: boolean;
-//   whiteClaimed: boolean;
-//   blackClaimed: boolean;
-//   whiteClaimedAmount: number;
-//   blackClaimedAmount: number;
-//   distributionComplete: boolean;
-// }
-
-// export interface PlayerProfileData {
-//   player: PublicKey;
-//   profileBump: number;
-//   gamesPlayed: number;
-//   gamesWon: number;
-//   gamesLost: number;
-//   gamesDrawn: number;
-//   totalEarnings: number;
-//   totalLosses: number;
-//   currentRating: number;
-//   peakRating: number;
-//   ratingHistory: RatingChange[];
-//   username: string;
-//   countryCode?: string;
-//   createdAt: number;
-//   lastActive: number;
-//   preferredTimeControl?: TimeControl;
-//   autoAcceptChallenges: boolean;
-// }
-
 export interface MoveHistoryData {
   gameAccount: PublicKey;
   historyBump: number;
@@ -205,10 +162,6 @@ export interface IntegratorConfig {
   nextGameId: number;
   bump: number;
 }
-
-// =============================================================================
-// SUPPORTING STRUCTURES
-// =============================================================================
 
 export interface CastlingRights {
   whiteKingside: boolean;
@@ -242,10 +195,6 @@ export interface RatingChange {
   timestamp: number;
   gameResult: GameResult;
 }
-
-// =============================================================================
-// API INTERFACES
-// =============================================================================
 
 export interface InitializeIntegratorParams {
   integrator: PublicKey;
@@ -360,6 +309,7 @@ export interface CancelParams {
   creator: PublicKey;
   gameId: number;
   integratorId: PublicKey;
+  tokenMint: PublicKey;
 }
 
 export interface CancelGameIxs {
@@ -376,10 +326,6 @@ export interface GameFilter {
   timeControlMin?: number;
   timeControlMax?: number;
 }
-
-// =============================================================================
-// EVENT INTERFACES
-// =============================================================================
 
 export interface GameEvent {
   type: string;
@@ -423,10 +369,6 @@ export interface GameEndedEvent extends GameEvent {
   };
 }
 
-// =============================================================================
-// SDK RESPONSE INTERFACES
-// =============================================================================
-
 export interface SdkResponse<T = any> {
   success: boolean;
   data?: T;
@@ -445,18 +387,6 @@ export interface GameInfo {
   gameData: GameAccountData;
   moveHistoryData: MoveHistoryData;
 }
-
-// export interface PlayerStats {
-//   winRate: number;
-//   averageRating: number;
-//   totalGames: number;
-//   currentStreak: number;
-//   favoriteTimeControl?: TimeControl;
-// }
-
-// =============================================================================
-// CHESS UTILITY TYPES
-// =============================================================================
 
 export interface Square {
   index: number;
@@ -496,10 +426,6 @@ export interface LegalMove {
   special?: SpecialMove;
   notation: string;
 }
-
-// =============================================================================
-// ERROR TYPES
-// =============================================================================
 
 export class ChessGameError extends Error {
   constructor(

@@ -1,5 +1,5 @@
 {
-  "address": "Bj8b5ZJDNeAmoV8r9mmUnpcjfTEr29fk7gFCuC64r68M",
+  "address": "FLZ9jU8NUe9hwdKTKoU7A6HmDqPvFP2dKL1jJgUDw1Sm",
   "metadata": {
     "name": "chess",
     "version": "0.1.0",
@@ -179,7 +179,8 @@
           "name": "token_mint"
         },
         {
-          "name": "token_vault"
+          "name": "token_vault",
+          "writable": true
         },
         {
           "name": "player_token_account",
@@ -467,7 +468,8 @@
           "name": "token_mint"
         },
         {
-          "name": "token_vault"
+          "name": "token_vault",
+          "writable": true
         },
         {
           "name": "player_token_account",
@@ -1171,38 +1173,38 @@
             "program": {
               "kind": "const",
               "value": [
-                159,
-                95,
-                215,
-                175,
-                230,
-                225,
-                94,
-                200,
-                19,
-                58,
-                141,
-                30,
-                13,
                 213,
-                9,
-                238,
-                124,
-                237,
-                29,
-                175,
-                86,
-                249,
-                17,
-                142,
+                6,
                 1,
+                77,
+                148,
+                107,
+                163,
+                220,
+                10,
+                135,
                 103,
-                179,
+                71,
+                129,
+                255,
+                235,
+                118,
+                209,
+                227,
+                63,
+                154,
+                11,
                 158,
-                137,
-                3,
-                242,
-                22
+                152,
+                6,
+                97,
+                136,
+                68,
+                41,
+                123,
+                144,
+                123,
+                38
               ]
             }
           }
@@ -1402,38 +1404,38 @@
             "program": {
               "kind": "const",
               "value": [
-                159,
-                95,
-                215,
-                175,
-                230,
-                225,
-                94,
-                200,
-                19,
-                58,
-                141,
-                30,
-                13,
                 213,
-                9,
-                238,
-                124,
-                237,
-                29,
-                175,
-                86,
-                249,
-                17,
-                142,
+                6,
                 1,
+                77,
+                148,
+                107,
+                163,
+                220,
+                10,
+                135,
                 103,
-                179,
+                71,
+                129,
+                255,
+                235,
+                118,
+                209,
+                227,
+                63,
+                154,
+                11,
                 158,
-                137,
-                3,
-                242,
-                22
+                152,
+                6,
+                97,
+                136,
+                68,
+                41,
+                123,
+                144,
+                123,
+                38
               ]
             }
           }
@@ -1517,12 +1519,16 @@
           "name": "token_program"
         },
         {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
           "name": "system_program",
           "address": "11111111111111111111111111111111"
         },
         {
           "name": "owner_program",
-          "address": "Bj8b5ZJDNeAmoV8r9mmUnpcjfTEr29fk7gFCuC64r68M"
+          "address": "FLZ9jU8NUe9hwdKTKoU7A6HmDqPvFP2dKL1jJgUDw1Sm"
         },
         {
           "name": "delegation_program",
