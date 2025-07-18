@@ -1954,6 +1954,21 @@
       ]
     }
   ],
+  "events": [
+    {
+      "name": "PlayerClaimedEvent",
+      "discriminator": [
+        74,
+        58,
+        249,
+        194,
+        117,
+        154,
+        161,
+        85
+      ]
+    }
+  ],
   "errors": [
     {
       "code": 6000,
@@ -2774,6 +2789,46 @@
           {
             "name": "bump",
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PlayerClaimedEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "game_id",
+            "type": "u64"
+          },
+          {
+            "name": "player",
+            "type": "pubkey"
+          },
+          {
+            "name": "player_color",
+            "type": {
+              "defined": {
+                "name": "PlayerColor"
+              }
+            }
+          },
+          {
+            "name": "amount_claimed",
+            "type": "u64"
+          },
+          {
+            "name": "platform_fee",
+            "type": "u64"
+          },
+          {
+            "name": "integrator_fee",
+            "type": "u64"
+          },
+          {
+            "name": "distribution_complete",
+            "type": "bool"
           }
         ]
       }

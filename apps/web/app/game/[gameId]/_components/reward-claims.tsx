@@ -17,13 +17,13 @@ import { GameResult, GameStatus } from "@/lib/sdk";
 import { useGameWallet } from "@/hooks/use-game-wallet";
 import { PublicKey } from "@solana/web3.js";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
-import { lamportsToSol, truncateWallet } from "@/lib/utils";
+import { lamportsToUsdc, truncateWallet } from "@/lib/utils";
 import { toast } from "sonner";
 import { useSdk } from "@/hooks/use-sdk";
-// import { useGameEscrow } from "@/hooks/use-games";
+import { USDC } from "@/lib/common";
 
 // TODO fetch from platform
-const platformFeePercentage = 5
+const platformFeePercentage = 5;
 
 interface RewardClaimProps {
   gameId: number;
@@ -47,7 +47,6 @@ export function RewardClaim({
   playerWhite,
   playerBlack,
   totalPrizePool,
-  // platformFeePercentage,
   whiteClaimed,
   blackClaimed,
   onClaimReward,
@@ -57,16 +56,11 @@ export function RewardClaim({
   const { setVisible } = useWalletModal();
   const isWalletConnected = connected && !!gameWallet?.publicKey;
 
-  // const { data: gameEscrow } = useGameEscrow(gameId, {
-  //   enabled: isWalletConnected,
-  // });
-
   const [isClaiming, setIsClaiming] = useState(false);
 
-  // Calculate rewards
   const platformFee = (totalPrizePool * platformFeePercentage) / 100;
   const winnerPrize = totalPrizePool - platformFee;
-  const drawPrize = winnerPrize / 2; // Each player gets half in case of draw
+  const drawPrize = winnerPrize / 2;
 
   // Check if game result is a draw
   const isDrawResult = [
@@ -303,12 +297,14 @@ export function RewardClaim({
                 <div className="flex justify-between">
                   <span>Each Player:</span>
                   <span className="font-semibold">
-                    {lamportsToSol(drawPrize)} SOL
+                    {lamportsToUsdc(drawPrize)} {USDC.symbol}
                   </span>
                 </div>
                 <div className="flex justify-between text-muted-foreground">
                   <span>Platform Fee:</span>
-                  <span>{lamportsToSol(platformFee)} SOL</span>
+                  <span>
+                    {lamportsToUsdc(platformFee)} {USDC.symbol}
+                  </span>
                 </div>
               </div>
             ) : (
@@ -316,12 +312,14 @@ export function RewardClaim({
                 <div className="flex justify-between">
                   <span>Winner Prize:</span>
                   <span className="font-semibold text-green-600">
-                    {lamportsToSol(winnerPrize)} SOL
+                    {lamportsToUsdc(winnerPrize)} {USDC.symbol}
                   </span>
                 </div>
                 <div className="flex justify-between text-muted-foreground">
                   <span>Platform Fee:</span>
-                  <span>{lamportsToSol(platformFee)} SOL</span>
+                  <span>
+                    {lamportsToUsdc(platformFee)} {USDC.symbol}
+                  </span>
                 </div>
               </div>
             )}
@@ -360,7 +358,8 @@ export function RewardClaim({
                   Reward Claimed
                 </Badge>
                 <p className="text-sm font-semibold text-green-600">
-                  {lamportsToSol(rewardAmount)} SOL claimed successfully
+                  {lamportsToUsdc(rewardAmount)} {USDC.symbol} claimed
+                  successfully
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Reward has been transferred to your wallet
@@ -371,7 +370,7 @@ export function RewardClaim({
                 <div className="space-y-1">
                   <p className="text-sm font-semibold">You can claim:</p>
                   <p className="text-2xl font-bold text-green-600">
-                    {lamportsToSol(rewardAmount)} SOL
+                    {lamportsToUsdc(rewardAmount)} {USDC.symbol}
                   </p>
                 </div>
                 <Button

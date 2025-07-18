@@ -21,7 +21,7 @@ import { useGames } from "@/hooks/use-games";
 import { useSdk } from "@/hooks/use-sdk";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { CreateGameParams } from "@/lib/sdk";
+import { USDC } from "@/lib/common";
 
 interface CreateGameDialogProps {
   onClose: () => void;
@@ -36,7 +36,7 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
   const router = useRouter();
 
   const [formData, setFormData] = useState({
-    entryFee: "0.1",
+    entryFee: "1",
     initialTime: "600",
     increment: "5",
     moveTimeLimit: "",
@@ -147,12 +147,12 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
               <div className="space-y-2">
                 <Label htmlFor="entryFee" className="flex items-center">
                   <Coins className="w-4 h-4 mr-2" />
-                  Entry Fee (SOL)
+                  Entry Fee ({USDC.symbol})
                 </Label>
                 <Input
                   id="entryFee"
                   type="number"
-                  step="0.01"
+                  step="1"
                   min="0"
                   value={formData.entryFee}
                   onChange={(e) =>
@@ -161,7 +161,7 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
                       entryFee: e.target.value,
                     }))
                   }
-                  placeholder="0.1"
+                  placeholder="1 USDC"
                 />
                 {errors.entryFee && (
                   <p className="text-red-400 text-sm">{errors.entryFee}</p>
@@ -293,7 +293,7 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
                   <div>
                     Entry Fee:{" "}
                     <span className="text-purple-400">
-                      {formData.entryFee} SOL
+                      {formData.entryFee} {USDC.symbol}
                     </span>
                   </div>
                   <div>
@@ -332,248 +332,3 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
     </>
   );
 }
-
-//  <div className="fixed hidden inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-//         <Card className="w-full max-w-md bg-slate-800 border-slate-700 max-h-[90vh] overflow-y-auto">
-//           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-//             <CardTitle className="text-white text-xl">
-//               Create New Game
-//             </CardTitle>
-//             <Button
-//               variant="ghost"
-//               size="sm"
-//               onClick={onClose}
-//               className="text-slate-400 hover:text-white"
-//             >
-//               <X className="w-4 h-4" />
-//             </Button>
-//           </CardHeader>
-//           <CardContent>
-//             <form onSubmit={handleSubmit} className="space-y-6">
-//               {/* Entry Fee */}
-//               <div className="space-y-2">
-//                 <Label
-//                   htmlFor="entryFee"
-//                   className="text-white flex items-center"
-//                 >
-//                   <Coins className="w-4 h-4 mr-2" />
-//                   Entry Fee (SOL)
-//                 </Label>
-//                 <Input
-//                   id="entryFee"
-//                   type="number"
-//                   step="0.01"
-//                   min="0"
-//                   value={formData.entryFee}
-//                   onChange={(e) =>
-//                     setFormData((prev) => ({
-//                       ...prev,
-//                       entryFee: e.target.value,
-//                     }))
-//                   }
-//                   className="bg-slate-700 border-slate-600 text-white"
-//                   placeholder="0.1"
-//                 />
-//                 {errors.entryFee && (
-//                   <p className="text-red-400 text-sm">{errors.entryFee}</p>
-//                 )}
-//               </div>
-
-//               {/* Time Control */}
-//               <div className="space-y-4">
-//                 <Label className="text-white flex items-center">
-//                   <Clock className="w-4 h-4 mr-2" />
-//                   Time Control
-//                 </Label>
-
-//                 <div className="grid grid-cols-2 gap-4">
-//                   <div className="space-y-2">
-//                     <Label
-//                       htmlFor="initialTime"
-//                       className="text-slate-300 text-sm"
-//                     >
-//                       Initial Time (seconds)
-//                     </Label>
-//                     <Input
-//                       id="initialTime"
-//                       type="number"
-//                       min="60"
-//                       value={formData.initialTime}
-//                       onChange={(e) =>
-//                         setFormData((prev) => ({
-//                           ...prev,
-//                           initialTime: e.target.value,
-//                         }))
-//                       }
-//                       className="bg-slate-700 border-slate-600 text-white"
-//                     />
-//                     {formData.initialTime && (
-//                       <p className="text-slate-400 text-xs">
-//                         {formatTime(Number.parseInt(formData.initialTime) || 0)}
-//                       </p>
-//                     )}
-//                     {errors.initialTime && (
-//                       <p className="text-red-400 text-sm">
-//                         {errors.initialTime}
-//                       </p>
-//                     )}
-//                   </div>
-
-//                   <div className="space-y-2">
-//                     <Label
-//                       htmlFor="increment"
-//                       className="text-slate-300 text-sm"
-//                     >
-//                       Increment (seconds)
-//                     </Label>
-//                     <Input
-//                       id="increment"
-//                       type="number"
-//                       min="0"
-//                       value={formData.increment}
-//                       onChange={(e) =>
-//                         setFormData((prev) => ({
-//                           ...prev,
-//                           increment: e.target.value,
-//                         }))
-//                       }
-//                       className="bg-slate-700 border-slate-600 text-white"
-//                     />
-//                     {errors.increment && (
-//                       <p className="text-red-400 text-sm">{errors.increment}</p>
-//                     )}
-//                   </div>
-//                 </div>
-
-//                 <div className="space-y-2">
-//                   <Label
-//                     htmlFor="moveTimeLimit"
-//                     className="text-slate-300 text-sm"
-//                   >
-//                     Move Time Limit (optional, seconds)
-//                   </Label>
-//                   <Input
-//                     id="moveTimeLimit"
-//                     type="number"
-//                     min="1"
-//                     value={formData.moveTimeLimit}
-//                     onChange={(e) =>
-//                       setFormData((prev) => ({
-//                         ...prev,
-//                         moveTimeLimit: e.target.value,
-//                       }))
-//                     }
-//                     className="bg-slate-700 border-slate-600 text-white"
-//                     placeholder="No limit"
-//                   />
-//                   {errors.moveTimeLimit && (
-//                     <p className="text-red-400 text-sm">
-//                       {errors.moveTimeLimit}
-//                     </p>
-//                   )}
-//                 </div>
-//               </div>
-
-//               {/* Game Type */}
-//               <div className="space-y-4">
-//                 <Label className="text-white flex items-center">
-//                   <Trophy className="w-4 h-4 mr-2" />
-//                   Game Options
-//                 </Label>
-
-//                 <div className="space-y-3">
-//                   <div className="flex items-center justify-between">
-//                     <Label htmlFor="isRated" className="text-slate-300">
-//                       Rated Game
-//                     </Label>
-//                     <Switch
-//                       id="isRated"
-//                       checked={formData.isRated}
-//                       onCheckedChange={(checked) =>
-//                         setFormData((prev) => ({ ...prev, isRated: checked }))
-//                       }
-//                     />
-//                   </div>
-
-//                   <div className="flex items-center justify-between">
-//                     <Label htmlFor="allowDrawOffers" className="text-slate-300">
-//                       Allow Draw Offers
-//                     </Label>
-//                     <Switch
-//                       id="allowDrawOffers"
-//                       checked={formData.allowDrawOffers}
-//                       onCheckedChange={(checked) =>
-//                         setFormData((prev) => ({
-//                           ...prev,
-//                           allowDrawOffers: checked,
-//                         }))
-//                       }
-//                     />
-//                   </div>
-
-//                   <div className="flex items-center justify-between">
-//                     <Label htmlFor="autoAcceptDraws" className="text-slate-300">
-//                       Auto-Accept Draws
-//                     </Label>
-//                     <Switch
-//                       id="autoAcceptDraws"
-//                       checked={formData.autoAcceptDraws}
-//                       onCheckedChange={(checked) =>
-//                         setFormData((prev) => ({
-//                           ...prev,
-//                           autoAcceptDraws: checked,
-//                         }))
-//                       }
-//                     />
-//                   </div>
-//                 </div>
-//               </div>
-
-//               {/* Preview */}
-//               <div className="p-4 bg-slate-700/50 rounded-lg border border-slate-600">
-//                 <h4 className="text-white font-medium mb-2">Game Preview</h4>
-//                 <div className="text-sm text-slate-300 space-y-1">
-//                   <div>
-//                     Entry Fee:{" "}
-//                     <span className="text-purple-400">
-//                       {formData.entryFee} SOL
-//                     </span>
-//                   </div>
-//                   <div>
-//                     Time Control:{" "}
-//                     <span className="text-blue-400">
-//                       {formatTime(Number.parseInt(formData.initialTime) || 0)} +{" "}
-//                       {formData.increment}s
-//                     </span>
-//                   </div>
-//                   <div>
-//                     Type:{" "}
-//                     <span className="text-yellow-400">
-//                       {formData.isRated ? "Rated" : "Unrated"}
-//                     </span>
-//                   </div>
-//                 </div>
-//               </div>
-
-//               {/* Actions */}
-//               <div className="flex gap-3 pt-4">
-//                 <Button
-//                   type="button"
-//                   variant="outline"
-//                   onClick={onClose}
-//                   className="flex-1 border-slate-600 text-slate-300 hover:bg-slate-700"
-//                 >
-//                   Cancel
-//                 </Button>
-//                 <Button
-//                   type="submit"
-//                   disabled={loading}
-//                   className="flex-1 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
-//                 >
-//                   {loading ? "Creating..." : "Create Game"}
-//                 </Button>
-//               </div>
-//             </form>
-//           </CardContent>
-//         </Card>
-//       </div>

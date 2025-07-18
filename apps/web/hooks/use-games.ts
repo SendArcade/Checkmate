@@ -7,7 +7,7 @@ import {
   getGameAccountPDA as internalGetGameAccountPDA,
 } from "@/lib/sdk";
 import { useSdk } from "./use-sdk";
-import { INTEGRATOR_ID } from "@/lib/sdk/client-v2";
+import { INTEGRATOR_ID } from "@/lib/sdk";
 
 interface UseGameConfig {
   enabled?: boolean;

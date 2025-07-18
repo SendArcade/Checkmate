@@ -1,6 +1,8 @@
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
+import BN from "bn.js";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { USDC } from "./common";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -29,5 +31,48 @@ export function truncateWallet(
   return str;
 }
 
-export const lamportsToSol = (lamports: number, decimal = 3) =>
-  (lamports / LAMPORTS_PER_SOL).toFixed(decimal);
+export function lamportsToSol(lamports: number | BN | bigint): number {
+  if (typeof lamports === "number") {
+    return Math.abs(lamports) / LAMPORTS_PER_SOL;
+  }
+  if (typeof lamports === "bigint") {
+    return Math.abs(Number(lamports)) / LAMPORTS_PER_SOL;
+  }
+
+  let signMultiplier = 1;
+  if (lamports.isNeg()) {
+    signMultiplier = -1;
+  }
+
+  const absLamports = lamports.abs();
+  const lamportsString = absLamports.toString(10).padStart(10, "0");
+  const splitIndex = lamportsString.length - 9;
+  const solString =
+    lamportsString.slice(0, splitIndex) +
+    "." +
+    lamportsString.slice(splitIndex);
+  return signMultiplier * parseFloat(solString);
+}
+
+export function lamportsToUsdc(lamports: number | BN | bigint): number {
+  if (typeof lamports === "number") {
+    return Math.abs(lamports) / 10 ** USDC.decimals;
+  }
+  if (typeof lamports === "bigint") {
+    return Math.abs(Number(lamports)) / 10 ** USDC.decimals;
+  }
+
+  let signMultiplier = 1;
+  if (lamports.isNeg()) {
+    signMultiplier = -1;
+  }
+
+  const absLamports = lamports.abs();
+  const lamportsString = absLamports.toString(10).padStart(10, "0");
+  const splitIndex = lamportsString.length - 9;
+  const solString =
+    lamportsString.slice(0, splitIndex) +
+    "." +
+    lamportsString.slice(splitIndex);
+  return signMultiplier * parseFloat(solString);
+}

@@ -1,16 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import ChessBoard from "./chess-board";
-import {
-  GameAccountData,
-  GameResult,
-  GameStatus,
-  PlayerColor,
-} from "@/lib/sdk";
-import { toast } from "sonner";
+import { GameStatus } from "@/lib/sdk";
 import { GameHeader } from "./game-header";
 import { PlayersInfo } from "./plays-info";
 import { FinancialDetails } from "./financial-details";
@@ -18,9 +11,7 @@ import { GameSettings } from "./game-settings";
 import { GameTimeline } from "./game-timeline";
 import { GameProgress } from "./game-progress";
 import { GameStateDetails } from "./game-state-detail";
-import { PublicKey } from "@solana/web3.js";
 import { RewardClaim } from "./reward-claims";
-import { useGameWallet } from "@/hooks/use-game-wallet";
 import { DrawControls } from "./draw-control";
 import { useGame } from "@/hooks/use-games";
 import { Button } from "@/components/ui/button";
@@ -34,31 +25,11 @@ export default function GameDetailView({ gameId }: GameDetailViewProps) {
   const router = useRouter();
   const { data: currentGame, refetch, isLoading, error } = useGame(gameId);
 
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, "0")}`;
-  };
-
   const handleMoveComplete = (success: boolean, error?: string) => {
     if (success) {
       refetch();
     } else if (error) {
       console.error("Move failed:", error);
-    }
-  };
-
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    try {
-      await refetch();
-      toast.success("Game data refreshed");
-    } catch (error) {
-      toast.error("Failed to refresh game data");
-    } finally {
-      setIsRefreshing(false);
     }
   };
 

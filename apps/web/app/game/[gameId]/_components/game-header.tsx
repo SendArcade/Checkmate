@@ -2,8 +2,9 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { USDC } from "@/lib/common";
 import { GameAccountData, GameStatus } from "@/lib/sdk";
-import { lamportsToSol } from "@/lib/utils";
+import { lamportsToUsdc } from "@/lib/utils";
 import { Trophy, Users, Timer, Crown, XCircle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
@@ -82,7 +83,7 @@ export function GameHeader({
         </div>
         <div className="text-right">
           <p className="text-2xl font-bold text-green-600">
-            {lamportsToSol(totalPrizePool)} SOL
+            {lamportsToUsdc(totalPrizePool)} {USDC.symbol}
           </p>
           <p className="text-sm text-muted-foreground">Total Prize Pool</p>
         </div>

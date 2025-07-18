@@ -3,14 +3,6 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { PublicKey } from "@solana/web3.js";
 import { toast } from "sonner";
-// import {
-//   GameAccountData,
-//   PlayerColor,
-//   GameStatus,
-//   PieceType,
-//   LegalMove,
-//   MakeMoveParams,
-// } from "@/lib/sdk";
 import {
   ChessUtils,
   GameAccountData,
@@ -18,7 +10,6 @@ import {
   GameStatus,
   PieceType,
   LegalMove,
-  MakeMoveParams,
 } from "@/lib/sdk";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useSdk } from "@/hooks/use-sdk";

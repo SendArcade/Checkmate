@@ -13,15 +13,12 @@ import { useGameWallet } from "@/hooks/use-game-wallet";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { truncateWallet } from "@/lib/utils";
-import { useBalance } from "@/hooks/use-balance";
 
 export default function WalletButton() {
   const { gameWallet } = useGameWallet();
   const { publicKey, disconnect } = useWallet();
   const { setVisible } = useWalletModal();
   const [copied, setCopied] = useState(false);
-
-  const { data: balance } = useBalance(gameWallet?.publicKey)
 
   const handleCopyAddress = async () => {
     if (gameWallet?.publicKey) {

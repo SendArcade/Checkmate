@@ -3,9 +3,8 @@
 import {
   useWallet,
   type WalletContextState,
-  useConnection,
 } from "@solana/wallet-adapter-react";
-import { Keypair, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
+import { Keypair, PublicKey } from "@solana/web3.js";
 import { useEffect, useState, useCallback } from "react";
 import bs58 from "bs58";
 import { useBalance } from "./use-balance";
@@ -32,6 +31,7 @@ export function useGameWallet(): UseGameWalletReturn {
 
   const [gameWallet, setGameWallet] = useState<GameWallet | null>(null);
   const [isFirstTime, setIsFirstTime] = useState(false);
+  console.log("useGameWallet - publicKey:", isFirstTime);
   const [isLoading, setIsLoading] = useState(false);
 
   const { data: balance, refetch: refreshBalance } = useBalance(
@@ -87,7 +87,7 @@ export function useGameWallet(): UseGameWalletReturn {
     } else {
       createGameWallet(publicKey.toBase58());
     }
-  }, [connected, publicKey, createGameWallet, setIsLoading]);
+  }, [connected, publicKey?.toBase58()]);
 
   useEffect(() => {
     if (gameWallet && publicKey) {

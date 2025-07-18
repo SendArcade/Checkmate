@@ -462,7 +462,6 @@ export class ChessGameSDK {
    * Fetch integrator config account data
    */
   async getIntegratorConfigAccount(integratorConfigPDA: PublicKey) {
-    // const [integratorConfigPDA] = getIntegratorConfigPDA(integratorId);
     return await this.getProgram().account.integratorConfig.fetch(
       integratorConfigPDA
     );
@@ -486,9 +485,9 @@ export class ChessGameSDK {
 
   /**
    * Decode game account data from raw account info
-   * @param accountInfo 
-   * @param er 
-   * @returns 
+   * @param accountInfo
+   * @param er
+   * @returns
    */
   async decodeGameAccount(
     accountInfo: AccountInfo<Buffer>,
@@ -540,7 +539,7 @@ export class ChessGameSDK {
       );
       return allGames.map((pAccount) => parseGameAccountData(pAccount.account));
     } catch (error) {
-      console.error("Error fetching games:", error);
+      console.warn("Error fetching games:", error);
       return [];
     }
   }

@@ -4,7 +4,7 @@ import { Keypair } from "@solana/web3.js";
 import { useMemo } from "react";
 import bs58 from "bs58";
 import { useGameWallet } from "./use-game-wallet";
-import { ChessGameSDK } from "@/lib/sdk";
+import { ChessGameClient } from "@/lib/sdk";
 
 export function useSdk() {
   const { gameWallet } = useGameWallet();
@@ -41,7 +41,7 @@ export function useSdk() {
       },
     };
 
-    return new ChessGameSDK(wallet);
+    return new ChessGameClient(wallet);
   }, [gameWallet]);
 
   return {

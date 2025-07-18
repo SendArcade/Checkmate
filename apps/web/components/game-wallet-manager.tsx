@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useGameWallet } from "@/hooks/use-game-wallet";
-import { useConnection, useWallet } from "@solana/wallet-adapter-react";
+import { useConnection } from "@solana/wallet-adapter-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -31,12 +31,13 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 import { toast } from "sonner";
-import { useBalance } from "@/hooks/use-balance";
 
 export function GameWalletManager() {
-  const { connected, publicKey, sendTransaction } = useWallet();
   const { connection } = useConnection();
   const {
+    connected,
+    publicKey,
+    sendTransaction,
     gameWallet,
     isFirstTime,
     isLoading,
@@ -100,7 +101,6 @@ export function GameWalletManager() {
     }
   };
 
-  // Don't render anything if wallet is not connected
   if (!connected || !publicKey) {
     return null;
   }

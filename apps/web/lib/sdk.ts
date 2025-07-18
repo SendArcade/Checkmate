@@ -1,11 +1,8 @@
 import {
   Connection,
   PublicKey,
-  SystemProgram,
-  LAMPORTS_PER_SOL,
   ComputeBudgetProgram,
   Transaction,
-  sendAndConfirmTransaction,
   AccountInfo,
 } from "@solana/web3.js";
 import { BN } from "@coral-xyz/anchor";
@@ -20,15 +17,11 @@ import {
   TransactionResult,
   GameInfo,
   GameAccountData,
-  ChessMove,
-  GameState,
   LegalMove,
-  PlayerColor,
   GameStatus,
   PieceType,
   ChessGameError,
   GameNotFoundError,
-  GameResult,
   ClaimWinningsParams,
   OfferDrawParams,
   RejectDrawParams,
@@ -38,7 +31,6 @@ import {
   ChessUtils,
   JoinGameParams,
 } from "@checkmate/sdk";
-import { min } from "bn.js";
 
 // Platform Config PDA: 84GjXSsKEob39wG6aVkzsH7EMoYNu4QY6W4g6CoJkzNj
 // IntegratorId CyHUEVsYUJwT74YBvHPZwhrFcxdGc56YSJoKmszFAgQL
@@ -62,13 +54,6 @@ export class ChessGameClient {
   private utils: ChessUtils;
 
   constructor(wallet: AnchorWallet) {
-    // this.connection = new Connection(
-    //   rpcUrl ||
-    //     process.env.NEXT_PUBLIC_RPC_URL ||
-    //     "https://api.mainnet-beta.solana.com",
-    //   "confirmed"
-    // );
-
     this.wallet = wallet;
     this.sdk = new ChessGameSDK(
       process.env.NEXT_PUBLIC_RPC_URL!,
@@ -349,7 +334,7 @@ export class ChessGameClient {
 
       const { instruction } = await this.sdk.forfeitGameIx(params);
       const transaction = new Transaction().add(instruction);
-      const signature = await this.sendTransaction(transaction);
+      const signature = await this.sendTransaction(transaction, true);
 
       return {
         success: true,
@@ -360,6 +345,11 @@ export class ChessGameClient {
       return this.handleError("Failed to forfeit game", error);
     }
   }
+
+  /**
+   * Just for testing purposes, close a game (forfeit)
+   */
+  async closeGame(gameId: number) {}
 
   // =============================================================================
   // DATA FETCHING METHODS
@@ -372,6 +362,7 @@ export class ChessGameClient {
     gameId: number,
     er: boolean = false
   ): Promise<GameAccountData | null> {
+    console.log("Fetching game account data for gameId:", gameId);
     return this.sdk.getGameAccount(INTEGRATOR_ID, gameId, er);
   }
 
@@ -382,7 +373,9 @@ export class ChessGameClient {
     return this.sdk.getGameInfo(INTEGRATOR_ID, gameId);
   }
 
-   async decodeGameAccount(accountInfo: AccountInfo<Buffer>): Promise<GameAccountData | null> {
+  async decodeGameAccount(
+    accountInfo: AccountInfo<Buffer>
+  ): Promise<GameAccountData | null> {
     return this.sdk.decodeGameAccount(accountInfo);
   }
 
@@ -510,3 +503,5 @@ export class ChessGameClient {
     };
   }
 }
+
+export * from "@checkmate/sdk";

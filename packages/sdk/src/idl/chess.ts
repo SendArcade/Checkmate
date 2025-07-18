@@ -1960,6 +1960,21 @@ export type Chess = {
       ]
     }
   ],
+  "events": [
+    {
+      "name": "playerClaimedEvent",
+      "discriminator": [
+        74,
+        58,
+        249,
+        194,
+        117,
+        154,
+        161,
+        85
+      ]
+    }
+  ],
   "errors": [
     {
       "code": 6000,
@@ -2780,6 +2795,46 @@ export type Chess = {
           {
             "name": "bump",
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "playerClaimedEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "gameId",
+            "type": "u64"
+          },
+          {
+            "name": "player",
+            "type": "pubkey"
+          },
+          {
+            "name": "playerColor",
+            "type": {
+              "defined": {
+                "name": "playerColor"
+              }
+            }
+          },
+          {
+            "name": "amountClaimed",
+            "type": "u64"
+          },
+          {
+            "name": "platformFee",
+            "type": "u64"
+          },
+          {
+            "name": "integratorFee",
+            "type": "u64"
+          },
+          {
+            "name": "distributionComplete",
+            "type": "bool"
           }
         ]
       }

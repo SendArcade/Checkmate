@@ -18,7 +18,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSdk } from "@/hooks/use-sdk";
 import { toast } from "sonner";
-import { lamportsToSol, truncateWallet } from "@/lib/utils";
+import { lamportsToUsdc, truncateWallet } from "@/lib/utils";
+import { USDC } from "@/lib/common";
 
 const getWinnerInfo = (game: GameAccountData) => {
   if (!game.winner) return null;
@@ -94,7 +95,6 @@ const GameCard = ({
   game: GameAccountData;
   onGameClosed: () => void;
 }) => {
-  // const statusInfo = getGameStatusDisplay(game);
   const winnerInfo = getWinnerInfo(game);
 
   const router = useRouter();
@@ -110,8 +110,6 @@ const GameCard = ({
         alert("Please connect your wallet to join a game.");
         return;
       }
-
-      // validate game state
 
       if (gameWallet.publicKey === game.playerWhite.toBase58()) {
         router.push(`/game/${game.gameId}`);
@@ -227,7 +225,7 @@ const GameCard = ({
           </div>
           <div className="flex items-center gap-1 text-sm font-medium">
             <WalletIcon className="w-4 h-4" />
-            {lamportsToSol(game.entryFee)} SOL
+            {lamportsToUsdc(game.entryFee)} {USDC.symbol}
           </div>
         </div>
       </CardHeader>
@@ -352,7 +350,7 @@ const GameCard = ({
         {/* Prize Pool */}
         <div className="text-center p-2 bg-gray-50 rounded-md">
           <p className="text-sm font-medium">
-            Prize Pool: {lamportsToSol(game.totalPrizePool)} SOL
+            Prize Pool: {lamportsToUsdc(game.totalPrizePool)} SOL
           </p>
         </div>
 
