@@ -1,21 +1,20 @@
 import {
-  PublicKey,
-  Transaction,
-  TransactionInstruction,
-} from "@solana/web3.js";
-import { BN } from "@coral-xyz/anchor";
-
-export interface ChessGameConfig {
-  programId: PublicKey;
-  network: "mainnet-beta" | "testnet" | "devnet" | "localnet";
-  rpcEndpoint?: string;
-}
-
-export interface TimeControl {
-  initialTime: number; // seconds
-  increment: number; // seconds per move
-  moveTimeLimit: number | null; // optional max seconds per move
-}
+  Rpc,
+  Address,
+  TransactionSigner,
+  Instruction,
+  GetAccountInfoApi,
+} from "@solana/kit";
+import {
+  PieceType,
+  TimeControl,
+  GameStatus,
+  GameResult,
+  PlayerColor,
+  SpecialMove,
+  LastMove,
+  CastlingRights,
+} from "./generated";
 
 export interface GameSettings {
   entryFee: number; // lamports
@@ -24,349 +23,138 @@ export interface GameSettings {
   allowDrawOffers: boolean;
 }
 
-export enum GameStatus {
-  WaitingForPlayer = "waitingForPlayer",
-  InProgress = "inProgress",
-  Finished = "finished",
-  Cancelled = "cancelled",
-  Disputed = "disputed",
-  TimedOut = "timedOut",
-}
-
-export enum GameResult {
-  None = "none",
-  Checkmate = "checkmate",
-  Stalemate = "stalemate",
-  Resignation = "resignation",
-  TimeOut = "timeOut",
-  FiftyMoveRule = "fiftyMoveRule",
-  InsufficientMaterial = "insufficientMaterial",
-  ThreefoldRepetition = "threefoldRepetition",
-  DrawByAgreement = "drawByAgreement",
-  Abandoned = "abandoned",
-}
-
-export enum PlayerColor {
-  White = "white",
-  Black = "black",
-}
-
-export enum PieceType {
-  Empty = "empty",
-  Pawn = "pawn",
-  Rook = "rook",
-  Knight = "knight",
-  Bishop = "bishop",
-  Queen = "queen",
-  King = "king",
-}
-
-export enum SpecialMove {
-  None = "none",
-  Castling = "castling",
-  EnPassant = "enPassant",
-  Promotion = "promotion",
-}
-
-export interface GameAccountData {
-  // PDA info
-  gameId: number;
-  bump: number;
-  integratorId: PublicKey;
-
-  // Players
-  playerWhite: PublicKey;
-  playerBlack?: PublicKey;
-  playerWhiteDeposited: boolean;
-  playerBlackDeposited: boolean;
-
-  // Game State
-  gameStatus: GameStatus;
-  currentTurn: PlayerColor;
-  boardState: number[];
-  moveCount: number;
-  halfmoveClock: number;
-  fullmoveNumber: number;
-
-  // Chess-specific state
-  castlingRights: CastlingRights;
-  enPassantSquare?: number;
-  kingWhiteSquare: number;
-  kingBlackSquare: number;
-  lastMove?: LastMove;
-
-  // Financial
-  tokenMint: PublicKey;
-  tokenVault: PublicKey;
-  entryFee: number;
-  totalPrizePool: number;
-
-  // Game Outcome
-  winner?: PublicKey;
-  gameResult: GameResult;
-
-  // Timing
-  createdAt: number;
-  startedAt?: number;
-  lastMoveAt?: number;
-  finishedAt?: number;
-  moveTimeLimit?: number;
-  totalTimeLimitWhite?: number;
-  totalTimeLimitBlack?: number;
-  timeUsedWhite: number;
-  timeUsedBlack: number;
-
-  // Game Settings
-  ratedGame: boolean;
-  allowDrawOffers: boolean;
-
-  // draw
-  drawOfferPending: boolean;
-  drawOfferedBy?: PlayerColor;
-  drawOfferedAt?: number;
-
-  // game escrow
-  totalDeposited: number;
-  whiteDeposit: number;
-  blackDeposit: number;
-  isLocked: boolean;
-  whiteClaimed: boolean;
-  blackClaimed: boolean;
-  whiteClaimedAmount: number;
-  blackClaimedAmount: number;
-  distributionComplete: boolean;
-}
-
-export interface MoveHistoryData {
-  gameAccount: PublicKey;
-  historyBump: number;
-  moves: ChessMove[];
-}
-
-export interface PlatformConfig {
-  authority: PublicKey;
-  feeVault: PublicKey;
-  feeBasisPoints: number; // 500 = 5%
-  bump: number;
-}
-
-export interface IntegratorConfig {
-  integratorId: PublicKey;
-  integrator: PublicKey;
-  feeBasisPoints: number; // 500 = 5%
-  feeVault: PublicKey;
-  totalGamesCreated: number;
-  activeGamesCount: number;
-  totalVolume: number;
-  platformFeesCollected: number;
-  nextGameId: number;
-  bump: number;
-}
-
-export interface CastlingRights {
-  whiteKingside: boolean;
-  whiteQueenside: boolean;
-  blackKingside: boolean;
-  blackQueenside: boolean;
-}
-
-export interface LastMove {
-  fromSquare: number;
-  toSquare: number;
-  pieceMoved: number;
-  capturedPiece?: number;
-  specialMove: SpecialMove;
-}
-
-export interface ChessMove {
-  fromSquare: number;
-  toSquare: number;
-  pieceMoved: PieceType;
-  capturedPiece?: PieceType;
-  promotionPiece?: PieceType;
-  specialMove: SpecialMove;
-  timestamp: number;
-}
-
-export interface RatingChange {
-  oldRating: number;
-  newRating: number;
-  opponentRating: number;
-  timestamp: number;
-  gameResult: GameResult;
-}
 
 export interface InitializeIntegratorParams {
-  integrator: PublicKey;
-  integratorId: PublicKey;
+  integrator: TransactionSigner;
+  integratorId: Address;
   feeBasisPoints: number; // 500 = 5%
-  feeVault: PublicKey;
+  feeVault: Address;
 }
 
 export interface InitializeIntegratorIx {
-  instruction: TransactionInstruction;
-  integratorConfigPDA: PublicKey;
+  instruction: Instruction;
+  integratorConfigPDA: Address;
 }
 
 export interface CreateGameParams {
-  creator: PublicKey;
-  integratorId: PublicKey;
-  tokenMint: PublicKey;
-  entryFee: BN;
+  rpc: Rpc<GetAccountInfoApi>;
+  creator: TransactionSigner;
+  integratorId: Address;
+  tokenMint: Address;
+  entryFee: bigint;
   timeControl?: TimeControl;
   ratedGame?: boolean;
   allowDrawOffers?: boolean;
 }
 
 export interface CreateGameIxs {
-  instruction: TransactionInstruction;
-  gameId: number;
-  gameAccountAddress: PublicKey;
+  instruction: Instruction;
+  gameId: bigint;
+  gameAccountAddress: Address;
 }
 
 export interface JoinGameParams {
-  player: PublicKey;
-  gameId: number;
-  integratorId: PublicKey;
-  tokenMint: PublicKey;
+  player: TransactionSigner;
+  gameId: bigint;
+  integratorId: Address;
+  tokenMint: Address;
 }
 
 export interface JoinGameIxs {
-  instruction: TransactionInstruction;
-  gameAccountAddress: PublicKey;
+  instruction: Instruction;
+  gameAccountAddress: Address;
 }
 
 export interface MakeMoveParams {
-  player: PublicKey;
-  gameId: number;
-  integratorId: PublicKey;
+  player: TransactionSigner;
+  gameId: bigint;
+  integratorId: Address;
   fromSquare: number | string; // Can accept square index or notation like "e4"
   toSquare: number | string;
   promotionPiece?: PieceType;
 }
 
 export interface MakeMoveIxs {
-  instruction: TransactionInstruction;
+  instruction: Instruction;
 }
 
 export interface ClaimWinningsParams {
-  player: PublicKey;
-  gameId: number;
-  integratorId: PublicKey;
-  tokenMint: PublicKey;
+  rpc: Rpc<GetAccountInfoApi>;
+  player: TransactionSigner;
+  gameId: bigint;
+  integratorId: Address;
+  tokenMint: Address;
 }
 
 export interface ClaimWinningsIxs {
-  instruction: TransactionInstruction;
-  gameAccountAddress: PublicKey;
+  instruction: Instruction;
+  gameAccountAddress: Address;
 }
 
 export interface OfferDrawParams {
-  player: PublicKey;
-  gameId: number;
-  integratorId: PublicKey;
+  player: TransactionSigner;
+  gameId: bigint;
+  integratorId: Address;
 }
 
 export interface OfferDrawIxs {
-  instruction: TransactionInstruction;
-  gameAccountAddress: PublicKey;
+  instruction: Instruction;
+  gameAccountAddress: Address;
 }
 
 export interface RejectDrawParams {
-  player: PublicKey;
-  gameId: number;
-  integratorId: PublicKey;
+  player: TransactionSigner;
+  gameId: bigint;
+  integratorId: Address;
 }
 
 export interface RejectDrawIxs {
-  instruction: TransactionInstruction;
-  gameAccountAddress: PublicKey;
+  instruction: Instruction;
+  gameAccountAddress: Address;
 }
 
 export interface AcceptDrawParams {
-  player: PublicKey;
-  gameId: number;
-  integratorId: PublicKey;
+  player: TransactionSigner;
+  gameId: bigint;
+  integratorId: Address;
 }
 
 export interface AcceptDrawIxs {
-  instruction: TransactionInstruction;
-  gameAccountAddress: PublicKey;
+  instruction: Instruction;
+  gameAccountAddress: Address;
 }
 
 export interface ForfeitParams {
-  player: PublicKey;
-  gameId: number;
-  integratorId: PublicKey;
+  player: TransactionSigner;
+  gameId: bigint;
+  integratorId: Address;
 }
 
 export interface ForfeitIxs {
-  instruction: TransactionInstruction;
-  gameAccountAddress: PublicKey;
+  instruction: Instruction;
+  gameAccountAddress: Address;
 }
 
 export interface CancelParams {
-  creator: PublicKey;
-  gameId: number;
-  integratorId: PublicKey;
-  tokenMint: PublicKey;
+  creator: TransactionSigner;
+  gameId: bigint;
+  integratorId: Address;
+  tokenMint: Address;
 }
 
 export interface CancelGameIxs {
-  instruction: TransactionInstruction;
-  gameAccountAddress: PublicKey;
+  instruction: Instruction;
+  gameAccountAddress: Address;
 }
 
 export interface GameFilter {
   status?: GameStatus;
-  player?: PublicKey;
+  player?: Address;
   minEntryFee?: number;
   maxEntryFee?: number;
   ratedOnly?: boolean;
   timeControlMin?: number;
   timeControlMax?: number;
-}
-
-export interface GameEvent {
-  type: string;
-  gameId: number;
-  timestamp: number;
-  data: any;
-}
-
-export interface GameCreatedEvent extends GameEvent {
-  type: "gameCreated";
-  data: {
-    creator: PublicKey;
-    entryFee: number;
-    gameSettings: GameSettings;
-  };
-}
-
-export interface PlayerJoinedEvent extends GameEvent {
-  type: "playerJoined";
-  data: {
-    player: PublicKey;
-    color: PlayerColor;
-  };
-}
-
-export interface MoveMadeEvent extends GameEvent {
-  type: "moveMade";
-  data: {
-    player: PublicKey;
-    move: ChessMove;
-    boardState: number[];
-  };
-}
-
-export interface GameEndedEvent extends GameEvent {
-  type: "gameEnded";
-  data: {
-    result: GameResult;
-    winner?: PublicKey;
-    reason: string;
-  };
 }
 
 export interface SdkResponse<T = any> {
@@ -380,12 +168,6 @@ export interface TransactionResult {
   signature: string;
   confirmed: boolean;
   slot?: number;
-}
-
-export interface GameInfo {
-  gameAccount: PublicKey;
-  gameData: GameAccountData;
-  moveHistoryData: MoveHistoryData;
 }
 
 export interface Square {
@@ -471,5 +253,3 @@ export class InsufficientFundsError extends ChessGameError {
     this.name = "InsufficientFundsError";
   }
 }
-
-export type TxBuilder = Promise<Transaction>;
