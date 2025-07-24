@@ -8,20 +8,19 @@ import { Handshake, Clock, CheckCircle, XCircle } from "lucide-react";
 import { GameStatus, PlayerColor } from "@/lib/sdk";
 import { useGameWallet } from "@/hooks/use-game-wallet";
 import { useSdk } from "@/hooks/use-sdk";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
-import { PublicKey } from "@solana/web3.js";
 import { toast } from "sonner";
+import { Address } from "@solana/kit";
 
 interface DrawControlsProps {
-  gameId: number;
+  gameId: number | bigint;
   gameStatus: GameStatus;
   allowDrawOffers: boolean;
   drawOfferPending: boolean;
   drawOfferedBy?: PlayerColor;
   drawOfferedAt?: number;
   currentTurn: PlayerColor;
-  playerWhite: PublicKey;
-  playerBlack?: PublicKey;
+  playerWhite: Address;
+  playerBlack?: Address;
   onOfferDraw: () => void;
   onAcceptDraw: () => void;
   onRejectDraw: () => void;
@@ -51,10 +50,9 @@ export function DrawControls({
   onAcceptDraw,
   onRejectDraw,
 }: DrawControlsProps) {
-  const { connected, gameWallet } = useGameWallet();
+  const { isConnected, gameWallet } = useGameWallet();
   const { sdk } = useSdk();
-  const { setVisible } = useWalletModal();
-  const isWalletConnected = connected && !!gameWallet?.publicKey;
+  const isWalletConnected = isConnected && !!gameWallet?.address;
 
   const [isOffering, setIsOffering] = useState(false);
   const [isAccepting, setIsAccepting] = useState(false);
@@ -64,13 +62,13 @@ export function DrawControls({
     return null;
   }
 
-  if (!isWalletConnected || !gameWallet.publicKey) {
+  if (!isWalletConnected || !gameWallet.address) {
     return null;
   }
 
-  const userWalletString = gameWallet.publicKey;
-  const playerWhiteString = playerWhite.toBase58();
-  const playerBlackString = playerBlack?.toBase58();
+  const userWalletString = gameWallet.address;
+  const playerWhiteString = playerWhite.toString();
+  const playerBlackString = playerBlack?.toString();
 
   const isUserWhite = userWalletString === playerWhiteString;
   const isUserBlack = userWalletString === playerBlackString;
@@ -87,7 +85,7 @@ export function DrawControls({
     setIsOffering(true);
     const id = toast.loading("Offering draw...");
     try {
-      const result = await sdk.offerDraw(gameId);
+      const result = await sdk.offerDraw(Number(gameId));
       console.log("Claim result:", result.signature);
       onOfferDraw();
 
@@ -110,7 +108,7 @@ export function DrawControls({
     setIsAccepting(true);
     const id = toast.loading("Accepting draw...");
     try {
-      const result = await sdk.acceptDraw(gameId);
+      const result = await sdk.acceptDraw(Number(gameId));
       console.log("result:", result.signature);
       onAcceptDraw();
 
@@ -133,7 +131,7 @@ export function DrawControls({
     setIsRejecting(true);
     const id = toast.loading("Rejecting draw...");
     try {
-      const result = await sdk.rejectDraw(gameId);
+      const result = await sdk.rejectDraw(Number(gameId));
       console.log("result:", result.signature);
       onRejectDraw();
       toast.success("Draw rejected successfully", {

@@ -1,102 +1,120 @@
 "use client";
 
-import {
-  useWallet,
-  type WalletContextState,
-} from "@solana/wallet-adapter-react";
-import { Keypair, PublicKey } from "@solana/web3.js";
 import { useEffect, useState, useCallback } from "react";
 import bs58 from "bs58";
 import { useBalance } from "./use-balance";
+import { useIsWalletConnected } from "./use-wallet";
+import { useSelectedWalletAccount } from "@/components/solana-provider";
+import {
+  address,
+  Address,
+  createKeyPairSignerFromBytes,
+  getBase58Encoder,
+  KeyPairSigner,
+} from "@solana/kit";
+import { extractKeypairBytes } from "@/lib/utils";
 
-interface GameWallet {
-  publicKey: string;
-  privateKey: string;
-}
-
-interface UseGameWalletReturn extends WalletContextState {
-  gameWallet: GameWallet | null;
+interface UseGameWalletReturn {
+  isConnected: boolean;
+  gameWallet: KeyPairSigner | null;
   isFirstTime: boolean;
   balance: number;
   isLowBalance: boolean;
   isLoading: boolean;
   refreshBalance: () => Promise<number | undefined>;
-  createGameWallet: (key: string) => GameWallet;
+  createGameWallet: (key: Address) => Promise<KeyPairSigner>;
 }
 
 const GAME_WALLET_KEY = "solana_game_wallet";
 
 export function useGameWallet(): UseGameWalletReturn {
-  const { publicKey, connected, ...rest } = useWallet();
+  const { selectedWalletAccount } = useSelectedWalletAccount();
+  const isConnected = useIsWalletConnected();
 
-  const [gameWallet, setGameWallet] = useState<GameWallet | null>(null);
+  const [gameWallet, setGameWallet] = useState<KeyPairSigner | null>(null);
   const [isFirstTime, setIsFirstTime] = useState(false);
-  console.log("useGameWallet - publicKey:", isFirstTime);
   const [isLoading, setIsLoading] = useState(false);
 
   const { data: balance, refetch: refreshBalance } = useBalance(
-    gameWallet?.publicKey
+    gameWallet?.address
   );
 
   const isLowBalance = balance ? balance < 0.1 : false;
 
   // Create a new game wallet keypair
-  const createGameWallet = useCallback((key: string): GameWallet => {
-    const keypair = Keypair.generate();
-    const newGameWallet: GameWallet = {
-      publicKey: keypair.publicKey.toString(),
-      privateKey: bs58.encode(keypair.secretKey),
-    };
+  const createGameWallet = useCallback(
+    async (key: Address): Promise<KeyPairSigner> => {
+      const bytes = await extractKeypairBytes();
+      const signer = await createKeyPairSignerFromBytes(bytes);
 
-    // Store in localStorage
-    const walletKey = `${GAME_WALLET_KEY}_${key.toString()}`;
-    localStorage.setItem(walletKey, JSON.stringify(newGameWallet));
-    setGameWallet(newGameWallet);
-    setIsFirstTime(true);
+      // Store in localStorage
+      const walletKey = `${GAME_WALLET_KEY}_${key.toString()}`;
+      localStorage.setItem(walletKey, bs58.encode(bytes));
+      setGameWallet(signer);
+      setIsFirstTime(true);
 
-    return newGameWallet;
-  }, []);
+      return signer;
+    },
+    []
+  );
 
   // Load existing game wallet or create new one
   useEffect(() => {
-    if (!connected || !publicKey) {
+    if (!isConnected || !selectedWalletAccount) {
       setGameWallet(null);
       setIsFirstTime(false);
       return;
     }
 
-    const walletKey = `${GAME_WALLET_KEY}_${publicKey.toString()}`;
+    const walletKey = `${GAME_WALLET_KEY}_${selectedWalletAccount.address}`;
     const storedWallet = localStorage.getItem(walletKey);
 
-    async function checkWallet(
-      storedWallet: string,
-      connectedWallet: PublicKey
-    ) {
+    async function checkWallet(storedWallet: string, connectedWallet: Address) {
       try {
-        const parsedWallet: GameWallet = JSON.parse(storedWallet);
-        setGameWallet(parsedWallet);
+        let parsedWallet;
+        try {
+          parsedWallet = JSON.parse(storedWallet);
+        } catch (error) {
+          parsedWallet = storedWallet;
+        }
+        let signer;
+        if (
+          typeof parsedWallet === "object" &&
+          parsedWallet.privateKey &&
+          parsedWallet.publicKey
+        ) {
+          signer = await createKeyPairSignerFromBytes(
+            getBase58Encoder().encode(parsedWallet.privateKey)
+          );
+        } else {
+          const bytes = bs58.decode(parsedWallet);
+          signer = await createKeyPairSignerFromBytes(bytes);
+        }
+
+        setGameWallet(signer);
         setIsFirstTime(false);
       } catch (error) {
         console.error("Error parsing stored wallet:", error);
-        createGameWallet(connectedWallet.toBase58());
+        createGameWallet(connectedWallet);
       }
     }
 
     if (storedWallet) {
-      checkWallet(storedWallet, publicKey);
+      checkWallet(storedWallet, address(selectedWalletAccount.address));
     } else {
-      createGameWallet(publicKey.toBase58());
+      createGameWallet(address(selectedWalletAccount.address));
     }
-  }, [connected, publicKey?.toBase58()]);
+  }, [isConnected, selectedWalletAccount]);
 
   useEffect(() => {
-    if (gameWallet && publicKey) {
-      const walletKey = `${GAME_WALLET_KEY}_${publicKey.toString()}`;
-      localStorage.setItem(walletKey, JSON.stringify(gameWallet));
+    if (gameWallet && selectedWalletAccount) {
+      const walletKey = `${GAME_WALLET_KEY}_${selectedWalletAccount.address}`;
+      // localStorage.setItem(walletKey, JSON.stringify(gameWallet));
     }
-  }, [gameWallet, publicKey]);
+  }, [gameWallet, selectedWalletAccount]);
 
   return {
+    isConnected,
     gameWallet,
     isFirstTime,
     isLowBalance,
@@ -104,8 +122,5 @@ export function useGameWallet(): UseGameWalletReturn {
     balance: balance || 0,
     refreshBalance,
     createGameWallet,
-    publicKey,
-    connected,
-    ...rest,
   };
 }

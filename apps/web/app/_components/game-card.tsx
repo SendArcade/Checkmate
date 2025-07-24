@@ -11,7 +11,7 @@ import {
   UsersIcon,
   WalletIcon,
 } from "lucide-react";
-import { GameAccountData, GameStatus, PlayerColor } from "@/lib/sdk";
+import { GameAccount, GameStatus, PlayerColor } from "@checkmate/sdk";
 import { useGameWallet } from "@/hooks/use-game-wallet";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,11 +20,13 @@ import { useSdk } from "@/hooks/use-sdk";
 import { toast } from "sonner";
 import { lamportsToUsdc, truncateWallet } from "@/lib/utils";
 import { USDC } from "@/lib/common";
+import { isNone, isSome } from "@solana/kit";
 
-const getWinnerInfo = (game: GameAccountData) => {
+const getWinnerInfo = (game: GameAccount) => {
   if (!game.winner) return null;
 
-  const isWhiteWinner = game.winner.toBase58() === game.playerWhite.toBase58();
+  const isWhiteWinner =
+    isSome(game.winner) && game.winner.value === game.playerWhite;
   return {
     winner: game.winner,
     isWhite: isWhiteWinner,
@@ -32,7 +34,7 @@ const getWinnerInfo = (game: GameAccountData) => {
   };
 };
 
-const getGameStatusDisplay = (game: GameAccountData) => {
+const getGameStatusDisplay = (game: GameAccount) => {
   if (game.gameStatus === GameStatus.WaitingForPlayer) {
     return {
       status: "open",
@@ -60,7 +62,7 @@ const getGameStatusDisplay = (game: GameAccountData) => {
   }
 };
 
-const getStatusBadge = (game: GameAccountData) => {
+const getStatusBadge = (game: GameAccount) => {
   const statusInfo = getGameStatusDisplay(game);
   return (
     <Badge variant="outline" className={statusInfo.color}>
@@ -92,39 +94,42 @@ const GameCard = ({
   game,
   onGameClosed,
 }: {
-  game: GameAccountData;
+  game: GameAccount;
   onGameClosed: () => void;
 }) => {
   const winnerInfo = getWinnerInfo(game);
 
   const router = useRouter();
-  const { publicKey, gameWallet } = useGameWallet();
+  const { isConnected, gameWallet } = useGameWallet();
   const { sdk } = useSdk();
 
   const [joining, setJoining] = useState(false);
   const [closing, setClosing] = useState(false);
 
-  const handleJoinGame = async (game: GameAccountData) => {
+  const handleJoinGame = async (game: GameAccount) => {
     try {
-      if (!publicKey || !gameWallet) {
+      if (!isConnected || !gameWallet) {
         alert("Please connect your wallet to join a game.");
         return;
       }
 
-      if (gameWallet.publicKey === game.playerWhite.toBase58()) {
+      if (gameWallet.address === game.playerWhite) {
         router.push(`/game/${game.gameId}`);
         return;
       }
 
-      if (gameWallet.publicKey === game.playerBlack?.toBase58()) {
+      if (
+        isSome(game.playerBlack) &&
+        gameWallet.address === game.playerBlack.value
+      ) {
         router.push(`/game/${game.gameId}`);
         return;
       }
 
-      if (!game.playerBlack) {
+      if (isNone(game.playerBlack)) {
         try {
           setJoining(true);
-          await sdk.joinGame(game.gameId);
+          await sdk.joinGame(Number(game.gameId));
           router.push(`/game/${game.gameId}`);
         } catch (error) {
           console.error("Error joining game:", error);
@@ -139,14 +144,14 @@ const GameCard = ({
     }
   };
 
-  const handleCloseGame = async (game: GameAccountData) => {
+  const handleCloseGame = async (game: GameAccount) => {
     try {
-      if (!publicKey || !gameWallet) {
+      if (!isConnected || !gameWallet) {
         toast.error("Please connect your wallet to close a game.");
         return;
       }
       setClosing(true);
-      await sdk.closeGame(game.gameId);
+      await sdk.closeGame(Number(game.gameId));
       toast.success("Game closed successfully.");
       onGameClosed();
     } catch (error) {
@@ -168,7 +173,7 @@ const GameCard = ({
       );
     }
 
-    if (gameWallet.publicKey === game.playerWhite.toBase58()) {
+    if (gameWallet.address === game.playerWhite) {
       return (
         <div className="flex items-center gap-2 w-full">
           <Link href={`/game/${game.gameId}`} className="w-full flex-1">
@@ -242,7 +247,7 @@ const GameCard = ({
               <div>
                 <p className="font-medium text-sm">White Player</p>
                 <p className="text-xs text-muted-foreground">
-                  {truncateWallet(game.playerWhite.toBase58(), 8, true)}
+                  {truncateWallet(game.playerWhite.toString(), 8, true)}
                 </p>
                 {!game.playerWhiteDeposited && (
                   <p className="text-xs text-orange-600">Deposit pending</p>
@@ -270,7 +275,13 @@ const GameCard = ({
                   <div>
                     <p className="font-medium text-sm">Black Player</p>
                     <p className="text-xs text-muted-foreground">
-                      {truncateWallet(game.playerBlack.toBase58(), 8, true)}
+                      {isSome(game.playerBlack)
+                        ? truncateWallet(
+                            game.playerBlack.value.toString(),
+                            8,
+                            true
+                          )
+                        : "Unknown"}
                     </p>
                     {!game.playerBlackDeposited && (
                       <p className="text-xs text-orange-600">Deposit pending</p>
@@ -305,20 +316,28 @@ const GameCard = ({
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <div className="flex items-center gap-1">
             <Clock className="w-3 h-3" />
-            Created {formatTimeFromTimestamp(game.createdAt)}
+            Created {formatTimeFromTimestamp(Number(game.createdAt))}
           </div>
           {game.lastMoveAt && (
-            <div>Last move {formatTimeFromTimestamp(game.lastMoveAt)}</div>
+            <div>
+              Last move {formatTimeFromTimestamp(Number(game.lastMoveAt))}
+            </div>
           )}
           {game.finishedAt && (
-            <div>Ended {formatTimeFromTimestamp(game.finishedAt)}</div>
+            <div>Ended {formatTimeFromTimestamp(Number(game.finishedAt))}</div>
           )}
         </div>
 
         {/* Additional Game Info */}
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <div>Moves: {game.moveCount}</div>
-          <div>Time: {formatMoveTime(game.moveTimeLimit ?? 0)}/move</div>
+          <div>
+            Time:{" "}
+            {isSome(game.moveTimeLimit)
+              ? formatMoveTime(game.moveTimeLimit.value)
+              : "Unknown"}
+            /move
+          </div>
           {game.gameStatus === GameStatus.InProgress && (
             <div className="flex items-center gap-1">
               Turn:{" "}

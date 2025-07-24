@@ -4,20 +4,21 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { WalletConnectButton } from "@/components/wallet-connect-button";
 import { Wallet, Users, Play, AlertCircle, Flag } from "lucide-react";
 import { GameStatus } from "@/lib/sdk";
-import { PublicKey } from "@solana/web3.js";
 import { useGameWallet } from "@/hooks/use-game-wallet";
 import { useSdk } from "@/hooks/use-sdk";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { toast } from "sonner";
-import { lamportsToSol, truncateWallet } from "@/lib/utils";
+import { lamportsToSol, lamportsToUsdc, truncateWallet } from "@/lib/utils";
+import { Address } from "@solana/kit";
+import { USDC } from "@/lib/common";
 
 interface GameActionsProps {
   gameId: number;
   gameStatus: GameStatus;
-  playerWhite: PublicKey;
-  playerBlack?: PublicKey;
+  playerWhite: Address;
+  playerBlack?: Address;
   entryFee: number;
   onJoinGame: () => void;
   onForfeit: () => void;
@@ -34,10 +35,9 @@ export function GameActions({
   onForfeit,
   onCancel,
 }: GameActionsProps) {
-  const { connected, gameWallet } = useGameWallet();
+  const { isConnected, gameWallet } = useGameWallet();
   const { sdk } = useSdk();
-  const { setVisible } = useWalletModal();
-  const isWalletConnected = connected && !!gameWallet?.publicKey;
+  const isWalletConnected = isConnected && !!gameWallet?.address;
 
   const [isJoining, setIsJoining] = useState(false);
   const [isForfeiting, setIsForfeiting] = useState(false);
@@ -106,9 +106,9 @@ export function GameActions({
   };
 
   // Check if user is already a player in this game
-  const userWalletString = gameWallet?.publicKey;
-  const playerWhiteString = playerWhite.toBase58();
-  const playerBlackString = playerBlack?.toBase58();
+  const userWalletString = gameWallet?.address.toString();
+  const playerWhiteString = playerWhite.toString();
+  const playerBlackString = playerBlack?.toString();
   const isUserWhite = userWalletString === playerWhiteString;
   const isUserBlack = userWalletString === playerBlackString;
   const isUserAlreadyPlayer = userWalletString && (isUserWhite || isUserBlack);
@@ -133,14 +133,15 @@ export function GameActions({
                 Connect your wallet to join games and interact with the platform
               </p>
             </div>
-            <Button
+            {/* <Button
               onClick={() => setVisible(true)}
               className="w-full"
               size="lg"
             >
               <Wallet className="w-4 h-4 mr-2" />
               Connect Wallet
-            </Button>
+            </Button> */}
+            <WalletConnectButton />
           </div>
         ) : gameStatus === GameStatus.WaitingForPlayer ? (
           <div className="space-y-3">
@@ -231,7 +232,7 @@ export function GameActions({
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Entry Fee:</span>
                     <span className="font-semibold">
-                      {lamportsToSol(entryFee)} SOL
+                      {lamportsToUsdc(entryFee)} {USDC.symbol}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
@@ -253,7 +254,7 @@ export function GameActions({
                   ) : (
                     <>
                       <Users className="w-4 h-4 mr-2" />
-                      Join Game ({lamportsToSol(entryFee)} SOL)
+                      Join Game ({lamportsToUsdc(entryFee)} {USDC.symbol})
                     </>
                   )}
                 </Button>

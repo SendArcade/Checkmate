@@ -2,7 +2,6 @@
 
 import { Button } from "@/components/ui/button";
 import {
-  Wallet,
   ChevronDown,
   LogOut,
   User,
@@ -18,27 +17,24 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useGameWallet } from "@/hooks/use-game-wallet";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { truncateWallet } from "@/lib/utils";
 import { useBalance, useSplBalance } from "@/hooks/use-balance";
 import Link from "next/link";
 import { USDC } from "@/lib/common";
 import { useState } from "react";
-import { useConnection } from "@solana/wallet-adapter-react";
-import { PublicKey } from "@solana/web3.js";
+import { WalletConnectButton } from "@/components/wallet-connect-button";
+import { useRpc, useSelectedWalletAccount } from "@/components/solana-provider";
+import { airdropFactory, lamports } from "@solana/kit";
 
 export function Header() {
-  const { connected, disconnect, gameWallet } = useGameWallet();
-  const { connection } = useConnection();
-  const isConnected = connected && !!gameWallet?.publicKey;
-  const { setVisible } = useWalletModal();
+  const { isConnected, gameWallet } = useGameWallet();
+  const { disconnect } = useSelectedWalletAccount();
+  const { rpc, rpcSubscriptions } = useRpc();
+
   const { data: balance = 0, refetch: refreshBalance } = useBalance(
-    gameWallet?.publicKey
+    gameWallet?.address
   );
-  const { data: splBalance } = useSplBalance(
-    gameWallet?.publicKey,
-    USDC.address
-  );
+  const { data: splBalance } = useSplBalance(gameWallet?.address, USDC.address);
 
   const [airdropping, setAirdropping] = useState(false);
 
@@ -56,20 +52,18 @@ export function Header() {
 
   async function handleAirdrop() {
     try {
-      if (!gameWallet || !gameWallet.publicKey) {
+      if (!gameWallet || !gameWallet.address) {
         console.error("Game wallet is not connected");
         return;
       }
       setAirdropping(true);
-      const tx = await connection.requestAirdrop(
-        new PublicKey(gameWallet.publicKey),
-        1e9
-      );
-      const signature = await connection.confirmTransaction(tx, "processed");
-      if (signature.value.err) {
-        console.error("Airdrop failed:", signature.value.err);
-      }
-      console.log("Airdrop successful:", signature.value);
+
+      await airdropFactory({ rpc, rpcSubscriptions })({
+        recipientAddress: gameWallet.address,
+        lamports: lamports(1_000_000_000n), // 1 SOL
+        commitment: "confirmed",
+      });
+
       await refreshBalance();
     } catch (error) {
       console.error("Error airdropping tokens:", error);
@@ -101,7 +95,7 @@ export function Header() {
 
           {/* Wallet Connection */}
           <div className="flex items-center gap-4">
-            {connected && balance < 0.1 && (
+            {isConnected && balance < 0.1 && (
               <Button
                 size="sm"
                 variant="link"
@@ -121,13 +115,7 @@ export function Header() {
               </Button>
             </a>
             {!isConnected ? (
-              <Button
-                onClick={() => setVisible(true)}
-                className="flex items-center gap-2"
-              >
-                <Wallet className="w-4 h-4" />
-                Connect Wallet
-              </Button>
+              <WalletConnectButton />
             ) : (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -136,8 +124,12 @@ export function Header() {
                       <User className="w-3 h-3 text-white" />
                     </div>
                     <span className="font-mono text-sm">
-                      {isConnected
-                        ? truncateWallet(gameWallet.publicKey, 8, true)
+                      {isConnected && gameWallet?.address
+                        ? truncateWallet(
+                            gameWallet?.address.toString(),
+                            8,
+                            true
+                          )
                         : "Connected"}
                     </span>
                     <ChevronDown className="w-4 h-4" />
@@ -150,23 +142,35 @@ export function Header() {
                     </p>
                     <div className="flex items-center gap-2 mb-2">
                       <p className="text-sm font-semibold">
-                        {truncateWallet(gameWallet.publicKey, 8, true)}
+                        {gameWallet?.address
+                          ? truncateWallet(
+                              gameWallet?.address.toString(),
+                              8,
+                              true
+                            )
+                          : "Not connected"}
                       </p>
 
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => handleCopyAddress(gameWallet.publicKey)}
+                        onClick={() => {
+                          if (gameWallet?.address) {
+                            handleCopyAddress(gameWallet.address);
+                          }
+                        }}
                         className="h-5 w-5 p-0"
                       >
-                        {copiedAddress === gameWallet.publicKey ? (
+                        {copiedAddress === gameWallet?.address ? (
                           <CheckCircle className="w-3 h-3 text-green-600" />
                         ) : (
                           <CopyIcon className="w-3 h-3" />
                         )}
                       </Button>
                       <a
-                        href={`https://solscan.io/account/${gameWallet.publicKey}?cluster=devnet`}
+                        href={`https://solscan.io/account/${
+                          gameWallet?.address ?? ""
+                        }?cluster=devnet`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="h-5 w-5 p-0"

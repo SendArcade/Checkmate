@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { WalletConnectButton } from "@/components/wallet-connect-button";
 import {
   Trophy,
   CheckCircle,
@@ -15,25 +16,22 @@ import {
 } from "lucide-react";
 import { GameResult, GameStatus } from "@/lib/sdk";
 import { useGameWallet } from "@/hooks/use-game-wallet";
-import { PublicKey } from "@solana/web3.js";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { lamportsToUsdc, truncateWallet } from "@/lib/utils";
 import { toast } from "sonner";
 import { useSdk } from "@/hooks/use-sdk";
 import { USDC } from "@/lib/common";
+import { Address } from "@solana/kit";
 
-// TODO fetch from platform
 const platformFeePercentage = 5;
 
 interface RewardClaimProps {
   gameId: number;
   gameResult: GameResult;
   gameStatus: GameStatus;
-  winner?: PublicKey;
-  playerWhite: PublicKey;
-  playerBlack?: PublicKey;
+  winner?: Address;
+  playerWhite: Address;
+  playerBlack?: Address;
   totalPrizePool: number;
-  // platformFeePercentage: number;
   whiteClaimed?: boolean;
   blackClaimed?: boolean;
   onClaimReward: () => void;
@@ -51,10 +49,9 @@ export function RewardClaim({
   blackClaimed,
   onClaimReward,
 }: RewardClaimProps) {
-  const { connected, gameWallet } = useGameWallet();
+  const { isConnected, gameWallet } = useGameWallet();
   const { sdk } = useSdk();
-  const { setVisible } = useWalletModal();
-  const isWalletConnected = connected && !!gameWallet?.publicKey;
+  const isWalletConnected = isConnected && !!gameWallet?.address;
 
   const [isClaiming, setIsClaiming] = useState(false);
 
@@ -74,29 +71,27 @@ export function RewardClaim({
   // Check if game has no rewards (cancelled, abandoned, disputed)
   const hasNoRewards =
     [GameResult.Abandoned, GameStatus.Cancelled, GameStatus.Disputed].includes(
-      gameResult as any
+      gameResult
     ) || [GameStatus.Cancelled, GameStatus.Disputed].includes(gameStatus);
 
-  const winnerString = winner?.toBase58();
-  const playerWhiteString = playerWhite.toBase58();
-  const playerBlackString = playerBlack?.toBase58();
+  const winnerString = winner?.toString();
+  const playerWhiteString = playerWhite.toString();
+  const playerBlackString = playerBlack?.toString();
 
   const isUserWinner =
-    winnerString &&
-    gameWallet?.publicKey &&
-    winnerString === gameWallet?.publicKey;
+    winnerString && gameWallet?.address && winnerString === gameWallet?.address;
 
   const isUserInDraw =
     isDrawResult &&
-    gameWallet?.publicKey &&
-    (gameWallet?.publicKey === playerWhiteString ||
-      gameWallet?.publicKey === playerBlackString);
+    gameWallet?.address &&
+    (gameWallet?.address === playerWhiteString ||
+      gameWallet?.address === playerBlackString);
 
   const isEligibleForReward = !hasNoRewards && (isUserWinner || isUserInDraw);
 
   const hasClaimedReward =
-    (gameWallet?.publicKey === playerWhiteString && !!whiteClaimed) ||
-    (gameWallet?.publicKey === playerBlackString && !!blackClaimed);
+    (gameWallet?.address === playerWhiteString && !!whiteClaimed) ||
+    (gameWallet?.address === playerBlackString && !!blackClaimed);
 
   const rewardAmount = isUserWinner
     ? winnerPrize
@@ -334,10 +329,11 @@ export function RewardClaim({
                 <p className="text-sm text-muted-foreground">
                   Connect your wallet to claim rewards
                 </p>
-                <Button onClick={() => setVisible(true)} className="w-full">
+                {/* <Button onClick={() => setVisible(true)} className="w-full">
                   <Wallet className="w-4 h-4 mr-2" />
                   Connect Wallet
-                </Button>
+                </Button> */}
+                <WalletConnectButton />
               </div>
             ) : !isEligibleForReward ? (
               <div className="text-center space-y-2">
@@ -393,7 +389,7 @@ export function RewardClaim({
                 </Button>
                 <p className="text-xs text-muted-foreground">
                   Reward will be transferred to:{" "}
-                  {truncateWallet(gameWallet.publicKey, 8, true)}
+                  {truncateWallet(gameWallet.address, 8, true)}
                 </p>
               </div>
             )}

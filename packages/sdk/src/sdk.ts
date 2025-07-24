@@ -24,6 +24,7 @@ import {
 import { ChessUtils } from "./utils";
 import {
   delegateBufferPdaFromDelegatedAccountAndOwnerProgram,
+  delegationMetadataPdaFromDelegatedAccount,
   delegationRecordPdaFromDelegatedAccount,
   getGameAccountPDA,
   getGameAuthorityPDA,
@@ -53,6 +54,8 @@ import {
   findAssociatedTokenPda,
   TOKEN_PROGRAM_ADDRESS,
 } from "@solana-program/token";
+import { DELEGATION_PROGRAM_ADDRESS } from "./constants";
+import { none, some } from "@solana/kit";
 
 export class ChessGameSDK {
   private utils: ChessUtils;
@@ -222,7 +225,7 @@ export class ChessGameSDK {
       await delegationRecordPdaFromDelegatedAccount(gameAccountPDA);
 
     const [delegationMetadataGameAccount] =
-      await delegationRecordPdaFromDelegatedAccount(gameAccountPDA);
+      await delegationMetadataPdaFromDelegatedAccount(gameAccountPDA);
 
     const [bufferMoveHistory] =
       await delegateBufferPdaFromDelegatedAccountAndOwnerProgram(
@@ -234,25 +237,27 @@ export class ChessGameSDK {
       await delegationRecordPdaFromDelegatedAccount(moveHistoryPDA);
 
     const [delegationMetadataMoveHistory] =
-      await delegationRecordPdaFromDelegatedAccount(moveHistoryPDA);
+      await delegationMetadataPdaFromDelegatedAccount(moveHistoryPDA);
 
     const instruction = getJoinGameInstruction({
       joiner: params.player,
       integratorConfig: integratorConfigPDA,
       gameAuthority: gameAuthorityPDA,
+      bufferGameAccount,
+      delegationRecordGameAccount,
+      delegationMetadataGameAccount,
       gameAccount: gameAccountPDA,
       tokenMint: params.tokenMint,
       tokenVault: tokenVaultPDA,
       playerTokenAccount,
-      moveHistory: moveHistoryPDA,
-      bufferGameAccount,
-      delegationRecordGameAccount,
-      delegationMetadataGameAccount,
       bufferMoveHistory,
       delegationRecordMoveHistory,
       delegationMetadataMoveHistory,
+      moveHistory: moveHistoryPDA,
       associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ADDRESS,
       tokenProgram: TOKEN_PROGRAM_ADDRESS,
+      ownerProgram: CHESS_PROGRAM_ADDRESS,
+      delegationProgram: DELEGATION_PROGRAM_ADDRESS,
     });
 
     return {
@@ -288,7 +293,9 @@ export class ChessGameSDK {
       moveHistory: moveHistoryPDA,
       fromSquare,
       toSquare,
-      promotionPiece: params.promotionPiece,
+      promotionPiece: params.promotionPiece
+        ? some(params.promotionPiece)
+        : none(),
     });
 
     return {

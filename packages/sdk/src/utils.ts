@@ -8,7 +8,15 @@ import {
 } from "./generated";
 import { PIECE_SYMBOLS } from "./constants";
 import { GameState, LegalMove, Piece } from "./types";
-import { isSome, ReadonlyUint8Array } from "@solana/kit";
+import type {
+  Account,
+  Address,
+  GetProgramAccountsApi,
+  GetProgramAccountsMemcmpFilter,
+  Rpc,
+  VariableSizeDecoder,
+} from "@solana/kit";
+import { isSome, ReadonlyUint8Array, getBase64Encoder } from "@solana/kit";
 
 export class ChessUtils {
   /**
@@ -107,9 +115,9 @@ export class ChessUtils {
     const type = this.getPieceType(pieceByte);
     const color = this.getPieceColor(pieceByte);
 
-    if (!color || !PIECE_SYMBOLS[type]) return "?";
+    if (color === null || !PIECE_SYMBOLS[type]) return "?";
 
-    return PIECE_SYMBOLS[type][color];
+    return PIECE_SYMBOLS[type][color === PlayerColor.White ? "white" : "black"];
   }
 
   /**
@@ -885,7 +893,7 @@ export class ChessUtils {
   }
 
   /**
-   * Get legal moves for a position (simplified)
+   * Get legal moves for a position
    */
   getLegalMoves(
     boardState: number[],
@@ -985,4 +993,27 @@ export class ChessUtils {
 
     return notation;
   }
+}
+
+export async function fetchDecodedProgramAccounts<T extends object>(
+  rpc: Rpc<GetProgramAccountsApi>,
+  programAddress: Address,
+  filters: GetProgramAccountsMemcmpFilter[],
+  decoder: VariableSizeDecoder<T>
+): Promise<Account<T>[]> {
+  const accountInfos = await rpc
+    .getProgramAccounts(programAddress, {
+      encoding: "base64",
+      filters,
+    })
+    .send();
+  const encoder = getBase64Encoder();
+  const datas = accountInfos.map((x) => encoder.encode(x.account.data[0]));
+  const decoded = datas.map((x) => decoder.decode(x));
+  return decoded.map((data, i) => ({
+    ...accountInfos[i].account,
+    address: accountInfos[i].pubkey,
+    programAddress: programAddress,
+    data,
+  }));
 }

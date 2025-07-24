@@ -16,6 +16,7 @@ import { DrawControls } from "./draw-control";
 import { useGame } from "@/hooks/use-games";
 import { Button } from "@/components/ui/button";
 import { GameActions } from "./game-actions";
+import { isSome } from "@solana/kit";
 
 interface GameDetailViewProps {
   gameId: string;
@@ -114,7 +115,11 @@ export default function GameDetailView({ gameId }: GameDetailViewProps) {
             castlingRights={currentGame.castlingRights}
             kingWhiteSquare={currentGame.kingWhiteSquare}
             kingBlackSquare={currentGame.kingBlackSquare}
-            enPassantSquare={currentGame.enPassantSquare}
+            enPassantSquare={
+              isSome(currentGame.enPassantSquare)
+                ? currentGame.enPassantSquare.value
+                : undefined
+            }
           />
 
           <DrawControls
@@ -122,11 +127,23 @@ export default function GameDetailView({ gameId }: GameDetailViewProps) {
             gameStatus={currentGame.gameStatus}
             allowDrawOffers={currentGame.allowDrawOffers}
             drawOfferPending={currentGame.drawOfferPending}
-            drawOfferedBy={currentGame.drawOfferedBy}
-            drawOfferedAt={currentGame.drawOfferedAt}
+            drawOfferedBy={
+              isSome(currentGame.drawOfferedBy)
+                ? currentGame.drawOfferedBy.value
+                : undefined
+            }
+            drawOfferedAt={
+              isSome(currentGame.drawOfferedAt)
+                ? Number(currentGame.drawOfferedAt.value)
+                : undefined
+            }
             currentTurn={currentGame.currentTurn}
             playerWhite={currentGame.playerWhite}
-            playerBlack={currentGame.playerBlack}
+            playerBlack={
+              isSome(currentGame.playerBlack)
+                ? currentGame.playerBlack.value
+                : undefined
+            }
             onOfferDraw={refetch}
             onAcceptDraw={refetch}
             onRejectDraw={refetch}
@@ -139,14 +156,21 @@ export default function GameDetailView({ gameId }: GameDetailViewProps) {
             GameStatus.TimedOut,
           ].includes(currentGame.gameStatus) && (
             <RewardClaim
-              gameId={currentGame.gameId}
+              gameId={Number(currentGame.gameId)}
               gameResult={currentGame.gameResult}
               gameStatus={currentGame.gameStatus}
-              winner={currentGame.winner}
+              winner={
+                isSome(currentGame.winner)
+                  ? currentGame.winner.value
+                  : undefined
+              }
               playerWhite={currentGame.playerWhite}
-              playerBlack={currentGame.playerBlack}
-              totalPrizePool={currentGame.totalPrizePool}
-              // platformFeePercentage={currentGame.platformFeePercentage}
+              playerBlack={
+                isSome(currentGame.playerBlack)
+                  ? currentGame.playerBlack.value
+                  : undefined
+              }
+              totalPrizePool={Number(currentGame.totalPrizePool)}
               whiteClaimed={currentGame.whiteClaimed}
               blackClaimed={currentGame.blackClaimed}
               onClaimReward={refetch}
@@ -157,11 +181,15 @@ export default function GameDetailView({ gameId }: GameDetailViewProps) {
         {/* Right Column - Players and Game Info */}
         <div className="space-y-6">
           <GameActions
-            gameId={currentGame.gameId}
+            gameId={Number(currentGame.gameId)}
             gameStatus={currentGame.gameStatus}
             playerWhite={currentGame.playerWhite}
-            playerBlack={currentGame.playerBlack}
-            entryFee={currentGame.entryFee}
+            playerBlack={
+              isSome(currentGame.playerBlack)
+                ? currentGame.playerBlack.value
+                : undefined
+            }
+            entryFee={Number(currentGame.entryFee)}
             onJoinGame={refetch}
             onForfeit={refetch}
             onCancel={() => {
@@ -171,33 +199,47 @@ export default function GameDetailView({ gameId }: GameDetailViewProps) {
           />
 
           <PlayersInfo
-            playerWhite={currentGame.playerWhite.toBase58()}
-            playerBlack={currentGame.playerBlack?.toBase58() || null}
+            playerWhite={currentGame.playerWhite.toString()}
+            playerBlack={
+              isSome(currentGame.playerBlack)
+                ? currentGame.playerBlack.value.toString()
+                : null
+            }
             playerWhiteDeposited={currentGame.playerWhiteDeposited}
             playerBlackDeposited={currentGame.playerBlackDeposited}
             timeUsedWhite={currentGame.timeUsedWhite}
             timeUsedBlack={currentGame.timeUsedBlack}
-            totalTimeLimitWhite={currentGame.totalTimeLimitWhite ?? 0}
-            totalTimeLimitBlack={currentGame.totalTimeLimitBlack ?? 0}
+            totalTimeLimitWhite={
+              isSome(currentGame.totalTimeLimitWhite)
+                ? currentGame.totalTimeLimitWhite.value
+                : 0
+            }
+            totalTimeLimitBlack={
+              isSome(currentGame.totalTimeLimitBlack)
+                ? currentGame.totalTimeLimitBlack.value
+                : 0
+            }
           />
 
           <FinancialDetails
-            entryFee={currentGame.entryFee}
-            totalPrizePool={currentGame.totalPrizePool}
-            // platformFeePercentage={currentGame.platformFeePercentage}
+            entryFee={Number(currentGame.entryFee)}
+            totalPrizePool={Number(currentGame.totalPrizePool)}
           />
 
           <GameSettings
-            moveTimeLimit={currentGame.moveTimeLimit ?? 0}
+            moveTimeLimit={
+              isSome(currentGame.moveTimeLimit)
+                ? currentGame.moveTimeLimit.value
+                : 0
+            }
             allowDrawOffers={currentGame.allowDrawOffers}
-            // autoAcceptDraws={currentGame.autoAcceptDraws}
           />
 
           <GameTimeline
-            createdAt={currentGame.createdAt}
-            startedAt={currentGame.startedAt}
-            lastMoveAt={currentGame.lastMoveAt}
-            finishedAt={currentGame.finishedAt}
+            createdAt={Number(currentGame.createdAt)}
+            startedAt={Number(currentGame.startedAt)}
+            lastMoveAt={Number(currentGame.lastMoveAt)}
+            finishedAt={Number(currentGame.finishedAt)}
           />
         </div>
       </div>

@@ -1,8 +1,7 @@
-import "@solana/wallet-adapter-react-ui/styles.css";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
-import SolanaProvider from "@/components/solana-provider";
+import { SolanaProvider } from "@/components/solana-provider";
 import "./globals.css";
 import { Header } from "./header";
 
@@ -32,10 +31,8 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen w-full bg-gray-50`}
       >
         <SolanaProvider>
-          <>
-            <Header />
-            {children}
-          </>
+          <Header />
+          {children}
         </SolanaProvider>
         <Toaster />
       </body>

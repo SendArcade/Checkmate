@@ -9,11 +9,5 @@ const idl = JSON.parse(
 const node = rootNodeFromAnchor(idl);
 const visitor = renderVisitor("./src/generated");
 const codama = createFromRoot(node);
-// codama.update(
-//   updateAccountsVisitor({
-//     TickArray: {
-//       name: "FixedTickArray",
-//     },
-//   })
-// );
+
 codama.accept(visitor);
