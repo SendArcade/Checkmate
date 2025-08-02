@@ -1,9 +1,8 @@
-import { PublicKey } from "@solana/web3.js";
-import { PieceType } from "./types";
+import { Address } from "@solana/kit";
+import { PieceType } from "./generated";
 
-export const CHESS_PROGRAM_ID = new PublicKey(
-  "FLZ9jU8NUe9hwdKTKoU7A6HmDqPvFP2dKL1jJgUDw1Sm"
-);
+export const DELEGATION_PROGRAM_ADDRESS =
+  "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh" as Address<"DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh">;
 
 export const CHESS_CONSTANTS = {
   BOARD_SIZE: 64,

@@ -1,23 +1,22 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { PublicKey } from "@solana/web3.js";
 import { toast } from "sonner";
 import {
   ChessUtils,
-  GameAccountData,
+  GameAccount,
   PlayerColor,
   GameStatus,
   PieceType,
   LegalMove,
 } from "@/lib/sdk";
-import { useWallet } from "@solana/wallet-adapter-react";
 import { useSdk } from "@/hooks/use-sdk";
 import { useGameWallet } from "@/hooks/use-game-wallet";
 import { AlertTriangle, Crown, Shield, Clock } from "lucide-react";
+import { isSome } from "@solana/kit";
 
 interface ChessBoardProps {
-  gameData: GameAccountData;
+  gameData: GameAccount;
   onMoveComplete?: (success: boolean, error?: string) => void;
   disabled?: boolean;
 }
@@ -54,8 +53,7 @@ export default function ChessBoard({
   onMoveComplete,
   disabled = false,
 }: ChessBoardProps) {
-  const { publicKey } = useWallet();
-  const { gameWallet } = useGameWallet();
+  const { isConnected, gameWallet } = useGameWallet();
   const { sdk } = useSdk();
 
   const [selectedSquare, setSelectedSquare] = useState<number | null>(null);
@@ -85,7 +83,7 @@ export default function ChessBoard({
     const squares: ParsedSquare[] = [];
 
     for (let i = 0; i < 64; i++) {
-      const pieceByte = gameData.boardState[i]!;
+      const pieceByte = Array.from(gameData.boardState)[i]!;
       squares.push({
         index: i,
         piece: pieceByte,
@@ -99,6 +97,8 @@ export default function ChessBoard({
     return squares;
   }, [gameData.boardState, utils]);
 
+  // console.log("parsedBoard", parsedBoard);
+
   // Check if current user can make moves
   const canUserMove = useMemo(() => {
     if (
@@ -108,10 +108,10 @@ export default function ChessBoard({
     )
       return false;
 
-    const isUserWhite =
-      gameData.playerWhite.toBase58() === gameWallet.publicKey;
+    const isUserWhite = gameData.playerWhite === gameWallet.address;
     const isUserBlack =
-      gameData.playerBlack?.toBase58() === gameWallet.publicKey || false;
+      isSome(gameData.playerBlack) &&
+      gameData.playerBlack.value === gameWallet.address;
 
     if (!isUserWhite && !isUserBlack) return false;
 
@@ -122,10 +122,13 @@ export default function ChessBoard({
   // Get current player's color
   const currentPlayerColor = useMemo(() => {
     if (!gameWallet) return null;
-    const isUserWhite =
-      gameData.playerWhite.toBase58() === gameWallet.publicKey;
+
+    const isUserWhite = gameData.playerWhite === gameWallet.address;
+
     const isUserBlack =
-      gameData.playerBlack?.toBase58() === gameWallet.publicKey || false;
+      isSome(gameData.playerBlack) &&
+      gameData.playerBlack.value === gameWallet.address;
+
     if (isUserWhite) return PlayerColor.White;
     if (isUserBlack) return PlayerColor.Black;
     return null;
@@ -140,14 +143,14 @@ export default function ChessBoard({
       // You would need to implement these methods in your ChessUtils
       const whiteInCheck =
         utils.isSquareUnderAttack?.(
-          gameData.boardState,
+          gameData.boardState as unknown as number[],
           whiteKingSquare,
           PlayerColor.Black
         ) || false;
 
       const blackInCheck =
         utils.isSquareUnderAttack?.(
-          gameData.boardState,
+          gameData.boardState as unknown as number[],
           blackKingSquare,
           PlayerColor.White
         ) || false;
@@ -162,7 +165,7 @@ export default function ChessBoard({
   // Validate a potential move
   const validateMove = useCallback(
     (from: number, to: number): MoveValidationResult => {
-      if (!currentPlayerColor) {
+      if (typeof currentPlayerColor !== "number") {
         return {
           isLegal: false,
           reason: "NOT_YOUR_TURN",
@@ -199,7 +202,7 @@ export default function ChessBoard({
         // Try to determine specific reason
         if (
           utils.moveLeavesKingInCheck?.(
-            gameData.boardState,
+            gameData.boardState as unknown as number[],
             from,
             to,
             currentPlayerColor
@@ -234,10 +237,12 @@ export default function ChessBoard({
 
     try {
       const moves = utils.getLegalMoves(
-        gameData.boardState,
+        gameData.boardState as unknown as number[],
         gameData.currentTurn,
         gameData.castlingRights,
-        gameData.enPassantSquare,
+        isSome(gameData.enPassantSquare)
+          ? gameData.enPassantSquare.value
+          : undefined,
         selectedSquare
       );
 
@@ -253,12 +258,12 @@ export default function ChessBoard({
         ) {
           const allPossibleMoves =
             utils.generatePossibleMoves?.(
-              gameData.boardState,
+              gameData.boardState as unknown as number[],
               selectedSquare
             ) || [];
           const illegalMoveSquares = allPossibleMoves.filter((to) => {
             return utils.moveLeavesKingInCheck?.(
-              gameData.boardState,
+              gameData.boardState as unknown as number[],
               selectedSquare,
               to,
               currentPlayerColor
@@ -398,7 +403,7 @@ export default function ChessBoard({
 
   // Make a move via the SDK
   const makeMove = async (fromSquare: number, toSquare: number) => {
-    if (!canUserMove || isProcessingMove || !publicKey || !gameWallet) return;
+    if (!canUserMove || isProcessingMove || !isConnected || !gameWallet) return;
 
     setIsProcessingMove(true);
     setLastMoveError("");
@@ -410,15 +415,14 @@ export default function ChessBoard({
       );
 
       const moveParams = {
-        gameId: gameData.gameId,
+        gameId: Number(gameData.gameId),
         fromSquare,
         toSquare,
         promotionPiece: move?.promotion || undefined,
       };
 
-      // const result = await sdk.makeMove(moveParams, true);
       const result = await sdk.makeMove(moveParams);
-
+      
       if (result.success) {
         toast.success(
           <a
@@ -458,6 +462,7 @@ export default function ChessBoard({
 
       onMoveComplete?.(false, errorMessage);
     } finally {
+      console.log("JJJ make move finally");
       setIsProcessingMove(false);
     }
   };
@@ -480,9 +485,9 @@ export default function ChessBoard({
     const isIllegalMove = illegalMoves.has(squareIndex);
     const isHovered = hoveredSquare === squareIndex;
     const hasLastMove =
-      gameData.lastMove &&
-      (gameData.lastMove.fromSquare === squareIndex ||
-        gameData.lastMove.toSquare === squareIndex);
+      isSome(gameData.lastMove) &&
+      (gameData.lastMove.value.fromSquare === squareIndex ||
+        gameData.lastMove.value.toSquare === squareIndex);
 
     // King in check highlighting
     const isKingInCheck =
@@ -715,12 +720,9 @@ export default function ChessBoard({
                 <Shield className="w-4 h-4" />
                 Your turn
               </span>
-            ) : gameData.playerWhite.equals(
-                new PublicKey(gameWallet.publicKey)
-              ) ||
-              gameData.playerBlack?.equals(
-                new PublicKey(gameWallet.publicKey)
-              ) ? (
+            ) : gameData.playerWhite === gameWallet.address ||
+              (isSome(gameData.playerBlack) &&
+                gameData.playerBlack.value === gameWallet.address) ? (
               <span className="flex items-center justify-center gap-1">
                 <Clock className="w-4 h-4" />
                 Waiting for opponent

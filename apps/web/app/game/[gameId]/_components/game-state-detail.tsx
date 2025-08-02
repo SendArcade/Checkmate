@@ -2,11 +2,11 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { GameAccountData } from "@/lib/sdk";
+import { GameAccount } from "@checkmate/sdk";
 import { Shield } from "lucide-react";
 
 interface GameStateDetailsProps {
-  castlingRights: GameAccountData["castlingRights"];
+  castlingRights: GameAccount["castlingRights"];
   kingWhiteSquare: number;
   kingBlackSquare: number;
   enPassantSquare?: number;

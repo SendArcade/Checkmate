@@ -1,16 +1,11 @@
 import useSWR from "swr";
+import { Rpc, SolanaRpcApiMainnet } from "@solana/rpc";
+import { Address, address } from "@solana/kit";
 import {
-  PublicKey,
-  Connection,
-  LAMPORTS_PER_SOL,
-  ParsedAccountData,
-} from "@solana/web3.js";
-import {
-  getAssociatedTokenAddressSync,
-  TokenAccountNotFoundError,
-  TokenInvalidAccountOwnerError,
-} from "@solana/spl-token";
-import { useConnection } from "@solana/wallet-adapter-react";
+  findAssociatedTokenPda,
+  TOKEN_PROGRAM_ADDRESS,
+} from "@solana-program/token";
+import { useRpc } from "@/components/solana-provider";
 
 interface UseBalanceConfig {
   enabled?: boolean;
@@ -32,16 +27,16 @@ export function toFixed(n: number, fixed: number): number {
 
 async function fetchBalance(
   key: string,
-  connection: Connection
+  rpc: Rpc<SolanaRpcApiMainnet>
 ): Promise<number> {
-  const publicKey = new PublicKey(key);
-  const lamports = await connection.getBalance(publicKey);
+  const publicKey = address(key);
+  const { value } = await rpc.getBalance(publicKey).send();
 
-  return lamports / LAMPORTS_PER_SOL;
+  return Number(value) / 1_000_000_000;
 }
 
 export function useBalance(
-  publicKey: PublicKey | string | null | undefined,
+  publicKey: Address | string | null | undefined,
   config: UseBalanceConfig = {}
 ): UseBalanceResult {
   const {
@@ -50,19 +45,19 @@ export function useBalance(
     onSuccess = () => {},
   } = config;
 
-  const { connection } = useConnection();
+  const { rpc } = useRpc();
 
   const keyString = publicKey
     ? typeof publicKey === "string"
       ? publicKey
-      : publicKey.toBase58()
+      : publicKey
     : null;
 
   const cacheKey = enabled && keyString ? ["solana-balance", keyString] : null;
 
   const { data, error, isLoading, mutate } = useSWR(
     cacheKey,
-    ([_, key]) => fetchBalance(key!, connection),
+    ([_, key]) => fetchBalance(key!, rpc),
     {
       revalidateOnFocus: false,
       revalidateOnReconnect: true,
@@ -102,39 +97,33 @@ interface UseSplBalanceResult {
 async function fetchSplBalance(
   walletKey: string,
   mintKey: string,
-  connection: Connection
+  rpc: Rpc<SolanaRpcApiMainnet>
 ): Promise<number> {
   try {
-    const walletPublicKey = new PublicKey(walletKey);
-    const mintPublicKey = new PublicKey(mintKey);
+    const walletPublicKey = address(walletKey);
+    const mintPublicKey = address(mintKey);
 
-    const associatedTokenAddress = await getAssociatedTokenAddressSync(
-      mintPublicKey,
-      walletPublicKey
-    );
+    const [associatedTokenAddress] = await findAssociatedTokenPda({
+      mint: mintPublicKey,
+      owner: walletPublicKey,
+      tokenProgram: TOKEN_PROGRAM_ADDRESS,
+    });
 
     // Get the token account info
-    const tokenAccount = await connection.getParsedAccountInfo(
-      associatedTokenAddress
-    );
+    const balance = await rpc
+      .getTokenAccountBalance(associatedTokenAddress)
+      .send();
 
-    const tokenData = tokenAccount.value?.data as ParsedAccountData;
-
-    return tokenData?.parsed?.info?.tokenAmount?.uiAmount || 0;
+    return Number(balance.value.uiAmountString || 0);
   } catch (error) {
-    if (
-      error instanceof TokenAccountNotFoundError ||
-      error instanceof TokenInvalidAccountOwnerError
-    ) {
-      return 0;
-    }
-    throw error;
+    console.error("Error fetching SPL balance:", error);
+    return 0;
   }
 }
 
 export function useSplBalance(
-  publicKey: PublicKey | string | null | undefined,
-  mintAddress: PublicKey | string | null | undefined,
+  publicKey: Address | string | null | undefined,
+  mintAddress: Address | string | null | undefined,
   config: UseSplBalanceConfig = {}
 ): UseSplBalanceResult {
   const {
@@ -143,18 +132,18 @@ export function useSplBalance(
     onSuccess = () => {},
   } = config;
 
-  const { connection } = useConnection();
+  const { rpc } = useRpc();
 
   const walletKeyString = publicKey
     ? typeof publicKey === "string"
       ? publicKey
-      : publicKey.toBase58()
+      : publicKey
     : null;
 
   const mintKeyString = mintAddress
     ? typeof mintAddress === "string"
       ? mintAddress
-      : mintAddress.toBase58()
+      : mintAddress
     : null;
 
   const cacheKey =
@@ -164,8 +153,7 @@ export function useSplBalance(
 
   const { data, error, isLoading, mutate } = useSWR(
     cacheKey,
-    ([, walletKey, mintKey]) =>
-      fetchSplBalance(walletKey!, mintKey!, connection),
+    ([, walletKey, mintKey]) => fetchSplBalance(walletKey!, mintKey!, rpc),
     {
       revalidateOnFocus: false,
       revalidateOnReconnect: true,

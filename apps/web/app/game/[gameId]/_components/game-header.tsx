@@ -3,19 +3,19 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { USDC } from "@/lib/common";
-import { GameAccountData, GameStatus } from "@/lib/sdk";
+import { GameAccount, GameStatus } from "@/lib/sdk";
 import { lamportsToUsdc } from "@/lib/utils";
 import { Trophy, Users, Timer, Crown, XCircle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 interface GameHeaderProps {
-  gameId: number;
-  gameStatus: GameAccountData["gameStatus"];
+  gameId: number | bigint;
+  gameStatus: GameAccount["gameStatus"];
   ratedGame: boolean;
-  totalPrizePool: number;
+  totalPrizePool: number | bigint;
 }
 
-const getGameStatusInfo = (status: GameAccountData["gameStatus"]) => {
+const getGameStatusInfo = (status: GameAccount["gameStatus"]) => {
   switch (status) {
     case GameStatus.WaitingForPlayer:
       return {

@@ -16,21 +16,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Coins, Clock, Trophy, PlusIcon } from "lucide-react";
-import { useWallet } from "@solana/wallet-adapter-react";
 import { useGames } from "@/hooks/use-games";
 import { useSdk } from "@/hooks/use-sdk";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { USDC } from "@/lib/common";
+import { useGameWallet } from "@/hooks/use-game-wallet";
 
 interface CreateGameDialogProps {
   onClose: () => void;
 }
 
 export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
+  const { isConnected } = useGameWallet();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { publicKey } = useWallet();
   const { refetch: refetchGames } = useGames();
   const { sdk } = useSdk();
   const router = useRouter();
@@ -80,7 +80,7 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
 
     if (!validateForm()) return;
 
-    if (!publicKey) {
+    if (!isConnected) {
       toast.error("Please connect your wallet to create a game.");
       return;
     }

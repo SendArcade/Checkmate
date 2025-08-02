@@ -1,13 +1,22 @@
-import { PIECE_SYMBOLS } from "./constants";
 import {
-  GameAccountData,
-  PlayerColor,
   PieceType,
-  GameState,
-  LegalMove,
-  Piece,
+  PlayerColor,
   CastlingRights,
-} from "./types";
+  GameStatus,
+  GameResult,
+  GameAccount,
+} from "./generated";
+import { PIECE_SYMBOLS } from "./constants";
+import { GameState, LegalMove, Piece } from "./types";
+import type {
+  Account,
+  Address,
+  GetProgramAccountsApi,
+  GetProgramAccountsMemcmpFilter,
+  Rpc,
+  VariableSizeDecoder,
+} from "@solana/kit";
+import { isSome, ReadonlyUint8Array, getBase64Encoder } from "@solana/kit";
 
 export class ChessUtils {
   /**
@@ -106,9 +115,9 @@ export class ChessUtils {
     const type = this.getPieceType(pieceByte);
     const color = this.getPieceColor(pieceByte);
 
-    if (!color || !PIECE_SYMBOLS[type]) return "?";
+    if (color === null || !PIECE_SYMBOLS[type]) return "?";
 
-    return PIECE_SYMBOLS[type][color];
+    return PIECE_SYMBOLS[type][color === PlayerColor.White ? "white" : "black"];
   }
 
   /**
@@ -160,7 +169,7 @@ export class ChessUtils {
   /**
    * Parse board state into structured pieces array
    */
-  parseBoard(boardState: number[]): Piece[] {
+  parseBoard(boardState: ReadonlyUint8Array): Piece[] {
     const pieces: Piece[] = [];
 
     for (let i = 0; i < boardState.length; i++) {
@@ -235,7 +244,7 @@ export class ChessUtils {
   /**
    * Parse game account data into structured game state
    */
-  parseGameState(gameData: GameAccountData): GameState {
+  parseGameState(gameData: GameAccount): GameState {
     const pieces = this.parseBoard(gameData.boardState);
 
     return {
@@ -243,25 +252,27 @@ export class ChessUtils {
       currentTurn: gameData.currentTurn,
       moveCount: gameData.moveCount,
       // TODO handle lastMove properly
-      // @ts-expect-error
-      lastMove: gameData.lastMove
+      lastMove: isSome(gameData.lastMove)
         ? {
-            fromSquare: gameData.lastMove.fromSquare,
-            toSquare: gameData.lastMove.toSquare,
-            pieceMoved: this.getPieceType(gameData.lastMove.pieceMoved),
-            capturedPiece: gameData.lastMove.capturedPiece
-              ? this.getPieceType(gameData.lastMove.capturedPiece)
-              : undefined,
-            specialMove: gameData.lastMove.specialMove,
+            fromSquare: gameData.lastMove.value.fromSquare,
+            toSquare: gameData.lastMove.value.toSquare,
+            pieceMoved: this.getPieceType(gameData.lastMove.value.pieceMoved),
+            capturedPiece: gameData.lastMove.value.capturedPiece,
+            specialMove: gameData.lastMove.value.specialMove,
           }
         : undefined,
       castlingRights: gameData.castlingRights,
-      enPassantSquare: gameData.enPassantSquare,
+      enPassantSquare: isSome(gameData.enPassantSquare)
+        ? gameData.enPassantSquare.value
+        : undefined,
       inCheck: this.isKingInCheck(gameData.boardState, gameData.currentTurn),
-      gameOver: gameData.gameStatus === "finished",
-      result: gameData.gameResult !== "none" ? gameData.gameResult : undefined,
-      winner: gameData.winner
-        ? gameData.playerWhite.equals(gameData.winner)
+      gameOver: gameData.gameStatus === GameStatus.Finished,
+      result:
+        gameData.gameResult !== GameResult.None
+          ? gameData.gameResult
+          : undefined,
+      winner: isSome(gameData.winner)
+        ? gameData.playerWhite === gameData.winner.value
           ? PlayerColor.White
           : PlayerColor.Black
         : undefined,
@@ -603,7 +614,7 @@ export class ChessUtils {
   }
 
   private isValidRookMove(
-    boardState: number[],
+    boardState: ReadonlyUint8Array | number[],
     from: number,
     to: number
   ): boolean {
@@ -635,7 +646,7 @@ export class ChessUtils {
   }
 
   private isValidBishopMove(
-    boardState: number[],
+    boardState: ReadonlyUint8Array | number[],
     from: number,
     to: number
   ): boolean {
@@ -656,7 +667,7 @@ export class ChessUtils {
   }
 
   private isValidQueenMove(
-    boardState: number[],
+    boardState: ReadonlyUint8Array | number[],
     from: number,
     to: number
   ): boolean {
@@ -667,7 +678,7 @@ export class ChessUtils {
   }
 
   private isValidKingMove(
-    boardState: number[],
+    boardState: ReadonlyUint8Array | number[],
     from: number,
     to: number,
     color: PlayerColor,
@@ -695,7 +706,7 @@ export class ChessUtils {
   }
 
   private isValidCastling(
-    boardState: number[],
+    boardState: ReadonlyUint8Array | number[],
     kingFrom: number,
     kingTo: number,
     color: PlayerColor,
@@ -736,7 +747,11 @@ export class ChessUtils {
     return true;
   }
 
-  private isPathClear(boardState: number[], from: number, to: number): boolean {
+  private isPathClear(
+    boardState: ReadonlyUint8Array | number[],
+    from: number,
+    to: number
+  ): boolean {
     const fromRank = Math.floor(from / 8);
     const fromFile = from % 8;
     const toRank = Math.floor(to / 8);
@@ -767,7 +782,10 @@ export class ChessUtils {
   /**
    * Check if king is in check
    */
-  isKingInCheck(boardState: number[], color: PlayerColor): boolean {
+  isKingInCheck(
+    boardState: ReadonlyUint8Array | number[],
+    color: PlayerColor
+  ): boolean {
     const kingSquare = this.findKing(boardState, color);
     if (kingSquare === -1) return false;
 
@@ -777,7 +795,10 @@ export class ChessUtils {
   /**
    * Find king position for given color
    */
-  findKing(boardState: number[], color: PlayerColor): number {
+  findKing(
+    boardState: ReadonlyUint8Array | number[],
+    color: PlayerColor
+  ): number {
     const kingPiece = this.encodePiece(PieceType.King, color);
 
     for (let i = 0; i < boardState.length; i++) {
@@ -793,7 +814,7 @@ export class ChessUtils {
    * Check if square is attacked by opponent
    */
   isSquareAttacked(
-    boardState: number[],
+    boardState: ReadonlyUint8Array | number[],
     square: number,
     defendingColor: PlayerColor
   ): boolean {
@@ -828,7 +849,7 @@ export class ChessUtils {
   }
 
   private canPieceAttack(
-    boardState: number[],
+    boardState: ReadonlyUint8Array | number[],
     from: number,
     to: number,
     pieceType: PieceType,
@@ -872,7 +893,7 @@ export class ChessUtils {
   }
 
   /**
-   * Get legal moves for a position (simplified)
+   * Get legal moves for a position
    */
   getLegalMoves(
     boardState: number[],
@@ -972,4 +993,27 @@ export class ChessUtils {
 
     return notation;
   }
+}
+
+export async function fetchDecodedProgramAccounts<T extends object>(
+  rpc: Rpc<GetProgramAccountsApi>,
+  programAddress: Address,
+  filters: GetProgramAccountsMemcmpFilter[],
+  decoder: VariableSizeDecoder<T>
+): Promise<Account<T>[]> {
+  const accountInfos = await rpc
+    .getProgramAccounts(programAddress, {
+      encoding: "base64",
+      filters,
+    })
+    .send();
+  const encoder = getBase64Encoder();
+  const datas = accountInfos.map((x) => encoder.encode(x.account.data[0]));
+  const decoded = datas.map((x) => decoder.decode(x));
+  return decoded.map((data, i) => ({
+    ...accountInfos[i].account,
+    address: accountInfos[i].pubkey,
+    programAddress: programAddress,
+    data,
+  }));
 }

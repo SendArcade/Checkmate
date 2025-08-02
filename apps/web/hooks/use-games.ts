@@ -1,13 +1,7 @@
 import { useEffect, useRef, useCallback } from "react";
-import { Connection, PublicKey, AccountInfo } from "@solana/web3.js";
 import useSWR from "swr";
-import {
-  GameAccountData,
-  GameStatus,
-  getGameAccountPDA as internalGetGameAccountPDA,
-} from "@/lib/sdk";
+import { GameAccount, GameStatus, getGameAccountPDA } from "@checkmate/sdk";
 import { useSdk } from "./use-sdk";
-import { INTEGRATOR_ID } from "@/lib/sdk";
 
 interface UseGameConfig {
   enabled?: boolean;
@@ -15,11 +9,11 @@ interface UseGameConfig {
 }
 
 interface UseGameResult {
-  data: GameAccountData | null | undefined;
+  data: GameAccount | null | undefined;
   error: any;
   isLoading: boolean;
   isError: boolean;
-  refetch: () => Promise<GameAccountData | null | undefined>;
+  refetch: () => Promise<GameAccount | null | undefined>;
   isSubscribed: boolean;
 }
 
@@ -40,14 +34,11 @@ export function useGame(
     cacheKey,
     async ([_, id]) => {
       try {
-        const game = await sdk.getGameAccount(Number(id), true);
-        if (!game) {
-          return sdk.getGameAccount(Number(id));
-        }
+        const game = await sdk.getGameAccount(Number(id));
         return game;
       } catch (error) {
         console.error("Error fetching game account:", error);
-        return sdk.getGameAccount(Number(id));
+        return null;
       }
     },
     {
@@ -55,80 +46,6 @@ export function useGame(
       revalidateOnReconnect: true,
       shouldRetryOnError: false,
     }
-  );
-
-  const subscribeToAccountInfo = useCallback(
-    (
-      connection: Connection,
-      address: PublicKey,
-      onAccountChange: (
-        // @ts-expect-error
-        accountInfo: AccountInfo<Buffer<ArrayBufferLike>> | null
-      ) => void
-    ) => {
-      let ignoreFetch = false;
-
-      connection.getAccountInfo(address).then(
-        (accountInfo) => {
-          if (ignoreFetch) {
-            return;
-          }
-          onAccountChange(accountInfo);
-        },
-        (error) => {
-          console.log("Error fetching accountInfo", error);
-          onAccountChange(null);
-        }
-      );
-
-      const subscription = connection.onAccountChange(
-        address,
-        (accountInfo) => {
-          ignoreFetch = true;
-          onAccountChange(accountInfo);
-        }
-      );
-
-      return () => {
-        ignoreFetch = true;
-        connection.removeAccountChangeListener(subscription);
-      };
-    },
-    []
-  );
-
-  const parseAccountData = useCallback(
-    async (
-      accountInfo: AccountInfo<Buffer> | null
-    ): Promise<GameAccountData | null> => {
-      if (!accountInfo) {
-        return null;
-      }
-
-      try {
-        return sdk.decodeGameAccount(accountInfo);
-      } catch (error) {
-        console.error("Error parsing account data:", error);
-        return null;
-      }
-    },
-    []
-  );
-
-  const getGameAccountPDA = useCallback(
-    (gameId: number): PublicKey | null => {
-      try {
-        const [gameAccountPDA] = internalGetGameAccountPDA(
-          INTEGRATOR_ID,
-          gameId
-        );
-        return gameAccountPDA;
-      } catch (error) {
-        console.error("Error getting game account PDA:", error);
-        return null;
-      }
-    },
-    [sdk]
   );
 
   const cleanupSubscription = useCallback(() => {
@@ -159,53 +76,21 @@ export function useGame(
       return;
     }
 
-    const gameAccountPDA = getGameAccountPDA(Number(gameId));
-    if (!gameAccountPDA) {
-      console.error("Could not get game account PDA");
-      return;
-    }
-
-    // Try custom RPC first, fallback to default RPC
-    // let connection: Connection;
-    // try {
-    //   const customSdk = new ChessGameSDK(wallet, true);
-    //   connection = customSdk.connection;
-    // } catch (error) {
-    //   console.warn(
-    //     "Custom RPC failed, using default RPC for subscription:",
-    //     error
-    //   );
-    //   const defaultSdk = new ChessGameSDK(wallet, false);
-    //   connection = defaultSdk.connection;
-    // }
-    const connection = new Connection(
-      data.gameStatus === GameStatus.InProgress
-        ? process.env.NEXT_PUBLIC_ER_RPC_URL!
-        : process.env.NEXT_PUBLIC_RPC_URL!,
-      "confirmed"
-    );
     console.log(`Setting up subscription for game ${gameId}`);
 
-    const unsubscribe = subscribeToAccountInfo(
-      connection,
-      gameAccountPDA,
-      async (accountInfo) => {
-        console.log("Received account update for game:", gameId);
-        if (!accountInfo) {
-          console.warn("Account info is null, game might be closed");
+    const unsubscribe = sdk.subscribeToGameAccount(
+      Number(gameId),
+      async (gameAccount) => {
+        if (!gameAccount) {
           return;
         }
-        console.log("Account info received, parsing...");
         try {
-          const parsedData = await parseAccountData(accountInfo);
-          if (parsedData) {
-            mutate(parsedData, false); // false = don't revalidate
-            console.log(`Game ${gameId} data updated via subscription`);
-          }
+          mutate(gameAccount, false); // false = don't revalidate
         } catch (error) {
           console.error("Error processing subscription update:", error);
         }
-      }
+      },
+      data.gameStatus === GameStatus.InProgress
     );
 
     // Store subscription cleanup function
@@ -219,11 +104,8 @@ export function useGame(
   }, [
     data,
     gameId,
-    // wallet,
     subscribeToUpdates,
     enabled,
-    subscribeToAccountInfo,
-    parseAccountData,
     getGameAccountPDA,
     mutate,
     cleanupSubscription,
@@ -244,7 +126,7 @@ export function useGame(
     }
   }, [gameId, cleanupSubscription]);
 
-  const refetch = async (): Promise<GameAccountData | null | undefined> => {
+  const refetch = async (): Promise<GameAccount | null | undefined> => {
     return await mutate();
   };
 
@@ -265,11 +147,11 @@ interface UseGamesConfig {
 }
 
 interface UseGamesResult {
-  data: GameAccountData[] | undefined;
+  data: GameAccount[] | undefined;
   error: Error | undefined;
   isLoading: boolean;
   isError: boolean;
-  refetch: () => Promise<GameAccountData[] | undefined>;
+  refetch: () => Promise<GameAccount[] | undefined>;
 }
 
 export function useGames(config: UseGamesConfig = {}): UseGamesResult {
@@ -291,7 +173,7 @@ export function useGames(config: UseGamesConfig = {}): UseGamesResult {
     }
   );
 
-  const refetch = async (): Promise<GameAccountData[] | undefined> => {
+  const refetch = async (): Promise<GameAccount[] | undefined> => {
     return await mutate();
   };
 
@@ -303,52 +185,3 @@ export function useGames(config: UseGamesConfig = {}): UseGamesResult {
     refetch,
   };
 }
-
-// interface UseGameEscrowConfig {
-//   enabled?: boolean;
-//   onError?: (error: Error) => void;
-//   onSuccess?: (data: number) => void;
-// }
-
-// interface UseGameEscrowResult {
-//   data?: GameEscrowData | null;
-//   error: Error | undefined;
-//   isLoading: boolean;
-//   isError: boolean;
-//   refetch: () => Promise<GameEscrowData | null | undefined>;
-// }
-
-// export function useGameEscrow(
-//   gameId?: number,
-//   config: UseGameEscrowConfig = {}
-// ): UseGameEscrowResult {
-//   const { enabled = true } = config;
-
-//   const { sdk } = useSdk();
-
-//   const cacheKey = enabled && gameId ? ["game-escrow", gameId] : null;
-
-//   const { data, error, isLoading, mutate } = useSWR(
-//     cacheKey,
-//     ([_, id]) => {
-//       return sdk.getGameEscrowData(Number(id));
-//     },
-//     {
-//       revalidateOnFocus: false,
-//       revalidateOnReconnect: true,
-//       shouldRetryOnError: false,
-//     }
-//   );
-
-//   const refetch = async (): Promise<GameEscrowData | null | undefined> => {
-//     return await mutate();
-//   };
-
-//   return {
-//     data,
-//     error,
-//     isLoading,
-//     isError: !!error,
-//     refetch,
-//   };
-// }
