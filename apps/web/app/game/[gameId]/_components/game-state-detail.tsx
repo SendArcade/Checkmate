@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { GameAccount } from "@checkmate/sdk";
 import { Shield } from "lucide-react";
+import { squareToAlgebraic } from "@/lib/game";
 
 interface GameStateDetailsProps {
   castlingRights: GameAccount["castlingRights"];
@@ -11,12 +12,6 @@ interface GameStateDetailsProps {
   kingBlackSquare: number;
   enPassantSquare?: number;
 }
-
-const squareToAlgebraic = (square: number) => {
-  const file = String.fromCharCode(97 + (square % 8)); // a-h
-  const rank = Math.floor(square / 8) + 1; // 1-8
-  return `${file}${rank}`;
-};
 
 export function GameStateDetails({
   castlingRights,

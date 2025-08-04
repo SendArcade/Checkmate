@@ -13,7 +13,7 @@ import { GameProgress } from "./game-progress";
 import { GameStateDetails } from "./game-state-detail";
 import { RewardClaim } from "./reward-claims";
 import { DrawControls } from "./draw-control";
-import { useGame } from "@/hooks/use-games";
+import { useGame } from "@/hooks/use-game";
 import { Button } from "@/components/ui/button";
 import { GameActions } from "./game-actions";
 import { isSome } from "@solana/kit";
@@ -237,9 +237,21 @@ export default function GameDetailView({ gameId }: GameDetailViewProps) {
 
           <GameTimeline
             createdAt={Number(currentGame.createdAt)}
-            startedAt={Number(currentGame.startedAt)}
-            lastMoveAt={Number(currentGame.lastMoveAt)}
-            finishedAt={Number(currentGame.finishedAt)}
+            startedAt={
+              isSome(currentGame.startedAt)
+                ? Number(currentGame.startedAt.value)
+                : 0
+            }
+            lastMoveAt={
+              isSome(currentGame.lastMoveAt)
+                ? Number(currentGame.lastMoveAt.value)
+                : 0
+            }
+            finishedAt={
+              isSome(currentGame.finishedAt)
+                ? Number(currentGame.finishedAt.value)
+                : 0
+            }
           />
         </div>
       </div>

@@ -23,12 +23,13 @@ import { USDC } from "@/lib/common";
 import { isNone, isSome } from "@solana/kit";
 
 const getWinnerInfo = (game: GameAccount) => {
-  if (!game.winner) return null;
+  if (!isSome(game.winner)) return null;
 
-  const isWhiteWinner =
-    isSome(game.winner) && game.winner.value === game.playerWhite;
+  const winner = game.winner.value;
+
+  const isWhiteWinner = winner === game.playerWhite;
   return {
-    winner: game.winner,
+    winner,
     isWhite: isWhiteWinner,
     result: game.gameResult,
   };
@@ -129,8 +130,12 @@ const GameCard = ({
       if (isNone(game.playerBlack)) {
         try {
           setJoining(true);
-          await sdk.joinGame(Number(game.gameId));
-          router.push(`/game/${game.gameId}`);
+          const result = await sdk.joinGame(Number(game.gameId));
+          if (result.success) {
+            router.push(`/game/${game.gameId}`);
+          } else {
+            toast.error("Failed to join game. Please try again.");
+          }
         } catch (error) {
           console.error("Error joining game:", error);
           toast.error("Failed to join game. Please try again.");
@@ -318,14 +323,18 @@ const GameCard = ({
             <Clock className="w-3 h-3" />
             Created {formatTimeFromTimestamp(Number(game.createdAt))}
           </div>
-          {game.lastMoveAt && (
-            <div>
-              Last move {formatTimeFromTimestamp(Number(game.lastMoveAt))}
-            </div>
-          )}
-          {game.finishedAt && (
-            <div>Ended {formatTimeFromTimestamp(Number(game.finishedAt))}</div>
-          )}
+          <div>
+            Last move{" "}
+            {isSome(game.lastMoveAt)
+              ? formatTimeFromTimestamp(Number(game.lastMoveAt.value))
+              : "--"}
+          </div>
+          <div>
+            Ended{" "}
+            {isSome(game.finishedAt)
+              ? formatTimeFromTimestamp(Number(game.finishedAt.value))
+              : "--"}
+          </div>
         </div>
 
         {/* Additional Game Info */}
@@ -335,7 +344,7 @@ const GameCard = ({
             Time:{" "}
             {isSome(game.moveTimeLimit)
               ? formatMoveTime(game.moveTimeLimit.value)
-              : "Unknown"}
+              : "--"}
             /move
           </div>
           {game.gameStatus === GameStatus.InProgress && (
@@ -369,28 +378,10 @@ const GameCard = ({
         {/* Prize Pool */}
         <div className="text-center p-2 bg-gray-50 rounded-md">
           <p className="text-sm font-medium">
-            Prize Pool: {lamportsToUsdc(game.totalPrizePool)} SOL
+            Prize Pool: {lamportsToUsdc(game.totalPrizePool)} {USDC.symbol}
           </p>
         </div>
 
-        {/* Action Buttons */}
-        {/* <div className="flex gap-2">
-          {game.gameStatus === GameStatus.WaitingForPlayer && (
-            <Button className="flex-1" size="sm">
-              Join Game
-            </Button>
-          )}
-          {game.gameStatus === GameStatus.InProgress && (
-            <Button className="flex-1" variant="outline" size="sm">
-              Watch Game
-            </Button>
-          )}
-          {game.gameStatus === GameStatus.Finished && (
-            <Button className="flex-1" variant="outline" size="sm">
-              View Game
-            </Button>
-          )}
-        </div> */}
         {renderActionButton()}
       </CardContent>
     </Card>

@@ -10,6 +10,7 @@ import { useGameWallet } from "@/hooks/use-game-wallet";
 import { useSdk } from "@/hooks/use-sdk";
 import { toast } from "sonner";
 import { Address } from "@solana/kit";
+import { formatTimeAgo } from "@/lib/game";
 
 interface DrawControlsProps {
   gameId: number | bigint;
@@ -25,16 +26,6 @@ interface DrawControlsProps {
   onAcceptDraw: () => void;
   onRejectDraw: () => void;
 }
-
-const formatTimeAgo = (timestamp: number) => {
-  const now = Math.floor(Date.now() / 1000);
-  const diffInMinutes = Math.floor((now - timestamp) / 60);
-
-  if (diffInMinutes < 1) return "just now";
-  if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-  if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h ago`;
-  return `${Math.floor(diffInMinutes / 1440)}d ago`;
-};
 
 export function DrawControls({
   gameId,
@@ -86,13 +77,20 @@ export function DrawControls({
     const id = toast.loading("Offering draw...");
     try {
       const result = await sdk.offerDraw(Number(gameId));
-      console.log("Claim result:", result.signature);
-      onOfferDraw();
-
-      toast.success("Draw offered successfully", {
-        id,
-        description: "Your draw offer has been sent.",
-      });
+      console.log("Offer draw result:", result);
+      
+      if (result.success) {
+        onOfferDraw();
+        toast.success("Draw offered successfully", {
+          id,
+          description: "Your draw offer has been sent.",
+        });
+      } else {
+        toast.error("Failed to offer draw", {
+          id,
+          description: result.error || "There was an error offering the draw. Please try again.",
+        });
+      }
     } catch (error) {
       console.error("Failed to offer draw:", error);
       toast.error("Failed to offer draw", {
@@ -109,13 +107,20 @@ export function DrawControls({
     const id = toast.loading("Accepting draw...");
     try {
       const result = await sdk.acceptDraw(Number(gameId));
-      console.log("result:", result.signature);
-      onAcceptDraw();
-
-      toast.success("Draw accepted successfully", {
-        id,
-        description: "You have accepted the draw offer.",
-      });
+      console.log("Accept draw result:", result);
+      
+      if (result.success) {
+        onAcceptDraw();
+        toast.success("Draw accepted successfully", {
+          id,
+          description: "You have accepted the draw offer.",
+        });
+      } else {
+        toast.error("Failed to accept draw", {
+          id,
+          description: result.error || "There was an error accepting the draw. Please try again.",
+        });
+      }
     } catch (error) {
       console.error("Failed to accept draw:", error);
       toast.error("Failed to accept draw", {
@@ -132,12 +137,20 @@ export function DrawControls({
     const id = toast.loading("Rejecting draw...");
     try {
       const result = await sdk.rejectDraw(Number(gameId));
-      console.log("result:", result.signature);
-      onRejectDraw();
-      toast.success("Draw rejected successfully", {
-        id,
-        description: "You have rejected the draw offer.",
-      });
+      console.log("Reject draw result:", result);
+      
+      if (result.success) {
+        onRejectDraw();
+        toast.success("Draw rejected successfully", {
+          id,
+          description: "You have rejected the draw offer.",
+        });
+      } else {
+        toast.error("Failed to reject draw", {
+          id,
+          description: result.error || "There was an error rejecting the draw. Please try again.",
+        });
+      }
     } catch (error) {
       console.error("Failed to reject draw:", error);
       toast.error("Failed to reject draw", {

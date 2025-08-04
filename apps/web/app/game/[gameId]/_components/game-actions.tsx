@@ -61,12 +61,18 @@ export function GameActions({
     const id = toast.loading("Processing forfeit...");
     try {
       const result = await sdk.forfeitGame(gameId);
-
       console.log("result:", result.signature);
 
-      toast.success("Game forfeited successfully!", {
-        id,
-      });
+      if (result.success) {
+        toast.success("Game forfeited successfully!", {
+          id,
+        });
+      } else {
+        toast.error("Failed to forfeit game. Please try again.", {
+          id,
+          description: result.error || "Unknown error",
+        });
+      }
 
       await onForfeit();
       setShowForfeitConfirm(false);
@@ -85,13 +91,18 @@ export function GameActions({
     const id = toast.loading("Processing cancellation...");
     try {
       const result = await sdk.cancelGame(gameId);
-      if (result.error) {
-        throw new Error(result.error);
-      }
+      console.log("result:", result.signature);
 
-      toast.success("Game cancelled successfully!", {
-        id,
-      });
+      if (result.success) {
+        toast.success("Game cancelled successfully!", {
+          id,
+        });
+      } else {
+        toast.error("Failed to cancel game. Please try again.", {
+          id,
+          description: result.error || "Unknown error",
+        });
+      }
 
       await onCancel();
       setShowCancelConfirm(false);

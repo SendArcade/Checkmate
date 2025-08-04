@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import dayjs from "dayjs";
+import relativeTime from "dayjs/plugin/relativeTime";
 import { Toaster } from "@/components/ui/sonner";
 import { SolanaProvider } from "@/components/solana-provider";
 import "./globals.css";
 import { Header } from "./header";
+
+dayjs.extend(relativeTime);
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

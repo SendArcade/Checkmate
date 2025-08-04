@@ -3,9 +3,10 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { USDC } from "@/lib/common";
-import { GameAccount, GameStatus } from "@/lib/sdk";
+import { GameAccount } from "@/lib/sdk";
 import { lamportsToUsdc } from "@/lib/utils";
-import { Trophy, Users, Timer, Crown, XCircle, ArrowLeft } from "lucide-react";
+import { getGameStatusInfo } from "@/lib/game";
+import { Crown, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 interface GameHeaderProps {
@@ -14,41 +15,6 @@ interface GameHeaderProps {
   ratedGame: boolean;
   totalPrizePool: number | bigint;
 }
-
-const getGameStatusInfo = (status: GameAccount["gameStatus"]) => {
-  switch (status) {
-    case GameStatus.WaitingForPlayer:
-      return {
-        label: "Waiting for Player",
-        color: "bg-yellow-100 text-yellow-800",
-        icon: Users,
-      };
-    case GameStatus.InProgress:
-      return {
-        label: "In Progress",
-        color: "bg-blue-100 text-blue-800",
-        icon: Timer,
-      };
-    case GameStatus.Finished:
-      return {
-        label: "Finished",
-        color: "bg-green-100 text-green-800",
-        icon: Trophy,
-      };
-    case GameStatus.Cancelled:
-      return {
-        label: "Abandoned",
-        color: "bg-red-100 text-red-800",
-        icon: XCircle,
-      };
-    default:
-      return {
-        label: "Unknown",
-        color: "bg-gray-100 text-gray-800",
-        icon: Users,
-      };
-  }
-};
 
 export function GameHeader({
   gameId,

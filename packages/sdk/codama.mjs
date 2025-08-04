@@ -1,10 +1,10 @@
-import { createFromRoot, updateAccountsVisitor } from "codama";
+import { createFromRoot } from "codama";
 import { renderVisitor } from "@codama/renderers-js";
 import { rootNodeFromAnchor } from "@codama/nodes-from-anchor";
 import { readFileSync } from "fs";
 
 const idl = JSON.parse(
-  readFileSync("../program/target/idl/chess.json", "utf8")
+  readFileSync("src/idl/chess.json", "utf8")
 );
 const node = rootNodeFromAnchor(idl);
 const visitor = renderVisitor("./src/generated");

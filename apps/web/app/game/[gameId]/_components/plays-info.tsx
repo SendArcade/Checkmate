@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { Users, Copy, CheckCircle, XCircle } from "lucide-react";
+import { truncateWallet } from "@/lib/utils";
 
 interface PlayersInfoProps {
   playerWhite: string;
@@ -18,9 +19,6 @@ interface PlayersInfoProps {
   totalTimeLimitWhite: number | null;
   totalTimeLimitBlack: number | null;
 }
-
-const formatAddress = (address: string) =>
-  `${address.slice(0, 8)}...${address.slice(-8)}`;
 
 const formatDuration = (seconds: number) => {
   const hours = Math.floor(seconds / 3600);
@@ -79,7 +77,7 @@ export function PlayersInfo({
               <p className="font-semibold">White Player</p>
               <div className="flex items-center gap-2">
                 <p className="text-sm text-muted-foreground">
-                  {formatAddress(playerWhite)}
+                  {truncateWallet(playerWhite, 10, true)}
                 </p>
                 <Button
                   variant="ghost"
@@ -133,7 +131,7 @@ export function PlayersInfo({
                   <p className="font-semibold">Black Player</p>
                   <div className="flex items-center gap-2">
                     <p className="text-sm text-muted-foreground">
-                      {formatAddress(playerBlack)}
+                      {truncateWallet(playerBlack, 10, true)}
                     </p>
                     <Button
                       variant="ghost"

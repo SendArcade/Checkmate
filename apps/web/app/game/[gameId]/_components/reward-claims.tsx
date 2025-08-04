@@ -8,7 +8,6 @@ import { WalletConnectButton } from "@/components/wallet-connect-button";
 import {
   Trophy,
   CheckCircle,
-  Wallet,
   AlertCircle,
   Clock,
   Flag,
@@ -70,9 +69,8 @@ export function RewardClaim({
 
   // Check if game has no rewards (cancelled, abandoned, disputed)
   const hasNoRewards =
-    [GameResult.Abandoned, GameStatus.Cancelled, GameStatus.Disputed].includes(
-      gameResult
-    ) || [GameStatus.Cancelled, GameStatus.Disputed].includes(gameStatus);
+    gameResult === GameResult.Abandoned ||
+    [GameStatus.Cancelled, GameStatus.Disputed].includes(gameStatus);
 
   const winnerString = winner?.toString();
   const playerWhiteString = playerWhite.toString();
@@ -106,13 +104,19 @@ export function RewardClaim({
     const id = toast.loading("Claiming your reward...");
     try {
       const result = await sdk.claimWinnings(gameId);
-
       console.log("Claim result:", result.signature);
 
-      toast.success("Reward claimed successfully!", {
-        id,
-      });
-      onClaimReward();
+      if (result.success) {
+        toast.success("Reward claimed successfully!", {
+          id,
+        });
+        onClaimReward();
+      } else {
+        toast.error("Failed to claim reward. Please try again.", {
+          id,
+          description: result.error || "Unknown error",
+        });
+      }
     } catch (error) {
       console.error("Failed to claim reward:", error);
       toast.error("Failed to claim reward. Please try again.", {

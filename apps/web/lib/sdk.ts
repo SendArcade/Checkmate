@@ -21,7 +21,6 @@ import {
   getGameAccountPDA,
   GameAccount,
   fetchAllGameAccountWithFilter,
-  getGameAccountDecoder,
   decodeGameAccount,
 } from "@checkmate/sdk";
 import {
@@ -33,17 +32,12 @@ import {
   RpcSubscriptions,
   SolanaRpcApi,
   SolanaRpcSubscriptionsApi,
-  AccountInfoWithBase58Bytes,
-  EncodedAccount,
   fetchEncodedAccount,
-  MaybeAccount,
   MaybeEncodedAccount,
   isSome,
   getBase64Encoder,
-  getBase58Decoder,
 } from "@solana/kit";
 import { buildAndSendTransaction } from "./tx";
-import { GetAccountInfoApiResponse } from "@/types";
 
 // Platform Config PDA: 84GjXSsKEob39wG6aVkzsH7EMoYNu4QY6W4g6CoJkzNj
 // IntegratorId CyHUEVsYUJwT74YBvHPZwhrFcxdGc56YSJoKmszFAgQL
@@ -111,8 +105,6 @@ export class ChessGameClient {
 
       const { instruction, gameId, gameAccountAddress } =
         await this.sdk.createGameIx(createGameParams);
-
-      console.log("Game account address:", gameAccountAddress.toString());
 
       const signature = await buildAndSendTransaction(
         this.rpc,
@@ -295,9 +287,12 @@ export class ChessGameClient {
 
       const { instruction } = await this.sdk.offerDrawIx(params);
       const signature = await buildAndSendTransaction(
-        this.rpc,
+        this.erRpc,
         [instruction],
-        this.signer
+        this.signer,
+        [],
+        "confirmed",
+        true
       );
 
       return {
@@ -323,9 +318,12 @@ export class ChessGameClient {
 
       const { instruction } = await this.sdk.rejectDrawIx(params);
       const signature = await buildAndSendTransaction(
-        this.rpc,
+        this.erRpc,
         [instruction],
-        this.signer
+        this.signer,
+        [],
+        "confirmed",
+        true
       );
 
       return {
@@ -351,9 +349,12 @@ export class ChessGameClient {
 
       const { instruction } = await this.sdk.acceptDrawIx(params);
       const signature = await buildAndSendTransaction(
-        this.rpc,
+        this.erRpc,
         [instruction],
-        this.signer
+        this.signer,
+        [],
+        "confirmed",
+        true
       );
 
       return {
@@ -379,9 +380,12 @@ export class ChessGameClient {
 
       const { instruction } = await this.sdk.forfeitGameIx(params);
       const signature = await buildAndSendTransaction(
-        this.rpc,
+        this.erRpc,
         [instruction],
-        this.signer
+        this.signer,
+        [],
+        "confirmed",
+        true
       );
 
       return {

@@ -324,18 +324,9 @@ export class ChessGameSDK {
     );
 
     const [platformConfig, integratorConfig] = await Promise.all([
-      // this.getProgram().account.platformConfig.fetch(platformConfigPDA),
       fetchPlatformConfig(params.rpc, platformConfigPDA),
       fetchIntegratorConfig(params.rpc, integratorConfigPDA),
-      // this.getIntegratorConfigAccount(integratorConfigPDA),
     ]);
-
-    // const platformTokenAccount = getAssociatedTokenAddressSync(
-    //   params.tokenMint,
-    //   platformConfig.feeVault,
-    //   false,
-    //   TOKEN_PROGRAM_ID
-    // );
 
     const [platformTokenAccount] = await findAssociatedTokenPda({
       owner: platformConfig.data.feeVault,
@@ -343,50 +334,17 @@ export class ChessGameSDK {
       tokenProgram: TOKEN_PROGRAM_ADDRESS,
     });
 
-    // const integratorTokenAccount = getAssociatedTokenAddressSync(
-    //   params.tokenMint,
-    //   integratorConfig.feeVault,
-    //   false,
-    //   TOKEN_PROGRAM_ID
-    // );
-
     const [integratorTokenAccount] = await findAssociatedTokenPda({
       owner: integratorConfig.data.feeVault,
       mint: params.tokenMint,
       tokenProgram: TOKEN_PROGRAM_ADDRESS,
     });
 
-    // const playerTokenAccount = getAssociatedTokenAddressSync(
-    //   params.tokenMint,
-    //   params.player,
-    //   false,
-    //   TOKEN_PROGRAM_ID
-    // );
-
     const [playerTokenAccount] = await findAssociatedTokenPda({
       owner: params.player.address,
       mint: params.tokenMint,
       tokenProgram: TOKEN_PROGRAM_ADDRESS,
     });
-
-    // const instruction = await this.getProgram()
-    //   .methods.claimWinnings()
-    //   .accountsPartial({
-    //     claimer: params.player,
-    //     platformConfig: platformConfigPDA,
-    //     platformTokenAccount,
-    //     integratorConfig: integratorConfigPDA,
-    //     integratorTokenAccount,
-    //     gameAuthority: gameAuthorityPDA,
-    //     gameAccount: gameAccountPDA,
-    //     tokenMint: params.tokenMint,
-    //     tokenVault: gameTokenVaultPDA,
-    //     playerTokenAccount,
-    //     associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
-    //     tokenProgram: TOKEN_PROGRAM_ID,
-    //     systemProgram: SystemProgram.programId,
-    //   })
-    //   .instruction();
 
     const instruction = getClaimWinningsInstruction({
       claimer: params.player,
