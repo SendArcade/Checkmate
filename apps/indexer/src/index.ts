@@ -1,7 +1,5 @@
 import { env } from './config';
-// Import the Indexer class
 import { Indexer } from './indexer';
-// Import the server setup
 import server from './server';
 import { logger } from './utils/logger';
 import GracefulServer from '@gquittet/graceful-server';
