@@ -22,6 +22,11 @@ const fastifyErrorCodesMap = {
     error: 'Not Found',
     statusCode: 404, //  'https://datatracker.ietf.org/doc/html/rfc7231#section-6.5.4',
   }),
+  FST_ERR_RATE_LIMIT: (error: FastifyError) => ({
+    message: error.message || 'Too Many Requests',
+    error: 'Rate Limit Exceeded',
+    statusCode: 429,
+  }),
 };
 
 async function errorHandlerPlugin(fastify: FastifyInstance) {

@@ -8,28 +8,39 @@ async function swaggerGeneratorPlugin(fastify: FastifyInstance) {
     openapi: {
       openapi: '3.1.0',
       info: {
-        title: 'fastify-boilerplate',
-        description:
-          'The Swagger API documentation for the fastify-boilerplate project.',
-        version: process.env.npm_package_version ?? '0.0.0',
+        title: 'Chess Indexer API',
+        description: 'API for querying chess game data and player statistics',
+        version: process.env.npm_package_version ?? '1.0.0',
+        contact: {
+          name: 'API Support',
+          email: 'support@example.com',
+        },
+      },
+      tags: [
+        { name: 'games', description: 'Game related endpoints' },
+        { name: 'players', description: 'Player statistics and leaderboards' },
+        { name: 'system', description: 'System health and metrics' },
+      ],
+      components: {
+        securitySchemes: {
+          apiKey: {
+            type: 'apiKey',
+            name: 'x-api-key',
+            in: 'header',
+            description: 'Optional API key for higher rate limits',
+          },
+        },
       },
     },
-    // If you don't need to generate client types you could keep swagger
-    // swagger: {
-    //   info: {
-    //     title: 'fastify-boilerplate',
-    //     description:
-    //       'The Swagger API documentation for the fastify-boilerplate project.',
-    //     version: '0.1.0',
-    //   },
-    //   schemes: ['http', 'https'],
-    //   consumes: ['application/json'],
-    //   produces: ['application/json'],
-    // },
   });
 
   await fastify.register(SwaggerUI, {
     routePrefix: '/api-docs',
+    uiConfig: {
+      docExpansion: 'list',
+      deepLinking: true,
+    },
+    staticCSP: true,
   });
 
   fastify.log.info(`Swagger documentation is available at /api-docs`);

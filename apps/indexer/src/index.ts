@@ -12,7 +12,6 @@ async function startIndexer() {
   try {
     logger.info('Starting indexer...');
 
-    // Create and start the Indexer instance
     const indexer = new Indexer();
     await indexer.start();
 
@@ -36,7 +35,7 @@ async function init() {
     ignoreDuplicateSlashes: true,
     ajv: {
       customOptions: {
-        keywords: ['example'],
+        // keywords: ['example'],
       },
     },
   });
@@ -62,7 +61,6 @@ async function init() {
   });
 
   try {
-    // Start the indexer
     await startIndexer();
 
     // Start the API server

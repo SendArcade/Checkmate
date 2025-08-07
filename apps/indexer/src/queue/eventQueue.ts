@@ -3,23 +3,20 @@ import { processingQueue } from '../db/schema';
 import { logger } from '../utils/logger';
 import { QueueManager } from './manager';
 import {
-  type AccountInfoWithPubkey,
   type AccountInfoBase,
   type AccountInfoWithBase64EncodedData,
   getBase64Encoder,
 } from '@solana/kit';
-import { eq, and, desc, sql } from 'drizzle-orm';
+import { eq, desc } from 'drizzle-orm';
 
-// Event types for the queue
 export type EventType = 'create' | 'update' | 'close';
 
-// Event interface for the queue
 export interface QueueEvent {
   accountPubkey: string;
   accountData: AccountInfoBase & AccountInfoWithBase64EncodedData;
   slot: number;
   signature?: string | null;
-  priority: number; // Higher number means higher priority
+  priority: number;
   timestamp: number;
 }
 
@@ -27,9 +24,9 @@ export class EventQueue {
   private queueManager: QueueManager;
   private inMemoryQueue: QueueEvent[] = [];
   private isProcessing: boolean = false;
-  private maxQueueSize: number = 1000; // Default max queue size
+  private maxQueueSize: number = 1000;
   private processingInterval: NodeJS.Timeout | null = null;
-  private processingIntervalMs: number = 100; // Process every 100ms by default
+  private processingIntervalMs: number = 100;
 
   constructor(
     queueManager: QueueManager,
@@ -49,21 +46,13 @@ export class EventQueue {
     }
   }
 
-  /**
-   * Initialize the event queue and start processing
-   */
   public initialize(): void {
     logger.info('Initializing event queue');
     this.startProcessing();
     this.recoverFromCrash();
   }
 
-  /**
-   * Add an event to the queue with priority based on slot number
-   */
   public addEvent(event: Omit<QueueEvent, 'priority' | 'timestamp'>): void {
-    console.log('XXXX addEvent: ', event.accountPubkey);
-    // Calculate priority based on slot number (higher slot = higher priority)
     const priority = event.slot;
 
     const queueEvent: QueueEvent = {
@@ -72,15 +61,12 @@ export class EventQueue {
       timestamp: Date.now(),
     };
 
-    // Add to in-memory queue
     this.inMemoryQueue.push(queueEvent);
 
     // Sort queue by priority (descending)
     this.inMemoryQueue.sort((a, b) => b.priority - a.priority);
 
-    // Trim queue if it exceeds max size
     if (this.inMemoryQueue.length > this.maxQueueSize) {
-      // Remove lowest priority items
       this.inMemoryQueue = this.inMemoryQueue.slice(0, this.maxQueueSize);
     }
 
