@@ -3,7 +3,6 @@ import { db } from '../db/client';
 import { syncStatus } from '../db/schema';
 import { QueueManager } from '../queue/manager';
 import { logger } from '../utils/logger';
-// Add these imports
 import {
   AccountInfoBase,
   AccountInfoWithBase64EncodedData,
@@ -38,10 +37,8 @@ export class HistoricalSync {
     try {
       logger.info('Starting historical sync of all program accounts');
 
-      // Check if we have a checkpoint to resume from
       const checkpoint = await this.getLastCheckpoint();
 
-      // Initialize or update the sync status
       if (!checkpoint) {
         await this.initializeCheckpoint();
       } else if (checkpoint.status === 'error') {
@@ -54,7 +51,6 @@ export class HistoricalSync {
         return;
       }
 
-      // Fetch all program accounts
       const accounts = await this.fetchProgramAccountsWithRetry();
       logger.info(`Fetched ${accounts.length} program accounts`);
 
@@ -78,7 +74,6 @@ export class HistoricalSync {
         );
       }
 
-      // Mark sync as completed
       await this.updateCheckpoint({
         accountsProcessed: accounts.length,
         totalAccounts: accounts.length,
@@ -265,8 +260,7 @@ export class HistoricalSync {
   private async getLastCheckpoint() {
     try {
       const checkpoint = await db.query.syncStatus.findFirst({
-        // @ts-expect-error
-        where: (table, { eq }) => eq(table.component, 'historical_sync'),
+        where: eq(syncStatus.component, 'historical_sync'),
       });
 
       return checkpoint;

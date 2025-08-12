@@ -1,1 +1,0 @@
-ALTER TABLE "processing_queue" ALTER COLUMN "account_data" SET DATA TYPE json;

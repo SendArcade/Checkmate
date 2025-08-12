@@ -8,37 +8,39 @@ import { FastifyInstance } from 'fastify';
 import path from 'node:path';
 
 export default async function createServer(fastify: FastifyInstance) {
+  let server = fastify.withTypeProvider<TypeBoxTypeProvider>();
+
   // Set sensible default security headers
-  await fastify.register(Helmet, {
+  await server.register(Helmet, {
     global: true,
     contentSecurityPolicy: !env.isDevelopment,
     crossOriginEmbedderPolicy: !env.isDevelopment,
   });
 
   // Enables the use of CORS in a Fastify application.
-  await fastify.register(Cors, {
+  await server.register(Cors, {
     origin: env.isDevelopment ? true : false,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key'],
   });
 
   // Auto-load plugins
-  await fastify.register(AutoLoad, {
+  await server.register(AutoLoad, {
     dir: path.join(__dirname, 'plugins'),
     dirNameRoutePrefix: false,
   });
 
   // Auto-load routes from the routes directory
-  // await fastify.register(AutoLoad, {
-  //   dir: path.join(__dirname, 'routes'),
-  //   dirNameRoutePrefix: false,
-  //   options: {
-  //     prefix: '/api',
-  //   },
-  // });
+  await server.register(AutoLoad, {
+    dir: path.join(__dirname, 'routes'),
+    dirNameRoutePrefix: false,
+    options: {
+      prefix: '/api',
+    },
+  });
 
   // Add server health monitoring
-  await fastify.register(UnderPressure, {
+  await server.register(UnderPressure, {
     maxEventLoopDelay: 1000,
     maxHeapUsedBytes: 1000000000,
     maxRssBytes: 1000000000,
@@ -46,5 +48,6 @@ export default async function createServer(fastify: FastifyInstance) {
     retryAfter: 50,
   });
 
-  return fastify.withTypeProvider<TypeBoxTypeProvider>();
+  // return fastify.withTypeProvider<TypeBoxTypeProvider>();
+  return server;
 }

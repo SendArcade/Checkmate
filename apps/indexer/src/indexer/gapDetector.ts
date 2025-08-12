@@ -1,5 +1,5 @@
 import { db } from '../db/client';
-import { syncStatus } from '../db/schema';
+import { SyncComponent, syncStatus } from '../db/schema';
 import { logger } from '../utils/logger';
 import { eq } from 'drizzle-orm';
 
@@ -9,9 +9,9 @@ export class GapDetector {
   private historySize: number = 10000; // Keep track of last 10000 slots
   private gapThreshold: number = 50; // Consider a gap if more than 50 slots are missed
   private isInitialized: boolean = false;
-  private component: string;
+  private component: SyncComponent;
   
-  constructor(component: string = 'account_listener') {
+  constructor(component: SyncComponent = 'account_listener') {
     this.component = component;
   }
   

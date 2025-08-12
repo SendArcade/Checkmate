@@ -1,256 +1,9 @@
 {
-  "id": "538fda3f-de10-4304-ab41-a6c558f70f40",
-  "prevId": "b53a6405-14cb-414b-a098-ed14162d5650",
+  "id": "21950dbd-8311-41c5-ab23-d29b8bf012ba",
+  "prevId": "69b91ef3-5154-45c2-86b3-ce922ff1f6c7",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.chess_moves": {
-      "name": "chess_moves",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "game_pubkey": {
-          "name": "game_pubkey",
-          "type": "varchar(44)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "move_history_pubkey": {
-          "name": "move_history_pubkey",
-          "type": "varchar(44)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "move_number": {
-          "name": "move_number",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "from_square": {
-          "name": "from_square",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "to_square": {
-          "name": "to_square",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "piece_moved": {
-          "name": "piece_moved",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "captured_piece": {
-          "name": "captured_piece",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "promotion_piece": {
-          "name": "promotion_piece",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "special_move": {
-          "name": "special_move",
-          "type": "varchar(20)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "player_color": {
-          "name": "player_color",
-          "type": "varchar(5)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "player_pubkey": {
-          "name": "player_pubkey",
-          "type": "varchar(44)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "move_timestamp": {
-          "name": "move_timestamp",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "time_taken": {
-          "name": "time_taken",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "board_state_after": {
-          "name": "board_state_after",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "now()"
-        },
-        "slot": {
-          "name": "slot",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "signature": {
-          "name": "signature",
-          "type": "varchar(88)",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "idx_game_moves": {
-          "name": "idx_game_moves",
-          "columns": [
-            {
-              "expression": "game_pubkey",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "move_number",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_player": {
-          "name": "idx_player",
-          "columns": [
-            {
-              "expression": "player_pubkey",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_timestamp": {
-          "name": "idx_timestamp",
-          "columns": [
-            {
-              "expression": "move_timestamp",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "chess_moves_game_pubkey_games_pubkey_fk": {
-          "name": "chess_moves_game_pubkey_games_pubkey_fk",
-          "tableFrom": "chess_moves",
-          "tableTo": "games",
-          "columnsFrom": [
-            "game_pubkey"
-          ],
-          "columnsTo": [
-            "pubkey"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "chess_moves_move_history_pubkey_move_histories_pubkey_fk": {
-          "name": "chess_moves_move_history_pubkey_move_histories_pubkey_fk",
-          "tableFrom": "chess_moves",
-          "tableTo": "move_histories",
-          "columnsFrom": [
-            "move_history_pubkey"
-          ],
-          "columnsTo": [
-            "pubkey"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "chess_moves_game_pubkey_move_number_unique": {
-          "name": "chess_moves_game_pubkey_move_number_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "game_pubkey",
-            "move_number"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.game_status_types": {
-      "name": "game_status_types",
-      "schema": "",
-      "columns": {
-        "status": {
-          "name": "status",
-          "type": "varchar(20)",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "display_name": {
-          "name": "display_name",
-          "type": "varchar(30)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "is_active": {
-          "name": "is_active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "is_final": {
-          "name": "is_final",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.games": {
       "name": "games",
       "schema": "",
@@ -307,19 +60,21 @@
         },
         "game_status": {
           "name": "game_status",
-          "type": "varchar(20)",
+          "type": "game_status",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
         },
         "current_turn": {
           "name": "current_turn",
-          "type": "varchar(5)",
+          "type": "player_color",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
         },
         "board_state": {
           "name": "board_state",
-          "type": "jsonb",
+          "type": "json",
           "primaryKey": false,
           "notNull": true
         },
@@ -349,7 +104,7 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{\"white_kingside\": true, \"white_queenside\": true, \"black_kingside\": true, \"black_queenside\": true}'"
+          "default": "'{\"whiteKingside\":true,\"whiteQueenside\":true,\"blackKingside\":true,\"blackQueenside\":true}'::jsonb"
         },
         "en_passant_square": {
           "name": "en_passant_square",
@@ -410,7 +165,8 @@
         },
         "game_result": {
           "name": "game_result",
-          "type": "varchar(30)",
+          "type": "game_result",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
         },
@@ -493,7 +249,8 @@
         },
         "draw_offered_by": {
           "name": "draw_offered_by",
-          "type": "varchar(5)",
+          "type": "player_color",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
         },
@@ -1006,49 +763,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.piece_types": {
-      "name": "piece_types",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "smallint",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar(10)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "symbol": {
-          "name": "symbol",
-          "type": "varchar(1)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "unicode_white": {
-          "name": "unicode_white",
-          "type": "varchar(4)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "unicode_black": {
-          "name": "unicode_black",
-          "type": "varchar(4)",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.platform_configs": {
       "name": "platform_configs",
       "schema": "",
@@ -1512,7 +1226,8 @@
         },
         "component": {
           "name": "component",
-          "type": "varchar(50)",
+          "type": "sync_component",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
         },
@@ -1590,7 +1305,55 @@
       "isRLSEnabled": false
     }
   },
-  "enums": {},
+  "enums": {
+    "public.game_result": {
+      "name": "game_result",
+      "schema": "public",
+      "values": [
+        "None",
+        "Checkmate",
+        "Stalemate",
+        "Resignation",
+        "TimeOut",
+        "FiftyMoveRule",
+        "InsufficientMaterial",
+        "ThreefoldRepetition",
+        "DrawByAgreement",
+        "Abandoned"
+      ]
+    },
+    "public.game_status": {
+      "name": "game_status",
+      "schema": "public",
+      "values": [
+        "WaitingForPlayer",
+        "InProgress",
+        "Finished",
+        "Cancelled",
+        "Disputed",
+        "TimedOut"
+      ]
+    },
+    "public.player_color": {
+      "name": "player_color",
+      "schema": "public",
+      "values": [
+        "White",
+        "Black"
+      ]
+    },
+    "public.sync_component": {
+      "name": "sync_component",
+      "schema": "public",
+      "values": [
+        "historical_sync",
+        "account_listener",
+        "queue_processor",
+        "live_sync",
+        "gap_recovery"
+      ]
+    }
+  },
   "schemas": {},
   "sequences": {},
   "roles": {},

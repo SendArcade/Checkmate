@@ -1,10 +1,12 @@
 import { db } from '../db/client';
 import {
-  chessMoves,
   games,
   integratorConfigs,
   platformConfigs,
   moveHistories,
+  GameStatus,
+  PlayerColor,
+  GameResult,
 } from '../db/schema';
 import { logger } from '../utils/logger';
 import {
@@ -16,10 +18,11 @@ import {
   decodePlatformConfig,
   MoveHistory,
   decodeMoveHistory,
-  GameStatus,
-  PlayerColor,
-  GameResult,
+  GameStatus as GameStatusEnum,
+  PlayerColor as PlayerColorEnum,
+  GameResult as GameResultEnum,
   SpecialMove,
+  CastlingRights,
 } from '@/generated';
 import {
   AccountInfoBase,
@@ -59,17 +62,18 @@ export class AccountProcessor {
             signature,
           );
           break;
-        // case 'move_history':
-        //   const moveHistoryAccount = this.deserializeMoveHistoryAccount(
-        //     accountPubkey,
-        //     accountData,
-        //   );
-        //   await this.saveMoveHistoryAccount(
-        //     moveHistoryAccount,
-        //     slot,
-        //     signature,
-        //   );
-        //   break;
+        case 'move_history':
+          const moveHistoryAccount = this.deserializeMoveHistoryAccount(
+            accountPubkey,
+            accountData,
+          );
+          await this.saveMoveHistoryAccount(
+            accountPubkey,
+            moveHistoryAccount,
+            slot,
+            signature,
+          );
+          break;
         case 'integrator_config':
           const integratorConfig = this.deserializeIntegratorConfig(
             accountPubkey,
@@ -142,49 +146,49 @@ export class AccountProcessor {
   /**
    * Maps the game status enum to a string
    */
-  private mapGameStatus(status: GameStatus): string {
-    const statusMap = {
-      [GameStatus.WaitingForPlayer]: 'waiting_for_player',
-      [GameStatus.InProgress]: 'active',
-      [GameStatus.Finished]: 'completed',
-      [GameStatus.Cancelled]: 'cancelled',
-      [GameStatus.Disputed]: 'draw',
-      [GameStatus.TimedOut]: 'timeout',
+  private mapGameStatus(status: GameStatusEnum): GameStatus {
+    const statusMap: Record<GameStatusEnum, GameStatus> = {
+      [GameStatusEnum.WaitingForPlayer]: 'WaitingForPlayer',
+      [GameStatusEnum.InProgress]: 'InProgress',
+      [GameStatusEnum.Finished]: 'Finished',
+      [GameStatusEnum.Cancelled]: 'Cancelled',
+      [GameStatusEnum.Disputed]: 'Disputed',
+      [GameStatusEnum.TimedOut]: 'TimedOut',
     };
 
-    return statusMap[status] || 'waiting_for_player';
+    return statusMap[status] || 'WaitingForPlayer';
   }
 
   /**
    * Maps the player color enum to a string
    */
-  private mapPlayerColor(color: PlayerColor): string {
-    const colorMap = {
-      [PlayerColor.White]: 'white',
-      [PlayerColor.Black]: 'black',
+  private mapPlayerColor(color: PlayerColorEnum): PlayerColor {
+    const colorMap: Record<PlayerColorEnum, PlayerColor> = {
+      [PlayerColorEnum.White]: 'White',
+      [PlayerColorEnum.Black]: 'Black',
     };
 
-    return colorMap[color] || 'white';
+    return colorMap[color] || 'White';
   }
 
   /**
    * Maps the game result enum to a string
    */
-  private mapGameResult(result: GameResult): string {
-    const resultMap = {
-      [GameResult.None]: 'none',
-      [GameResult.Checkmate]: 'checkmate',
-      [GameResult.Stalemate]: 'stalemate',
-      [GameResult.Resignation]: 'resignation',
-      [GameResult.TimeOut]: 'timeout',
-      [GameResult.FiftyMoveRule]: 'fifty_move_rule',
-      [GameResult.InsufficientMaterial]: 'insufficient_material',
-      [GameResult.ThreefoldRepetition]: 'threefold_repetition',
-      [GameResult.DrawByAgreement]: 'draw_by_agreement',
-      [GameResult.Abandoned]: 'abandoned',
+  private mapGameResult(result: GameResultEnum): GameResult {
+    const resultMap: Record<GameResultEnum, GameResult> = {
+      [GameResultEnum.None]: 'None',
+      [GameResultEnum.Checkmate]: 'Checkmate',
+      [GameResultEnum.Stalemate]: 'Stalemate',
+      [GameResultEnum.Resignation]: 'Resignation',
+      [GameResultEnum.TimeOut]: 'TimeOut',
+      [GameResultEnum.FiftyMoveRule]: 'FiftyMoveRule',
+      [GameResultEnum.InsufficientMaterial]: 'InsufficientMaterial',
+      [GameResultEnum.ThreefoldRepetition]: 'ThreefoldRepetition',
+      [GameResultEnum.DrawByAgreement]: 'DrawByAgreement',
+      [GameResultEnum.Abandoned]: 'Abandoned',
     };
 
-    return resultMap[result] || 'none';
+    return resultMap[result] || 'None';
   }
 
   /**
@@ -298,15 +302,14 @@ export class AccountProcessor {
     signature: string | null,
   ) {
     try {
-      // Convert board state to JSON for storage
       const boardStateJson = Array.from(gameAccount.boardState);
 
       // Convert castling rights to JSON
-      const castlingRightsJson = {
-        white_kingside: gameAccount.castlingRights.whiteKingside,
-        white_queenside: gameAccount.castlingRights.whiteQueenside,
-        black_kingside: gameAccount.castlingRights.blackKingside,
-        black_queenside: gameAccount.castlingRights.blackQueenside,
+      const castlingRightsJson: CastlingRights = {
+        whiteKingside: gameAccount.castlingRights.whiteKingside,
+        whiteQueenside: gameAccount.castlingRights.whiteQueenside,
+        blackKingside: gameAccount.castlingRights.blackKingside,
+        blackQueenside: gameAccount.castlingRights.blackQueenside,
       };
 
       // Insert or update the game in the database
@@ -557,6 +560,7 @@ export class AccountProcessor {
    * Saves a move history account to the database
    */
   private async saveMoveHistoryAccount(
+    pubkey: string,
     moveHistoryAccount: MoveHistory,
     slot: number,
     signature: string | null,
@@ -566,15 +570,14 @@ export class AccountProcessor {
       await db
         .insert(moveHistories)
         .values({
-          // @ts-expect-error
-          pubkey: moveHistoryAccount.address,
+          pubkey,
           gameAccount: moveHistoryAccount.gameAccount.toString(),
           historyBump: moveHistoryAccount.historyBump,
           moveCount: moveHistoryAccount.moveCount,
           moves: moveHistoryAccount.moves.slice(
             0,
             moveHistoryAccount.moveCount,
-          ), // Only include valid moves
+          ),
           createdAt: new Date(),
           updatedAt: new Date(),
           slot,
@@ -594,53 +597,51 @@ export class AccountProcessor {
           },
         });
 
-      // For each move in the history, save it to the chess_moves table
-      for (let i = 0; i < moveHistoryAccount.moveCount; i++) {
-        const move = moveHistoryAccount.moves[i];
-        await db
-          .insert(chessMoves)
-          .values({
-            id: Date.now() + i, // Use a timestamp + index as a unique ID
-            gamePubkey: moveHistoryAccount.gameAccount.toString(),
-            // @ts-expect-error
-            moveHistoryPubkey: moveHistoryAccount.address,
-            moveNumber: i + 1,
+      // // For each move in the history, save it to the chess_moves table
+      // for (let i = 0; i < moveHistoryAccount.moveCount; i++) {
+      //   const move = moveHistoryAccount.moves[i];
+      //   await db
+      //     .insert(chessMoves)
+      //     .values({
+      //       id: Date.now() + i, // Use a timestamp + index as a unique ID
+      //       gamePubkey: moveHistoryAccount.gameAccount.toString(),
+      //       // @ts-expect-error
+      //       moveHistoryPubkey: moveHistoryAccount.address,
+      //       moveNumber: i + 1,
 
-            // Move details
-            fromSquare: move.fromSquare,
-            toSquare: move.toSquare,
-            pieceMoved: move.pieceMoved,
-            capturedPiece: move.capturedPiece || null,
-            promotionPiece: move.promotionPiece || null,
-            specialMove: move.specialMove.toString(),
+      //       // Move details
+      //       fromSquare: move.fromSquare,
+      //       toSquare: move.toSquare,
+      //       pieceMoved: move.pieceMoved,
+      //       capturedPiece: move.capturedPiece || null,
+      //       promotionPiece: move.promotionPiece || null,
+      //       specialMove: move.specialMove.toString(),
 
-            // Player info - we don't have this in move history
-            playerColor: i % 2 === 0 ? 'white' : 'black', // Assuming white starts
-            playerPubkey: 'unknown', // We don't have this information in the move history
+      //       // Player info - we don't have this in move history
+      //       playerColor: i % 2 === 0 ? 'white' : 'black', // Assuming white starts
+      //       playerPubkey: 'unknown', // We don't have this information in the move history
 
-            // Timing
-            moveTimestamp: Number(move.timestamp),
-            timeTaken: null, // Not available
+      //       // Timing
+      //       moveTimestamp: Number(move.timestamp),
+      //       timeTaken: null, // Not available
 
-            // Board state after move (optional, for analysis)
-            boardStateAfter: null, // Not available
+      //       // Board state after move (optional, for analysis)
+      //       boardStateAfter: null, // Not available
 
-            // Metadata
-            createdAt: new Date(Number(move.timestamp)),
-            slot,
-            signature,
-          })
-          .onConflictDoNothing();
-      }
+      //       // Metadata
+      //       createdAt: new Date(Number(move.timestamp)),
+      //       slot,
+      //       signature,
+      //     })
+      //     .onConflictDoNothing();
+      // }
 
       logger.info('Saved move history account', {
-        // @ts-expect-error
-        pubkey: moveHistoryAccount.address,
+        pubkey,
       });
     } catch (error) {
       logger.error('Error saving move history account', {
-        // @ts-expect-error
-        pubkey: moveHistoryAccount.address,
+        pubkey,
         error,
       });
       throw error;
