@@ -1,5 +1,5 @@
 import { db } from '@/db/client';
-import { games, GameStatus } from '@/db/schema';
+import { games, GameStatus, moveHistories } from '@/db/schema';
 import { GameStatus as GameStatusEnum } from '@/generated';
 import { paginatedQueryRequestDtoSchema } from '@/shared/api/paginated-query.request.dto';
 import { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
@@ -13,18 +13,17 @@ import {
   RawServerDefault,
 } from 'fastify';
 
-// Game state filter schema
 const gameFilterSchema = Type.Object({
   ...paginatedQueryRequestDtoSchema.properties,
   state: Type.Optional(
     Type.String({
       enum: [
-        GameStatusEnum.WaitingForPlayer,
-        GameStatusEnum.InProgress,
-        GameStatusEnum.Finished,
-        GameStatusEnum.Cancelled,
-        GameStatusEnum.Disputed,
-        GameStatusEnum.TimedOut,
+        'WaitingForPlayer',
+        'InProgress',
+        'Finished',
+        'Cancelled',
+        'Disputed',
+        'TimedOut',
       ],
       description: 'Filter games by state',
     }),
@@ -63,20 +62,30 @@ const gameFilterSchema = Type.Object({
   ),
 });
 
-// Game response schema
 const gameResponseSchema = Type.Object({
+  pubkey: Type.String(),
   gameId: Type.String(),
+  integratorId: Type.String(),
   creator: Type.String(),
   opponent: Type.Optional(Type.String()),
   state: Type.String(),
+  gameResult: Type.Optional(Type.String()),
   boardState: Type.Any(),
   moves: Type.Number(),
   poolAmount: Type.String(),
+  entryFee: Type.String(),
   currentTurn: Type.String(),
+  winner: Type.Optional(Type.String()),
+  tokenMint: Type.String(),
+  ratedGame: Type.Boolean(),
   createdAt: Type.String(),
+  startedAt: Type.Optional(Type.String()),
+  finishedAt: Type.Optional(Type.String()),
+  lastMoveAt: Type.Optional(Type.String()),
+  castlingRights: Type.Any(),
+  lastMove: Type.Optional(Type.Any()),
 });
 
-// Games list response schema
 const gamesListResponseSchema = Type.Object({
   games: Type.Array(gameResponseSchema),
   total: Type.Number(),
@@ -84,40 +93,19 @@ const gamesListResponseSchema = Type.Object({
   offset: Type.Number(),
 });
 
-// // Move response schema
-// const moveResponseSchema = Type.Object({
-//   moveNumber: Type.Number(),
-//   player: Type.String(),
-//   from: Type.String(),
-//   to: Type.String(),
-//   piece: Type.String(),
-//   timestamp: Type.String(),
-// });
+// Move response schema for move history
+const moveResponseSchema = Type.Object({
+  moveNumber: Type.Number(),
+  player: Type.String(),
+  move: Type.Any(), // The actual move data from JSONB
+  timestamp: Type.Optional(Type.String()),
+});
 
-// // Moves list response schema
-// const movesListResponseSchema = Type.Object({
-//   moves: Type.Array(moveResponseSchema),
-// });
-
-// // Helper function to convert square index to algebraic notation
-// function indexToAlgebraic(index: number): string {
-//   const file = String.fromCharCode(97 + (index % 8)); // 'a' to 'h'
-//   const rank = 8 - Math.floor(index / 8); // 8 to 1
-//   return `${file}${rank}`;
-// }
-
-// // Helper function to get piece name from piece type
-// function getPieceName(pieceType: number): string {
-//   const pieceMap: Record<number, string> = {
-//     1: 'pawn',
-//     2: 'knight',
-//     3: 'bishop',
-//     4: 'rook',
-//     5: 'queen',
-//     6: 'king',
-//   };
-//   return pieceMap[pieceType] || 'unknown';
-// }
+// Moves list response schema
+const movesListResponseSchema = Type.Object({
+  moves: Type.Array(moveResponseSchema),
+  totalMoves: Type.Number(),
+});
 
 export default async function (
   fastify: FastifyInstance<
@@ -152,7 +140,6 @@ export default async function (
       } = request.query;
       const offset = page * limit;
 
-      // Build query conditions
       const conditions: SQL[] = [];
 
       if (state) {
@@ -161,19 +148,25 @@ export default async function (
 
       if (player) {
         conditions.push(
-          // @ts-expect-error
-          or(eq(games.playerWhite, player), eq(games.playerBlack, player)),
+          or(
+            eq(games.playerWhite, player),
+            eq(games.playerBlack, player),
+          ) as SQL,
         );
       }
 
       if (from) {
-        // @ts-expect-error
-        conditions.push(gte(games.createdAt, BigInt(new Date(from).getTime())));
+        conditions.push(
+          // @ts-expect-error
+          gte(games.createdAt, BigInt(new Date(from).getTime())) as SQL,
+        );
       }
 
       if (to) {
-        // @ts-expect-error
-        conditions.push(lte(games.createdAt, BigInt(new Date(to).getTime())));
+        conditions.push(
+          // @ts-expect-error
+          lte(games.createdAt, BigInt(new Date(to).getTime())) as SQL,
+        );
       }
 
       let sortField;
@@ -192,7 +185,6 @@ export default async function (
 
       const sortOrder = order === 'asc' ? asc(sortField) : desc(sortField);
 
-      // Execute count query
       const countQuery =
         conditions.length > 0
           ? await db
@@ -203,7 +195,6 @@ export default async function (
 
       const total = Number(countQuery[0]?.count || 0);
 
-      // Execute main query
       const gamesQuery =
         conditions.length > 0
           ? await db
@@ -220,17 +211,34 @@ export default async function (
               .limit(limit)
               .offset(offset);
 
-      // Transform results
       const gamesList = gamesQuery.map((game) => ({
+        pubkey: game.pubkey,
         gameId: game.gameId.toString(),
+        integratorId: game.integratorId,
         creator: game.playerWhite,
         opponent: game.playerBlack || undefined,
         state: game.gameStatus,
+        gameResult: game.gameResult || undefined,
         boardState: game.boardState,
-        moves: game.moveCount,
-        poolAmount: game.totalPrizePool?.toString(),
+        moves: game.moveCount || 0,
+        poolAmount: game.totalPrizePool?.toString() || '0',
+        entryFee: game.entryFee.toString() || '0',
         currentTurn: game.currentTurn,
+        winner: game.winner || undefined,
+        tokenMint: game.tokenMint,
+        ratedGame: game.ratedGame || false,
         createdAt: new Date(Number(game.createdAt)).toISOString(),
+        startedAt: game.startedAt
+          ? new Date(Number(game.startedAt)).toISOString()
+          : undefined,
+        finishedAt: game.finishedAt
+          ? new Date(Number(game.finishedAt)).toISOString()
+          : undefined,
+        lastMoveAt: game.lastMoveAt
+          ? new Date(Number(game.lastMoveAt)).toISOString()
+          : undefined,
+        castlingRights: game.castlingRights,
+        lastMove: game.lastMove || undefined,
       }));
 
       return {
@@ -238,96 +246,127 @@ export default async function (
         total,
         limit,
         offset,
-      } as any;
+      };
     },
   );
 
-  //   // GET /api/games/:gameId - Get a specific game
-  //   fastify.get('/api/games/:gameId', {
-  //     schema: {
-  //       params: Type.Object({
-  //         gameId: Type.String({
-  //           description: 'Game ID',
-  //         }),
+  // GET /api/games/:gameId - Get a specific game
+  fastify.get(
+    '/api/games/:gameId',
+    {
+      schema: {
+        params: Type.Object({
+          gameId: Type.String({
+            description: 'Game ID',
+          }),
+        }),
+        response: {
+          200: gameResponseSchema,
+          404: Type.Object({
+            message: Type.String(),
+          }),
+        },
+      },
+    },
+    async (request, reply) => {
+      const { gameId } = request.params;
+
+      const game = await db.query.games.findFirst({
+        where: eq(games.gameId, Number(gameId)),
+      });
+
+      if (!game) {
+        reply.code(404);
+        return { message: 'Game not found' };
+      }
+
+      return {
+        pubkey: game.pubkey,
+        gameId: game.gameId.toString(),
+        integratorId: game.integratorId,
+        creator: game.playerWhite,
+        opponent: game.playerBlack || undefined,
+        state: game.gameStatus,
+        gameResult: game.gameResult || undefined,
+        boardState: game.boardState,
+        moves: game.moveCount || 0,
+        poolAmount: game.totalPrizePool?.toString() || '0',
+        entryFee: game.entryFee.toString() || '0',
+        currentTurn: game.currentTurn,
+        winner: game.winner || undefined,
+        tokenMint: game.tokenMint,
+        ratedGame: game.ratedGame || false,
+        createdAt: new Date(Number(game.createdAt)).toISOString(),
+        startedAt: game.startedAt
+          ? new Date(Number(game.startedAt)).toISOString()
+          : undefined,
+        finishedAt: game.finishedAt
+          ? new Date(Number(game.finishedAt)).toISOString()
+          : undefined,
+        lastMoveAt: game.lastMoveAt
+          ? new Date(Number(game.lastMoveAt)).toISOString()
+          : undefined,
+        castlingRights: game.castlingRights,
+        lastMove: game.lastMove || undefined,
+      };
+    },
+  );
+
+  // // GET /api/games/:gameId/moves - Get moves for a specific game
+  // fastify.get('/api/games/:gameId/moves', {
+  //   schema: {
+  //     params: Type.Object({
+  //       gameId: Type.String({
+  //         description: 'Game ID',
   //       }),
-  //       response: {
-  //         200: gameResponseSchema,
-  //         404: Type.Object({
-  //           message: Type.String(),
-  //         }),
-  //       },
+  //     }),
+  //     response: {
+  //       200: movesListResponseSchema,
+  //       404: Type.Object({
+  //         message: Type.String(),
+  //       }),
   //     },
-  //   }, async (request, reply) => {
-  //     const { gameId } = request.params;
+  //   },
+  // }, async (request, reply) => {
+  //   const { gameId } = request.params;
 
-  //     const game = await db.query.games.findFirst({
-  //       where: eq(games.gameId, BigInt(gameId)),
-  //     });
+  //   // First check if game exists
+  //   const game = await db.query.games.findFirst({
+  //     where: eq(games.gameId, BigInt(gameId)),
+  //   });
 
-  //     if (!game) {
-  //       reply.code(404);
-  //       return { message: 'Game not found' };
-  //     }
+  //   if (!game) {
+  //     reply.code(404);
+  //     return { message: 'Game not found' };
+  //   }
 
+  //   // Get the game's pubkey
+  //   const gamePubkey = game.pubkey;
+
+  //   // Get move history for this game
+  //   const moveHistory = await db.query.moveHistories.findFirst({
+  //     where: eq(moveHistories.gameAccount, gamePubkey),
+  //   });
+
+  //   if (!moveHistory || !moveHistory.moves) {
   //     return {
-  //       gameId: game.gameId.toString(),
-  //       creator: game.playerWhite,
-  //       opponent: game.playerBlack || undefined,
-  //       state: game.gameStatus,
-  //       boardState: game.boardState,
-  //       moves: game.moveCount,
-  //       poolAmount: game.totalPrizePool?.toString(),
-  //       currentTurn: game.currentTurn,
-  //       createdAt: new Date(Number(game.createdAt)).toISOString(),
+  //       moves: [],
+  //       totalMoves: 0
   //     };
-  //   });
+  //   }
 
-  //   // GET /api/games/:gameId/moves - Get moves for a specific game
-  //   fastify.get('/api/games/:gameId/moves', {
-  //     schema: {
-  //       params: Type.Object({
-  //         gameId: Type.String({
-  //           description: 'Game ID',
-  //         }),
-  //       }),
-  //       response: {
-  //         200: movesListResponseSchema,
-  //         404: Type.Object({
-  //           message: Type.String(),
-  //         }),
-  //       },
-  //     },
-  //   }, async (request, reply) => {
-  //     const { gameId } = request.params;
+  //   // Parse moves from JSONB and transform to response format
+  //   const movesArray = Array.isArray(moveHistory.moves) ? moveHistory.moves : [];
+  //   const moves = movesArray.map((move: any, index: number) => ({
+  //     moveNumber: index + 1,
+  //     player: move.player || 'unknown',
+  //     move: move,
+  //     timestamp: move.timestamp ? new Date(move.timestamp).toISOString() : undefined,
+  //   }));
 
-  //     // First check if game exists
-  //     const game = await db.query.games.findFirst({
-  //       where: eq(games.gameId, BigInt(gameId)),
-  //     });
-
-  //     if (!game) {
-  //       reply.code(404);
-  //       return { message: 'Game not found' };
-  //     }
-
-  //     // Get the game's pubkey
-  //     const gamePubkey = game.pubkey;
-
-  //     // Get all moves for this game
-  //     const movesData = await db.select().from(chessMoves)
-  //       .where(eq(chessMoves.gamePubkey, gamePubkey))
-  //       .orderBy(asc(chessMoves.moveNumber));
-
-  //     // Transform to response format
-  //     const moves = movesData.map(move => ({
-  //       moveNumber: move.moveNumber,
-  //       player: move.playerPubkey,
-  //       from: indexToAlgebraic(move.fromSquare),
-  //       to: indexToAlgebraic(move.toSquare),
-  //       piece: getPieceName(move.pieceMoved),
-  //       timestamp: new Date(Number(move.moveTimestamp)).toISOString(),
-  //     }));
-
-  //     return { moves };
-  //   });
+  //   return {
+  //     moves,
+  //     totalMoves: moves.length
+  //   };
+  // });
 }

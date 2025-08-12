@@ -104,8 +104,8 @@ export const games = pgTable(
     bump: smallint('bump').notNull(),
 
     // Players
-    playerWhite: varchar('player_white', { length: 44 }).notNull(),
-    playerBlack: varchar('player_black', { length: 44 }),
+    playerWhite: varchar('player_white').notNull(),
+    playerBlack: varchar('player_black'),
     playerWhiteDeposited: boolean('player_white_deposited').default(false),
     playerBlackDeposited: boolean('player_black_deposited').default(false),
 
