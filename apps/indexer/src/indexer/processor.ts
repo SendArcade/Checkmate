@@ -1,0 +1,755 @@
+import { db } from '../db/client';
+import {
+  chessMoves,
+  games,
+  integratorConfigs,
+  platformConfigs,
+  moveHistories,
+} from '../db/schema';
+import { logger } from '../utils/logger';
+import {
+  GameAccount,
+  decodeGameAccount,
+  IntegratorConfig,
+  decodeIntegratorConfig,
+  PlatformConfig,
+  decodePlatformConfig,
+  MoveHistory,
+  decodeMoveHistory,
+  GameStatus,
+  PlayerColor,
+  GameResult,
+  SpecialMove,
+} from '@/generated';
+import {
+  AccountInfoBase,
+  AccountInfoWithBase64EncodedData,
+  EncodedAccount,
+  getBase64Encoder,
+  isSome,
+} from '@solana/kit';
+
+export class AccountProcessor {
+  constructor() {}
+
+  /**
+   * Processes an account based on its type
+   */
+  async processAccount(
+    accountPubkey: string,
+    accountType: string,
+    accountData: AccountInfoBase & AccountInfoWithBase64EncodedData,
+    slot: number,
+    signature: string | null,
+  ) {
+    try {
+      logger.info(`Processing ${accountType} account`, { accountPubkey });
+
+      // Deserialize the account data based on its type
+      switch (accountType) {
+        case 'game':
+          const gameAccount = this.deserializeGameAccount(
+            accountPubkey,
+            accountData,
+          );
+          await this.saveGameAccount(
+            accountPubkey,
+            gameAccount,
+            slot,
+            signature,
+          );
+          break;
+        // case 'move_history':
+        //   const moveHistoryAccount = this.deserializeMoveHistoryAccount(
+        //     accountPubkey,
+        //     accountData,
+        //   );
+        //   await this.saveMoveHistoryAccount(
+        //     moveHistoryAccount,
+        //     slot,
+        //     signature,
+        //   );
+        //   break;
+        case 'integrator_config':
+          const integratorConfig = this.deserializeIntegratorConfig(
+            accountPubkey,
+            accountData,
+          );
+          await this.saveIntegratorConfig(
+            accountPubkey,
+            integratorConfig,
+            slot,
+            signature,
+          );
+          break;
+        case 'platform_config':
+          const platformConfig = this.deserializePlatformConfig(
+            accountPubkey,
+            accountData,
+          );
+          await this.savePlatformConfig(
+            accountPubkey,
+            platformConfig,
+            slot,
+            signature,
+          );
+          break;
+        default:
+          logger.warn(`Unknown account type: ${accountType}`, {
+            accountPubkey,
+          });
+      }
+
+      logger.info(`Successfully processed ${accountType} account`, {
+        accountPubkey,
+      });
+    } catch (error) {
+      console.error(error);
+      logger.error(`Error processing ${accountType} account`, {
+        accountPubkey,
+        error,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Deserializes a game account
+   */
+  private deserializeGameAccount(
+    pubkey: string,
+    data: AccountInfoBase & AccountInfoWithBase64EncodedData,
+  ): GameAccount {
+    try {
+      const encodedAccount = {
+        executable: data.executable,
+        lamports: data.lamports,
+        programAddress: data.owner,
+        space: data.space,
+        address: pubkey,
+        data: getBase64Encoder().encode(data.data[0]),
+      } as EncodedAccount;
+
+      const decoded = decodeGameAccount(encodedAccount);
+
+      return decoded.data;
+    } catch (error) {
+      logger.error('Error deserializing game account', { pubkey, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Maps the game status enum to a string
+   */
+  private mapGameStatus(status: GameStatus): string {
+    const statusMap = {
+      [GameStatus.WaitingForPlayer]: 'waiting_for_player',
+      [GameStatus.InProgress]: 'active',
+      [GameStatus.Finished]: 'completed',
+      [GameStatus.Cancelled]: 'cancelled',
+      [GameStatus.Disputed]: 'draw',
+      [GameStatus.TimedOut]: 'timeout',
+    };
+
+    return statusMap[status] || 'waiting_for_player';
+  }
+
+  /**
+   * Maps the player color enum to a string
+   */
+  private mapPlayerColor(color: PlayerColor): string {
+    const colorMap = {
+      [PlayerColor.White]: 'white',
+      [PlayerColor.Black]: 'black',
+    };
+
+    return colorMap[color] || 'white';
+  }
+
+  /**
+   * Maps the game result enum to a string
+   */
+  private mapGameResult(result: GameResult): string {
+    const resultMap = {
+      [GameResult.None]: 'none',
+      [GameResult.Checkmate]: 'checkmate',
+      [GameResult.Stalemate]: 'stalemate',
+      [GameResult.Resignation]: 'resignation',
+      [GameResult.TimeOut]: 'timeout',
+      [GameResult.FiftyMoveRule]: 'fifty_move_rule',
+      [GameResult.InsufficientMaterial]: 'insufficient_material',
+      [GameResult.ThreefoldRepetition]: 'threefold_repetition',
+      [GameResult.DrawByAgreement]: 'draw_by_agreement',
+      [GameResult.Abandoned]: 'abandoned',
+    };
+
+    return resultMap[result] || 'none';
+  }
+
+  /**
+   * Maps the special move enum to a string
+   */
+  private mapSpecialMove(specialMove: SpecialMove): string {
+    const specialMoveMap = {
+      [SpecialMove.None]: 'none',
+      [SpecialMove.Castling]: 'castling',
+      [SpecialMove.EnPassant]: 'en_passant',
+      [SpecialMove.Promotion]: 'promotion',
+    };
+
+    return specialMoveMap[specialMove] || 'none';
+  }
+
+  /**
+   * Deserializes a move history account
+   */
+  private deserializeMoveHistoryAccount(
+    pubkey: string,
+    data: AccountInfoBase & AccountInfoWithBase64EncodedData,
+  ): MoveHistory {
+    try {
+      const encodedAccount = {
+        executable: data.executable,
+        lamports: data.lamports,
+        programAddress: data.owner,
+        space: data.space,
+        address: pubkey,
+        data: getBase64Encoder().encode(data.data[0]),
+      } as EncodedAccount;
+
+      const decoded = decodeMoveHistory(encodedAccount);
+
+      return decoded.data;
+    } catch (error) {
+      logger.error('Error deserializing move history account', {
+        pubkey,
+        error,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Deserializes an integrator config account
+   */
+  private deserializeIntegratorConfig(
+    pubkey: string,
+    data: AccountInfoBase & AccountInfoWithBase64EncodedData,
+  ): IntegratorConfig {
+    try {
+      const encodedAccount = {
+        executable: data.executable,
+        lamports: data.lamports,
+        programAddress: data.owner,
+        space: data.space,
+        address: pubkey,
+        data: getBase64Encoder().encode(data.data[0]),
+      } as EncodedAccount;
+
+      const decoded = decodeIntegratorConfig(encodedAccount);
+
+      return decoded.data;
+    } catch (error) {
+      logger.error('Error deserializing integrator config account', {
+        pubkey,
+        error,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Deserializes a platform config account
+   */
+  private deserializePlatformConfig(
+    pubkey: string,
+    data: AccountInfoBase & AccountInfoWithBase64EncodedData,
+  ): PlatformConfig {
+    try {
+      const encodedAccount = {
+        executable: data.executable,
+        lamports: data.lamports,
+        programAddress: data.owner,
+        space: data.space,
+        address: pubkey,
+        data: getBase64Encoder().encode(data.data[0]),
+      } as EncodedAccount;
+
+      const decoded = decodePlatformConfig(encodedAccount);
+
+      return decoded.data;
+    } catch (error) {
+      logger.error('Error deserializing platform config account', {
+        pubkey,
+        error,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Saves a game account to the database
+   */
+  private async saveGameAccount(
+    pubkey: string,
+    gameAccount: GameAccount,
+    slot: number,
+    signature: string | null,
+  ) {
+    try {
+      // Convert board state to JSON for storage
+      const boardStateJson = Array.from(gameAccount.boardState);
+
+      // Convert castling rights to JSON
+      const castlingRightsJson = {
+        white_kingside: gameAccount.castlingRights.whiteKingside,
+        white_queenside: gameAccount.castlingRights.whiteQueenside,
+        black_kingside: gameAccount.castlingRights.blackKingside,
+        black_queenside: gameAccount.castlingRights.blackQueenside,
+      };
+
+      // Insert or update the game in the database
+      await db
+        .insert(games)
+        .values({
+          pubkey,
+          gameId: Number(gameAccount.gameId),
+          integratorId: gameAccount.integratorId.toString(),
+          bump: gameAccount.bump,
+
+          // Players
+          playerWhite: gameAccount.playerWhite.toString(),
+          playerBlack: isSome(gameAccount.playerBlack)
+            ? gameAccount.playerBlack.value.toString()
+            : null,
+          playerWhiteDeposited: gameAccount.playerWhiteDeposited,
+          playerBlackDeposited: gameAccount.playerBlackDeposited,
+
+          // Game State
+          gameStatus: this.mapGameStatus(gameAccount.gameStatus),
+          currentTurn: this.mapPlayerColor(gameAccount.currentTurn),
+          boardState: boardStateJson,
+          moveCount: gameAccount.moveCount,
+          halfmoveClock: gameAccount.halfmoveClock,
+          fullmoveNumber: gameAccount.fullmoveNumber,
+
+          // Chess-specific state
+          castlingRights: castlingRightsJson,
+          enPassantSquare: isSome(gameAccount.enPassantSquare)
+            ? gameAccount.enPassantSquare.value
+            : null,
+          kingWhiteSquare: gameAccount.kingWhiteSquare,
+          kingBlackSquare: gameAccount.kingBlackSquare,
+          lastMove: isSome(gameAccount.lastMove)
+            ? {
+                fromSquare: gameAccount.lastMove.value.fromSquare,
+                toSquare: gameAccount.lastMove.value.toSquare,
+                pieceMoved: gameAccount.lastMove.value.pieceMoved,
+                capturedPiece: isSome(gameAccount.lastMove.value.capturedPiece)
+                  ? gameAccount.lastMove.value.capturedPiece.value
+                  : null,
+                specialMove: this.mapSpecialMove(
+                  gameAccount.lastMove.value.specialMove,
+                ),
+              }
+            : null,
+
+          // Financial
+          tokenMint: gameAccount.tokenMint.toString(),
+          tokenVault: gameAccount.tokenVault.toString(),
+          entryFee: Number(gameAccount.entryFee),
+          totalPrizePool: Number(gameAccount.totalPrizePool),
+
+          // Game Outcome
+          winner: isSome(gameAccount.winner)
+            ? gameAccount.winner.value.toString()
+            : null,
+          gameResult: this.mapGameResult(gameAccount.gameResult),
+
+          // Timing
+          createdAt: Number(gameAccount.createdAt),
+          startedAt: isSome(gameAccount.startedAt)
+            ? Number(gameAccount.startedAt.value)
+            : null,
+          lastMoveAt: isSome(gameAccount.lastMoveAt)
+            ? Number(gameAccount.lastMoveAt.value)
+            : null,
+          finishedAt: isSome(gameAccount.finishedAt)
+            ? Number(gameAccount.finishedAt.value)
+            : null,
+          moveTimeLimit: isSome(gameAccount.moveTimeLimit)
+            ? gameAccount.moveTimeLimit.value
+            : null,
+          totalTimeLimitWhite: isSome(gameAccount.totalTimeLimitWhite)
+            ? gameAccount.totalTimeLimitWhite.value
+            : null,
+          totalTimeLimitBlack: isSome(gameAccount.totalTimeLimitBlack)
+            ? gameAccount.totalTimeLimitBlack.value
+            : null,
+          timeUsedWhite: gameAccount.timeUsedWhite,
+          timeUsedBlack: gameAccount.timeUsedBlack,
+
+          // Game Settings
+          ratedGame: gameAccount.ratedGame,
+          allowDrawOffers: gameAccount.allowDrawOffers,
+
+          // Draw offers
+          drawOfferPending: gameAccount.drawOfferPending,
+          drawOfferedBy: isSome(gameAccount.drawOfferedBy)
+            ? this.mapPlayerColor(gameAccount.drawOfferedBy.value)
+            : null,
+          drawOfferedAt: isSome(gameAccount.drawOfferedAt)
+            ? Number(gameAccount.drawOfferedAt.value)
+            : null,
+
+          // Game escrow
+          totalDeposited: Number(gameAccount.totalDeposited),
+          whiteDeposit: Number(gameAccount.whiteDeposit),
+          blackDeposit: Number(gameAccount.blackDeposit),
+          isLocked: gameAccount.isLocked,
+          whiteClaimed: gameAccount.whiteClaimed,
+          blackClaimed: gameAccount.blackClaimed,
+          whiteClaimedAmount: Number(gameAccount.whiteClaimedAmount),
+          blackClaimedAmount: Number(gameAccount.blackClaimedAmount),
+          distributionComplete: gameAccount.distributionComplete,
+
+          // Metadata for tracking
+          accountCreatedAt: new Date(),
+          accountUpdatedAt: new Date(),
+          createdSlot: slot,
+          updatedSlot: slot,
+          lastSignature: signature,
+        })
+        .onConflictDoUpdate({
+          target: games.pubkey,
+          set: {
+            playerBlack: isSome(gameAccount.playerBlack)
+              ? gameAccount.playerBlack.value.toString()
+              : null,
+            playerWhiteDeposited: gameAccount.playerWhiteDeposited,
+            playerBlackDeposited: gameAccount.playerBlackDeposited,
+            gameStatus: this.mapGameStatus(gameAccount.gameStatus),
+            currentTurn: this.mapPlayerColor(gameAccount.currentTurn),
+            boardState: boardStateJson,
+            moveCount: gameAccount.moveCount,
+            halfmoveClock: gameAccount.halfmoveClock,
+            fullmoveNumber: gameAccount.fullmoveNumber,
+            castlingRights: castlingRightsJson,
+            enPassantSquare: isSome(gameAccount.enPassantSquare)
+              ? gameAccount.enPassantSquare.value
+              : null,
+            kingWhiteSquare: gameAccount.kingWhiteSquare,
+            kingBlackSquare: gameAccount.kingBlackSquare,
+            lastMove: isSome(gameAccount.lastMove)
+              ? {
+                  fromSquare: gameAccount.lastMove.value.fromSquare,
+                  toSquare: gameAccount.lastMove.value.toSquare,
+                  pieceMoved: gameAccount.lastMove.value.pieceMoved,
+                  capturedPiece: isSome(
+                    gameAccount.lastMove.value.capturedPiece,
+                  )
+                    ? gameAccount.lastMove.value.capturedPiece.value
+                    : null,
+                  specialMove: this.mapSpecialMove(
+                    gameAccount.lastMove.value.specialMove,
+                  ),
+                }
+              : null,
+            totalPrizePool: Number(gameAccount.totalPrizePool),
+            winner: isSome(gameAccount.winner)
+              ? gameAccount.winner.value.toString()
+              : null,
+            gameResult: this.mapGameResult(gameAccount.gameResult),
+            startedAt: isSome(gameAccount.startedAt)
+              ? Number(gameAccount.startedAt.value)
+              : null,
+            lastMoveAt: isSome(gameAccount.lastMoveAt)
+              ? Number(gameAccount.lastMoveAt.value)
+              : null,
+            finishedAt: isSome(gameAccount.finishedAt)
+              ? Number(gameAccount.finishedAt.value)
+              : null,
+            timeUsedWhite: gameAccount.timeUsedWhite,
+            timeUsedBlack: gameAccount.timeUsedBlack,
+            drawOfferPending: gameAccount.drawOfferPending,
+            drawOfferedBy: isSome(gameAccount.drawOfferedBy)
+              ? this.mapPlayerColor(gameAccount.drawOfferedBy.value)
+              : null,
+            drawOfferedAt: isSome(gameAccount.drawOfferedAt)
+              ? Number(gameAccount.drawOfferedAt.value)
+              : null,
+            totalDeposited: Number(gameAccount.totalDeposited),
+            whiteDeposit: Number(gameAccount.whiteDeposit),
+            blackDeposit: Number(gameAccount.blackDeposit),
+            isLocked: gameAccount.isLocked,
+            whiteClaimed: gameAccount.whiteClaimed,
+            blackClaimed: gameAccount.blackClaimed,
+            whiteClaimedAmount: Number(gameAccount.whiteClaimedAmount),
+            blackClaimedAmount: Number(gameAccount.blackClaimedAmount),
+            distributionComplete: gameAccount.distributionComplete,
+            accountUpdatedAt: new Date(),
+            updatedSlot: slot,
+            lastSignature: signature,
+          },
+        });
+
+      // If there's a last move, save it to the chess_moves table
+      // if (gameAccount.lastMove) {
+      //   const move = gameAccount.lastMove;
+      //   await db
+      //     .insert(chessMoves)
+      //     .values({
+      //       id: Date.now(), // Use a timestamp as a unique ID
+      //       gamePubkey: pubkey,
+      //       moveHistoryPubkey: null, // This is from a game account, not a move history
+      //       moveNumber: gameAccount.moveCount,
+
+      //       // Move details
+      //       fromSquare: move.fromSquare,
+      //       toSquare: move.toSquare,
+      //       pieceMoved: move.pieceMoved,
+      //       capturedPiece: move.capturedPiece || null,
+      //       promotionPiece: null, // Not available in LastMove
+      //       specialMove: this.mapSpecialMove(move.specialMove),
+
+      //       // Player info
+      //       playerColor: this.mapPlayerColor(
+      //         gameAccount.currentTurn === PlayerColor.White
+      //           ? PlayerColor.Black
+      //           : PlayerColor.White,
+      //       ), // The player who made the move is the opposite of current turn
+      //       playerPubkey:
+      //         gameAccount.currentTurn === PlayerColor.White
+      //           ? gameAccount.playerBlack
+      //             ? gameAccount.playerBlack.toString()
+      //             : 'unknown'
+      //           : gameAccount.playerWhite.toString(),
+
+      //       // Timing
+      //       moveTimestamp: gameAccount.lastMoveAt
+      //         ? Number(gameAccount.lastMoveAt)
+      //         : Date.now(),
+      //       timeTaken: null, // Not available
+
+      //       // Board state after move (optional, for analysis)
+      //       boardStateAfter: null, // Not available
+
+      //       // Metadata
+      //       createdAt: new Date(),
+      //       slot,
+      //       signature,
+      //     })
+      //     .onConflictDoNothing();
+      // }
+
+      logger.info('Saved game account', { pubkey });
+    } catch (error) {
+      logger.error('Error saving game account', {
+        pubkey: pubkey,
+        error,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Saves a move history account to the database
+   */
+  private async saveMoveHistoryAccount(
+    moveHistoryAccount: MoveHistory,
+    slot: number,
+    signature: string | null,
+  ) {
+    try {
+      // First, save the move history record
+      await db
+        .insert(moveHistories)
+        .values({
+          // @ts-expect-error
+          pubkey: moveHistoryAccount.address,
+          gameAccount: moveHistoryAccount.gameAccount.toString(),
+          historyBump: moveHistoryAccount.historyBump,
+          moveCount: moveHistoryAccount.moveCount,
+          moves: moveHistoryAccount.moves.slice(
+            0,
+            moveHistoryAccount.moveCount,
+          ), // Only include valid moves
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          slot,
+          signature,
+        })
+        .onConflictDoUpdate({
+          target: moveHistories.pubkey,
+          set: {
+            moveCount: moveHistoryAccount.moveCount,
+            moves: moveHistoryAccount.moves.slice(
+              0,
+              moveHistoryAccount.moveCount,
+            ),
+            updatedAt: new Date(),
+            slot,
+            signature,
+          },
+        });
+
+      // For each move in the history, save it to the chess_moves table
+      for (let i = 0; i < moveHistoryAccount.moveCount; i++) {
+        const move = moveHistoryAccount.moves[i];
+        await db
+          .insert(chessMoves)
+          .values({
+            id: Date.now() + i, // Use a timestamp + index as a unique ID
+            gamePubkey: moveHistoryAccount.gameAccount.toString(),
+            // @ts-expect-error
+            moveHistoryPubkey: moveHistoryAccount.address,
+            moveNumber: i + 1,
+
+            // Move details
+            fromSquare: move.fromSquare,
+            toSquare: move.toSquare,
+            pieceMoved: move.pieceMoved,
+            capturedPiece: move.capturedPiece || null,
+            promotionPiece: move.promotionPiece || null,
+            specialMove: move.specialMove.toString(),
+
+            // Player info - we don't have this in move history
+            playerColor: i % 2 === 0 ? 'white' : 'black', // Assuming white starts
+            playerPubkey: 'unknown', // We don't have this information in the move history
+
+            // Timing
+            moveTimestamp: Number(move.timestamp),
+            timeTaken: null, // Not available
+
+            // Board state after move (optional, for analysis)
+            boardStateAfter: null, // Not available
+
+            // Metadata
+            createdAt: new Date(Number(move.timestamp)),
+            slot,
+            signature,
+          })
+          .onConflictDoNothing();
+      }
+
+      logger.info('Saved move history account', {
+        // @ts-expect-error
+        pubkey: moveHistoryAccount.address,
+      });
+    } catch (error) {
+      logger.error('Error saving move history account', {
+        // @ts-expect-error
+        pubkey: moveHistoryAccount.address,
+        error,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Saves an integrator config account to the database
+   */
+  private async saveIntegratorConfig(
+    accountPubkey: string,
+    integratorConfig: IntegratorConfig,
+    slot: number,
+    signature: string | null,
+  ) {
+    try {
+      // Insert or update the integrator config in the database
+      await db
+        .insert(integratorConfigs)
+        .values({
+          pubkey: accountPubkey,
+          integratorId: integratorConfig.integratorId.toString(),
+          integrator: integratorConfig.integrator.toString(),
+          feeBasisPoints: integratorConfig.feeBasisPoints,
+          feeVault: integratorConfig.feeVault.toString(),
+          totalGamesCreated: Number(integratorConfig.totalGamesCreated),
+          activeGamesCount: integratorConfig.activeGamesCount,
+          totalVolume: Number(integratorConfig.totalVolume),
+          platformFeesCollected: Number(integratorConfig.platformFeesCollected),
+          nextGameId: Number(integratorConfig.nextGameId),
+          bump: integratorConfig.bump,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          slot,
+          signature,
+        })
+        .onConflictDoUpdate({
+          target: integratorConfigs.pubkey,
+          set: {
+            totalGamesCreated: Number(integratorConfig.totalGamesCreated),
+            activeGamesCount: integratorConfig.activeGamesCount,
+            totalVolume: Number(integratorConfig.totalVolume),
+            platformFeesCollected: Number(
+              integratorConfig.platformFeesCollected,
+            ),
+            nextGameId: Number(integratorConfig.nextGameId),
+            updatedAt: new Date(),
+            slot,
+            signature,
+          },
+        });
+
+      logger.info('Saved integrator config account', {
+        pubkey: accountPubkey,
+      });
+    } catch (error) {
+      logger.error('Error saving integrator config account', {
+        pubkey: accountPubkey,
+        error,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Saves a platform config account to the database
+   */
+  private async savePlatformConfig(
+    accountPubkey: string,
+    platformConfig: PlatformConfig,
+    slot: number,
+    signature: string | null,
+  ) {
+    try {
+      // Insert or update the platform config in the database
+      await db
+        .insert(platformConfigs)
+        .values({
+          pubkey: accountPubkey,
+          feeBasisPoints: platformConfig.feeBasisPoints,
+          authority: platformConfig.authority.toString(),
+          feeVault: platformConfig.feeVault.toString(),
+          bump: platformConfig.bump,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          slot,
+          signature,
+        })
+        .onConflictDoUpdate({
+          target: platformConfigs.pubkey,
+          set: {
+            feeBasisPoints: platformConfig.feeBasisPoints,
+            authority: platformConfig.authority.toString(),
+            feeVault: platformConfig.feeVault.toString(),
+            updatedAt: new Date(),
+            slot,
+            signature,
+          },
+        });
+
+      logger.info('Saved platform config account', {
+        pubkey: accountPubkey,
+      });
+    } catch (error) {
+      logger.error('Error saving platform config account', {
+        pubkey: accountPubkey,
+        error,
+      });
+      throw error;
+    }
+  }
+}
