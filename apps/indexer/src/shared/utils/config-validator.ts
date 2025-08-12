@@ -1,5 +1,4 @@
 import { env } from '@/config';
-import { PublicKey } from '@solana/web3.js';
 
 /**
  * Validates the application configuration
@@ -7,13 +6,6 @@ import { PublicKey } from '@solana/web3.js';
  */
 export const validateConfig = (): void => {
   const errors: string[] = [];
-
-  // Validate Solana configuration
-  try {
-    new PublicKey(env.solana.programId);
-  } catch (error) {
-    errors.push(`Invalid SOLANA_PROGRAM_ID: ${env.solana.programId}`);
-  }
 
   if (!env.solana.rpcUrl) {
     errors.push('SOLANA_RPC_URL is required');

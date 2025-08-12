@@ -4,8 +4,8 @@
   "scripts": {
     "create:env": "node -r fs -e \"fs.copyFileSync('.env.example', '.env', fs.constants.COPYFILE_EXCL)\"",
     "dev": "tsx watch src --env-file=.env",
-    "start:prod": "node ./dist/index.js --env-file=.env",
-    "build": "rm -rf ./dist && pnpx codama && tsc --project tsconfig.build.json && resolve-tspaths -p tsconfig.build.json -s ./src -o ./dist",
+    "start:prod": "node ./dist/index.js",
+    "build": "rm -rf ./dist && npx tsx codama.ts && tsc --project tsconfig.build.json && resolve-tspaths -p tsconfig.build.json -s ./src -o ./dist",
     "test": "yarn test:unit",
     "test:coverage": "c8 node --import tsx --test src/**/*.spec.ts",
     "test:unit": "node --import tsx --test src/**/*.spec.ts",

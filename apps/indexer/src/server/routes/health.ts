@@ -4,7 +4,7 @@ import { HealthCheck } from '../../utils/healthCheck';
 export default async function (fastify: FastifyInstance) {
   const healthCheck = HealthCheck.getInstance();
   
-  fastify.get('/health', async (request, reply) => {
+  fastify.get('/health', async (_request, reply) => {
     const health = await healthCheck.checkHealth();
     
     // Set appropriate status code based on health status
@@ -19,7 +19,7 @@ export default async function (fastify: FastifyInstance) {
     return health;
   });
   
-  fastify.get('/metrics', async (request, reply) => {
+  fastify.get('/metrics', async (_request, _reply) => {
     const health = await healthCheck.checkHealth();
     return health.components;
   });
