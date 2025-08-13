@@ -1,5 +1,5 @@
 {
-  "id": "69b91ef3-5154-45c2-86b3-ce922ff1f6c7",
+  "id": "58a5fe7d-27c8-4c1c-ae03-764053a271d2",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -34,13 +34,13 @@
         },
         "player_white": {
           "name": "player_white",
-          "type": "varchar(44)",
+          "type": "varchar",
           "primaryKey": false,
           "notNull": true
         },
         "player_black": {
           "name": "player_black",
-          "type": "varchar(44)",
+          "type": "varchar",
           "primaryKey": false,
           "notNull": false
         },
@@ -172,25 +172,26 @@
         },
         "created_at": {
           "name": "created_at",
-          "type": "bigint",
+          "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false,
+          "default": "now()"
         },
         "started_at": {
           "name": "started_at",
-          "type": "bigint",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
         "last_move_at": {
           "name": "last_move_at",
-          "type": "bigint",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
         "finished_at": {
           "name": "finished_at",
-          "type": "bigint",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -256,7 +257,7 @@
         },
         "draw_offered_at": {
           "name": "draw_offered_at",
-          "type": "bigint",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -325,14 +326,14 @@
         },
         "account_created_at": {
           "name": "account_created_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false,
           "default": "now()"
         },
         "account_updated_at": {
           "name": "account_updated_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false,
           "default": "now()"
@@ -598,14 +599,14 @@
         },
         "created_at": {
           "name": "created_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false,
           "default": "now()"
         },
         "updated_at": {
           "name": "updated_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false,
           "default": "now()"
@@ -695,8 +696,7 @@
           "name": "moves",
           "type": "jsonb",
           "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'"
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -799,14 +799,14 @@
         },
         "created_at": {
           "name": "created_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false,
           "default": "now()"
         },
         "updated_at": {
           "name": "updated_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false,
           "default": "now()"
@@ -961,32 +961,32 @@
         },
         "first_game_at": {
           "name": "first_game_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
         "last_game_at": {
           "name": "last_game_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
         "last_active_at": {
           "name": "last_active_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
         "created_at": {
           "name": "created_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false,
           "default": "now()"
         },
         "updated_at": {
           "name": "updated_at",
-          "type": "timestamp",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false,
           "default": "now()"
@@ -1258,7 +1258,8 @@
         },
         "status": {
           "name": "status",
-          "type": "varchar(20)",
+          "type": "sync_status_type",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
         },
@@ -1347,8 +1348,20 @@
       "schema": "public",
       "values": [
         "historical_sync",
+        "account_listener",
+        "queue_processor",
         "live_sync",
         "gap_recovery"
+      ]
+    },
+    "public.sync_status_type": {
+      "name": "sync_status_type",
+      "schema": "public",
+      "values": [
+        "running",
+        "stopped",
+        "completed",
+        "failed"
       ]
     }
   },

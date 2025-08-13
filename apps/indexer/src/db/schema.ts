@@ -1,4 +1,4 @@
-import { CastlingRights } from '@/generated';
+import { CastlingRights, SpecialMove } from '@/generated';
 import { pgEnum } from 'drizzle-orm/pg-core';
 import {
   pgTable,
@@ -14,7 +14,6 @@ import {
   json,
   jsonb,
   decimal,
-  unique,
 } from 'drizzle-orm/pg-core';
 
 export type InferEnum<T extends { enumValues: string[] }> =
@@ -57,8 +56,8 @@ export const platformConfigs = pgTable('platform_configs', {
   authority: varchar('authority', { length: 44 }).notNull(),
   feeVault: varchar('fee_vault', { length: 44 }).notNull(),
   bump: smallint('bump').notNull(),
-  createdAt: timestamp('created_at').defaultNow(),
-  updatedAt: timestamp('updated_at').defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow(),
   slot: bigint('slot', { mode: 'number' }).notNull(),
   signature: varchar('signature', { length: 88 }),
 });
@@ -81,8 +80,8 @@ export const integratorConfigs = pgTable(
     }).default(0),
     nextGameId: bigint('next_game_id', { mode: 'number' }).default(0),
     bump: smallint('bump').notNull(),
-    createdAt: timestamp('created_at').defaultNow(),
-    updatedAt: timestamp('updated_at').defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow(),
     slot: bigint('slot', { mode: 'number' }).notNull(),
     signature: varchar('signature', { length: 88 }),
   },
@@ -94,7 +93,14 @@ export const integratorConfigs = pgTable(
   },
 );
 
-// Games table (based on requirements)
+export type LastMove = {
+  fromSquare: number;
+  toSquare: number;
+  pieceMoved: number;
+  capturedPiece?: number | null;
+  specialMove: SpecialMove;
+};
+
 export const games = pgTable(
   'games',
   {
@@ -130,7 +136,7 @@ export const games = pgTable(
     enPassantSquare: smallint('en_passant_square'),
     kingWhiteSquare: smallint('king_white_square').default(4),
     kingBlackSquare: smallint('king_black_square').default(60),
-    lastMove: jsonb('last_move'),
+    lastMove: jsonb('last_move').$type<LastMove>(),
 
     // Financial
     tokenMint: varchar('token_mint', { length: 44 }).notNull(),
@@ -143,10 +149,10 @@ export const games = pgTable(
     gameResult: gameResultEnum('game_result'),
 
     // Timing
-    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
-    startedAt: bigint('started_at', { mode: 'number' }),
-    lastMoveAt: bigint('last_move_at', { mode: 'number' }),
-    finishedAt: bigint('finished_at', { mode: 'number' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    lastMoveAt: timestamp('last_move_at', { withTimezone: true }),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
     moveTimeLimit: integer('move_time_limit'),
     totalTimeLimitWhite: integer('total_time_limit_white'),
     totalTimeLimitBlack: integer('total_time_limit_black'),
@@ -160,7 +166,7 @@ export const games = pgTable(
     // Draw offers
     drawOfferPending: boolean('draw_offer_pending').default(false),
     drawOfferedBy: playerColorEnum('draw_offered_by'),
-    drawOfferedAt: bigint('draw_offered_at', { mode: 'number' }),
+    drawOfferedAt: timestamp('draw_offered_at', { withTimezone: true }),
 
     // Game escrow
     totalDeposited: bigint('total_deposited', { mode: 'number' }).default(0),
@@ -178,8 +184,12 @@ export const games = pgTable(
     distributionComplete: boolean('distribution_complete').default(false),
 
     // Metadata for tracking
-    accountCreatedAt: timestamp('account_created_at').defaultNow(),
-    accountUpdatedAt: timestamp('account_updated_at').defaultNow(),
+    accountCreatedAt: timestamp('account_created_at', {
+      withTimezone: true,
+    }).defaultNow(),
+    accountUpdatedAt: timestamp('account_updated_at', {
+      withTimezone: true,
+    }).defaultNow(),
     createdSlot: bigint('created_slot', { mode: 'number' }).notNull(),
     updatedSlot: bigint('updated_slot', { mode: 'number' }).notNull(),
     lastSignature: varchar('last_signature', { length: 88 }),
@@ -203,6 +213,16 @@ export const games = pgTable(
   },
 );
 
+export type ChessMove = {
+  fromSquare: number;
+  toSquare: number;
+  pieceMoved: number;
+  capturedPiece: number;
+  promotionPiece: number;
+  specialMove: number;
+  timestamp: bigint;
+};
+
 // Move histories table
 export const moveHistories = pgTable(
   'move_histories',
@@ -213,7 +233,7 @@ export const moveHistories = pgTable(
       .references(() => games.pubkey),
     historyBump: smallint('history_bump').notNull(),
     moveCount: smallint('move_count').default(0),
-    moves: jsonb('moves').notNull().default('[]'),
+    moves: jsonb('moves').$type<ChessMove[]>(),
 
     // Metadata
     createdAt: timestamp('created_at').defaultNow(),
@@ -228,62 +248,10 @@ export const moveHistories = pgTable(
   },
 );
 
-// Chess moves table (updated from gameMoves)
-// export const chessMoves = pgTable(
-//   'chess_moves',
-//   {
-//     id: serial('id').primaryKey(),
-//     gamePubkey: varchar('game_pubkey', { length: 44 })
-//       .notNull()
-//       .references(() => games.pubkey),
-//     moveHistoryPubkey: varchar('move_history_pubkey', {
-//       length: 44,
-//     }).references(() => moveHistories.pubkey),
-//     moveNumber: smallint('move_number').notNull(),
-
-//     // Move details
-//     fromSquare: smallint('from_square').notNull(),
-//     toSquare: smallint('to_square').notNull(),
-//     pieceMoved: smallint('piece_moved').notNull(),
-//     capturedPiece: smallint('captured_piece'),
-//     promotionPiece: smallint('promotion_piece'),
-//     specialMove: varchar('special_move', { length: 20 }),
-
-//     // Player info
-//     playerColor: varchar('player_color', { length: 5 }).notNull(),
-//     playerPubkey: varchar('player_pubkey', { length: 44 }).notNull(),
-
-//     // Timing
-//     moveTimestamp: bigint('move_timestamp', { mode: 'number' }).notNull(),
-//     timeTaken: integer('time_taken'),
-
-//     // Board state after move (optional, for analysis)
-//     boardStateAfter: jsonb('board_state_after'),
-
-//     // Metadata
-//     createdAt: timestamp('created_at').defaultNow(),
-//     slot: bigint('slot', { mode: 'number' }).notNull(),
-//     signature: varchar('signature', { length: 88 }),
-//   },
-//   (table) => {
-//     return {
-//       gameMovesIdx: index('idx_game_moves').on(
-//         table.gamePubkey,
-//         table.moveNumber,
-//       ),
-//       playerIdx: index('idx_player').on(table.playerPubkey),
-//       timestampIdx: index('idx_timestamp').on(table.moveTimestamp),
-//       uniqueGameMove: unique().on(table.gamePubkey, table.moveNumber),
-//     };
-//   },
-// );
-
-// Players table (updated from playerStats)
 export const players = pgTable(
   'players',
   {
     pubkey: varchar('pubkey', { length: 44 }).primaryKey(),
-
     // Statistics
     totalGames: integer('total_games').default(0),
     gamesAsWhite: integer('games_as_white').default(0),
@@ -310,13 +278,13 @@ export const players = pgTable(
     ratingGamesPlayed: integer('rating_games_played').default(0),
 
     // Activity
-    firstGameAt: timestamp('first_game_at'),
-    lastGameAt: timestamp('last_game_at'),
-    lastActiveAt: timestamp('last_active_at'),
+    firstGameAt: timestamp('first_game_at', { withTimezone: true }),
+    lastGameAt: timestamp('last_game_at', { withTimezone: true }),
+    lastActiveAt: timestamp('last_active_at', { withTimezone: true }),
 
     // Metadata
-    createdAt: timestamp('created_at').defaultNow(),
-    updatedAt: timestamp('updated_at').defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow(),
   },
   (table) => {
     return {
@@ -369,6 +337,15 @@ export const syncComponentEnum = pgEnum('sync_component', [
 
 export type SyncComponent = InferEnum<typeof syncComponentEnum>;
 
+export const syncStatusEnum = pgEnum('sync_status_type', [
+  'running',
+  'stopped',
+  'completed',
+  'failed',
+]);
+
+export type SyncStatus = InferEnum<typeof syncStatusEnum>;
+
 // Update sync status table to match requirements
 export const syncStatus = pgTable('sync_status', {
   id: serial('id').primaryKey(),
@@ -379,7 +356,7 @@ export const syncStatus = pgTable('sync_status', {
     mode: 'number',
   }),
   accountsProcessed: integer('accounts_processed').default(0),
-  status: varchar('status', { length: 20 }).notNull(),
+  status: syncStatusEnum('status').notNull(),
   errorMessage: text('error_message'),
   startedAt: timestamp('started_at'),
   completedAt: timestamp('completed_at'),

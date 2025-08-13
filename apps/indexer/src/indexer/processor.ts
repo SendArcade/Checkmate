@@ -4,6 +4,8 @@ import {
   integratorConfigs,
   platformConfigs,
   moveHistories,
+  players,
+  // Add this import
   GameStatus,
   PlayerColor,
   GameResult,
@@ -31,6 +33,7 @@ import {
   getBase64Encoder,
   isSome,
 } from '@solana/kit';
+import { eq, sql } from 'drizzle-orm';
 
 export class AccountProcessor {
   constructor() {}
@@ -302,142 +305,47 @@ export class AccountProcessor {
     signature: string | null,
   ) {
     try {
-      const boardStateJson = Array.from(gameAccount.boardState);
+      await db.transaction(async (tx) => {
+        const existingGame = await tx.query.games.findFirst({
+          where: eq(games.pubkey, pubkey),
+        });
 
-      // Convert castling rights to JSON
-      const castlingRightsJson: CastlingRights = {
-        whiteKingside: gameAccount.castlingRights.whiteKingside,
-        whiteQueenside: gameAccount.castlingRights.whiteQueenside,
-        blackKingside: gameAccount.castlingRights.blackKingside,
-        blackQueenside: gameAccount.castlingRights.blackQueenside,
-      };
+        const isNewGame = !existingGame;
 
-      // Insert or update the game in the database
-      await db
-        .insert(games)
-        .values({
-          pubkey,
-          gameId: Number(gameAccount.gameId),
-          integratorId: gameAccount.integratorId.toString(),
-          bump: gameAccount.bump,
+        const boardStateJson = Array.from(gameAccount.boardState);
 
-          // Players
-          playerWhite: gameAccount.playerWhite.toString(),
-          playerBlack: isSome(gameAccount.playerBlack)
-            ? gameAccount.playerBlack.value.toString()
-            : null,
-          playerWhiteDeposited: gameAccount.playerWhiteDeposited,
-          playerBlackDeposited: gameAccount.playerBlackDeposited,
+        const castlingRightsJson: CastlingRights = {
+          whiteKingside: gameAccount.castlingRights.whiteKingside,
+          whiteQueenside: gameAccount.castlingRights.whiteQueenside,
+          blackKingside: gameAccount.castlingRights.blackKingside,
+          blackQueenside: gameAccount.castlingRights.blackQueenside,
+        };
 
-          // Game State
-          gameStatus: this.mapGameStatus(gameAccount.gameStatus),
-          currentTurn: this.mapPlayerColor(gameAccount.currentTurn),
-          boardState: boardStateJson,
-          moveCount: gameAccount.moveCount,
-          halfmoveClock: gameAccount.halfmoveClock,
-          fullmoveNumber: gameAccount.fullmoveNumber,
+        await tx
+          .insert(games)
+          .values({
+            pubkey,
+            gameId: Number(gameAccount.gameId),
+            integratorId: gameAccount.integratorId.toString(),
+            bump: gameAccount.bump,
 
-          // Chess-specific state
-          castlingRights: castlingRightsJson,
-          enPassantSquare: isSome(gameAccount.enPassantSquare)
-            ? gameAccount.enPassantSquare.value
-            : null,
-          kingWhiteSquare: gameAccount.kingWhiteSquare,
-          kingBlackSquare: gameAccount.kingBlackSquare,
-          lastMove: isSome(gameAccount.lastMove)
-            ? {
-                fromSquare: gameAccount.lastMove.value.fromSquare,
-                toSquare: gameAccount.lastMove.value.toSquare,
-                pieceMoved: gameAccount.lastMove.value.pieceMoved,
-                capturedPiece: isSome(gameAccount.lastMove.value.capturedPiece)
-                  ? gameAccount.lastMove.value.capturedPiece.value
-                  : null,
-                specialMove: this.mapSpecialMove(
-                  gameAccount.lastMove.value.specialMove,
-                ),
-              }
-            : null,
-
-          // Financial
-          tokenMint: gameAccount.tokenMint.toString(),
-          tokenVault: gameAccount.tokenVault.toString(),
-          entryFee: Number(gameAccount.entryFee),
-          totalPrizePool: Number(gameAccount.totalPrizePool),
-
-          // Game Outcome
-          winner: isSome(gameAccount.winner)
-            ? gameAccount.winner.value.toString()
-            : null,
-          gameResult: this.mapGameResult(gameAccount.gameResult),
-
-          // Timing
-          createdAt: Number(gameAccount.createdAt),
-          startedAt: isSome(gameAccount.startedAt)
-            ? Number(gameAccount.startedAt.value)
-            : null,
-          lastMoveAt: isSome(gameAccount.lastMoveAt)
-            ? Number(gameAccount.lastMoveAt.value)
-            : null,
-          finishedAt: isSome(gameAccount.finishedAt)
-            ? Number(gameAccount.finishedAt.value)
-            : null,
-          moveTimeLimit: isSome(gameAccount.moveTimeLimit)
-            ? gameAccount.moveTimeLimit.value
-            : null,
-          totalTimeLimitWhite: isSome(gameAccount.totalTimeLimitWhite)
-            ? gameAccount.totalTimeLimitWhite.value
-            : null,
-          totalTimeLimitBlack: isSome(gameAccount.totalTimeLimitBlack)
-            ? gameAccount.totalTimeLimitBlack.value
-            : null,
-          timeUsedWhite: gameAccount.timeUsedWhite,
-          timeUsedBlack: gameAccount.timeUsedBlack,
-
-          // Game Settings
-          ratedGame: gameAccount.ratedGame,
-          allowDrawOffers: gameAccount.allowDrawOffers,
-
-          // Draw offers
-          drawOfferPending: gameAccount.drawOfferPending,
-          drawOfferedBy: isSome(gameAccount.drawOfferedBy)
-            ? this.mapPlayerColor(gameAccount.drawOfferedBy.value)
-            : null,
-          drawOfferedAt: isSome(gameAccount.drawOfferedAt)
-            ? Number(gameAccount.drawOfferedAt.value)
-            : null,
-
-          // Game escrow
-          totalDeposited: Number(gameAccount.totalDeposited),
-          whiteDeposit: Number(gameAccount.whiteDeposit),
-          blackDeposit: Number(gameAccount.blackDeposit),
-          isLocked: gameAccount.isLocked,
-          whiteClaimed: gameAccount.whiteClaimed,
-          blackClaimed: gameAccount.blackClaimed,
-          whiteClaimedAmount: Number(gameAccount.whiteClaimedAmount),
-          blackClaimedAmount: Number(gameAccount.blackClaimedAmount),
-          distributionComplete: gameAccount.distributionComplete,
-
-          // Metadata for tracking
-          accountCreatedAt: new Date(),
-          accountUpdatedAt: new Date(),
-          createdSlot: slot,
-          updatedSlot: slot,
-          lastSignature: signature,
-        })
-        .onConflictDoUpdate({
-          target: games.pubkey,
-          set: {
+            // Players
+            playerWhite: gameAccount.playerWhite.toString(),
             playerBlack: isSome(gameAccount.playerBlack)
               ? gameAccount.playerBlack.value.toString()
               : null,
             playerWhiteDeposited: gameAccount.playerWhiteDeposited,
             playerBlackDeposited: gameAccount.playerBlackDeposited,
+
+            // Game State
             gameStatus: this.mapGameStatus(gameAccount.gameStatus),
             currentTurn: this.mapPlayerColor(gameAccount.currentTurn),
             boardState: boardStateJson,
             moveCount: gameAccount.moveCount,
             halfmoveClock: gameAccount.halfmoveClock,
             fullmoveNumber: gameAccount.fullmoveNumber,
+
+            // Chess-specific state
             castlingRights: castlingRightsJson,
             enPassantSquare: isSome(gameAccount.enPassantSquare)
               ? gameAccount.enPassantSquare.value
@@ -454,34 +362,59 @@ export class AccountProcessor {
                   )
                     ? gameAccount.lastMove.value.capturedPiece.value
                     : null,
-                  specialMove: this.mapSpecialMove(
-                    gameAccount.lastMove.value.specialMove,
-                  ),
+                  specialMove: gameAccount.lastMove.value.specialMove,
                 }
               : null,
+
+            // Financial
+            tokenMint: gameAccount.tokenMint.toString(),
+            tokenVault: gameAccount.tokenVault.toString(),
+            entryFee: Number(gameAccount.entryFee),
             totalPrizePool: Number(gameAccount.totalPrizePool),
+
+            // Game Outcome
             winner: isSome(gameAccount.winner)
               ? gameAccount.winner.value.toString()
               : null,
             gameResult: this.mapGameResult(gameAccount.gameResult),
+
+            // Timing
+            createdAt: new Date(Number(gameAccount.createdAt) * 1000),
             startedAt: isSome(gameAccount.startedAt)
-              ? Number(gameAccount.startedAt.value)
+              ? new Date(Number(gameAccount.startedAt.value) * 1000)
               : null,
             lastMoveAt: isSome(gameAccount.lastMoveAt)
-              ? Number(gameAccount.lastMoveAt.value)
+              ? new Date(Number(gameAccount.lastMoveAt.value) * 1000)
               : null,
             finishedAt: isSome(gameAccount.finishedAt)
-              ? Number(gameAccount.finishedAt.value)
+              ? new Date(Number(gameAccount.finishedAt.value) * 1000)
+              : null,
+            moveTimeLimit: isSome(gameAccount.moveTimeLimit)
+              ? gameAccount.moveTimeLimit.value
+              : null,
+            totalTimeLimitWhite: isSome(gameAccount.totalTimeLimitWhite)
+              ? gameAccount.totalTimeLimitWhite.value
+              : null,
+            totalTimeLimitBlack: isSome(gameAccount.totalTimeLimitBlack)
+              ? gameAccount.totalTimeLimitBlack.value
               : null,
             timeUsedWhite: gameAccount.timeUsedWhite,
             timeUsedBlack: gameAccount.timeUsedBlack,
+
+            // Game Settings
+            ratedGame: gameAccount.ratedGame,
+            allowDrawOffers: gameAccount.allowDrawOffers,
+
+            // Draw offers
             drawOfferPending: gameAccount.drawOfferPending,
             drawOfferedBy: isSome(gameAccount.drawOfferedBy)
               ? this.mapPlayerColor(gameAccount.drawOfferedBy.value)
               : null,
             drawOfferedAt: isSome(gameAccount.drawOfferedAt)
-              ? Number(gameAccount.drawOfferedAt.value)
+              ? new Date(Number(gameAccount.drawOfferedAt.value) * 1000)
               : null,
+
+            // Game escrow
             totalDeposited: Number(gameAccount.totalDeposited),
             whiteDeposit: Number(gameAccount.whiteDeposit),
             blackDeposit: Number(gameAccount.blackDeposit),
@@ -491,60 +424,90 @@ export class AccountProcessor {
             whiteClaimedAmount: Number(gameAccount.whiteClaimedAmount),
             blackClaimedAmount: Number(gameAccount.blackClaimedAmount),
             distributionComplete: gameAccount.distributionComplete,
+
+            // Metadata for tracking
+            accountCreatedAt: new Date(),
             accountUpdatedAt: new Date(),
+            createdSlot: slot,
             updatedSlot: slot,
             lastSignature: signature,
-          },
-        });
+          })
+          .onConflictDoUpdate({
+            target: games.pubkey,
+            set: {
+              playerBlack: isSome(gameAccount.playerBlack)
+                ? gameAccount.playerBlack.value.toString()
+                : null,
+              playerWhiteDeposited: gameAccount.playerWhiteDeposited,
+              playerBlackDeposited: gameAccount.playerBlackDeposited,
+              gameStatus: this.mapGameStatus(gameAccount.gameStatus),
+              currentTurn: this.mapPlayerColor(gameAccount.currentTurn),
+              boardState: boardStateJson,
+              moveCount: gameAccount.moveCount,
+              halfmoveClock: gameAccount.halfmoveClock,
+              fullmoveNumber: gameAccount.fullmoveNumber,
+              castlingRights: castlingRightsJson,
+              enPassantSquare: isSome(gameAccount.enPassantSquare)
+                ? gameAccount.enPassantSquare.value
+                : null,
+              kingWhiteSquare: gameAccount.kingWhiteSquare,
+              kingBlackSquare: gameAccount.kingBlackSquare,
+              lastMove: isSome(gameAccount.lastMove)
+                ? {
+                    fromSquare: gameAccount.lastMove.value.fromSquare,
+                    toSquare: gameAccount.lastMove.value.toSquare,
+                    pieceMoved: gameAccount.lastMove.value.pieceMoved,
+                    capturedPiece: isSome(
+                      gameAccount.lastMove.value.capturedPiece,
+                    )
+                      ? gameAccount.lastMove.value.capturedPiece.value
+                      : null,
+                    // specialMove: this.mapSpecialMove(
+                    //   gameAccount.lastMove.value.specialMove,
+                    // ),
+                    specialMove: gameAccount.lastMove.value.specialMove,
+                  }
+                : null,
+              totalPrizePool: Number(gameAccount.totalPrizePool),
+              winner: isSome(gameAccount.winner)
+                ? gameAccount.winner.value.toString()
+                : null,
+              gameResult: this.mapGameResult(gameAccount.gameResult),
+              startedAt: isSome(gameAccount.startedAt)
+                ? new Date(Number(gameAccount.startedAt.value) * 1000)
+                : null,
+              lastMoveAt: isSome(gameAccount.lastMoveAt)
+                ? new Date(Number(gameAccount.lastMoveAt.value) * 1000)
+                : null,
+              finishedAt: isSome(gameAccount.finishedAt)
+                ? new Date(Number(gameAccount.finishedAt.value) * 1000)
+                : null,
+              timeUsedWhite: gameAccount.timeUsedWhite,
+              timeUsedBlack: gameAccount.timeUsedBlack,
+              drawOfferPending: gameAccount.drawOfferPending,
+              drawOfferedBy: isSome(gameAccount.drawOfferedBy)
+                ? this.mapPlayerColor(gameAccount.drawOfferedBy.value)
+                : null,
+              drawOfferedAt: isSome(gameAccount.drawOfferedAt)
+                ? new Date(Number(gameAccount.drawOfferedAt.value) * 1000)
+                : null,
+              totalDeposited: Number(gameAccount.totalDeposited),
+              whiteDeposit: Number(gameAccount.whiteDeposit),
+              blackDeposit: Number(gameAccount.blackDeposit),
+              isLocked: gameAccount.isLocked,
+              whiteClaimed: gameAccount.whiteClaimed,
+              blackClaimed: gameAccount.blackClaimed,
+              whiteClaimedAmount: Number(gameAccount.whiteClaimedAmount),
+              blackClaimedAmount: Number(gameAccount.blackClaimedAmount),
+              distributionComplete: gameAccount.distributionComplete,
+              accountUpdatedAt: new Date(),
+              updatedSlot: slot,
+              lastSignature: signature,
+            },
+          });
 
-      // If there's a last move, save it to the chess_moves table
-      // if (gameAccount.lastMove) {
-      //   const move = gameAccount.lastMove;
-      //   await db
-      //     .insert(chessMoves)
-      //     .values({
-      //       id: Date.now(), // Use a timestamp as a unique ID
-      //       gamePubkey: pubkey,
-      //       moveHistoryPubkey: null, // This is from a game account, not a move history
-      //       moveNumber: gameAccount.moveCount,
-
-      //       // Move details
-      //       fromSquare: move.fromSquare,
-      //       toSquare: move.toSquare,
-      //       pieceMoved: move.pieceMoved,
-      //       capturedPiece: move.capturedPiece || null,
-      //       promotionPiece: null, // Not available in LastMove
-      //       specialMove: this.mapSpecialMove(move.specialMove),
-
-      //       // Player info
-      //       playerColor: this.mapPlayerColor(
-      //         gameAccount.currentTurn === PlayerColor.White
-      //           ? PlayerColor.Black
-      //           : PlayerColor.White,
-      //       ), // The player who made the move is the opposite of current turn
-      //       playerPubkey:
-      //         gameAccount.currentTurn === PlayerColor.White
-      //           ? gameAccount.playerBlack
-      //             ? gameAccount.playerBlack.toString()
-      //             : 'unknown'
-      //           : gameAccount.playerWhite.toString(),
-
-      //       // Timing
-      //       moveTimestamp: gameAccount.lastMoveAt
-      //         ? Number(gameAccount.lastMoveAt)
-      //         : Date.now(),
-      //       timeTaken: null, // Not available
-
-      //       // Board state after move (optional, for analysis)
-      //       boardStateAfter: null, // Not available
-
-      //       // Metadata
-      //       createdAt: new Date(),
-      //       slot,
-      //       signature,
-      //     })
-      //     .onConflictDoNothing();
-      // }
+        await this.updatePlayerStats(tx, gameAccount, isNewGame);
+      });
 
       logger.info('Saved game account', { pubkey });
     } catch (error) {
@@ -596,45 +559,6 @@ export class AccountProcessor {
             signature,
           },
         });
-
-      // // For each move in the history, save it to the chess_moves table
-      // for (let i = 0; i < moveHistoryAccount.moveCount; i++) {
-      //   const move = moveHistoryAccount.moves[i];
-      //   await db
-      //     .insert(chessMoves)
-      //     .values({
-      //       id: Date.now() + i, // Use a timestamp + index as a unique ID
-      //       gamePubkey: moveHistoryAccount.gameAccount.toString(),
-      //       // @ts-expect-error
-      //       moveHistoryPubkey: moveHistoryAccount.address,
-      //       moveNumber: i + 1,
-
-      //       // Move details
-      //       fromSquare: move.fromSquare,
-      //       toSquare: move.toSquare,
-      //       pieceMoved: move.pieceMoved,
-      //       capturedPiece: move.capturedPiece || null,
-      //       promotionPiece: move.promotionPiece || null,
-      //       specialMove: move.specialMove.toString(),
-
-      //       // Player info - we don't have this in move history
-      //       playerColor: i % 2 === 0 ? 'white' : 'black', // Assuming white starts
-      //       playerPubkey: 'unknown', // We don't have this information in the move history
-
-      //       // Timing
-      //       moveTimestamp: Number(move.timestamp),
-      //       timeTaken: null, // Not available
-
-      //       // Board state after move (optional, for analysis)
-      //       boardStateAfter: null, // Not available
-
-      //       // Metadata
-      //       createdAt: new Date(Number(move.timestamp)),
-      //       slot,
-      //       signature,
-      //     })
-      //     .onConflictDoNothing();
-      // }
 
       logger.info('Saved move history account', {
         pubkey,
@@ -752,5 +676,138 @@ export class AccountProcessor {
       });
       throw error;
     }
+  }
+
+  /**
+   * Updates or creates player records based on game data
+   */
+  private async updatePlayerStats(
+    tx: any,
+    gameAccount: GameAccount,
+    isNewGame: boolean = false,
+  ) {
+    const whitePlayer = gameAccount.playerWhite.toString();
+    const blackPlayer = isSome(gameAccount.playerBlack)
+      ? gameAccount.playerBlack.value.toString()
+      : null;
+
+    const gameTimestamp = new Date(Number(gameAccount.createdAt) * 1000);
+    const isGameFinished = gameAccount.gameStatus === GameStatusEnum.Finished;
+    const winner = isSome(gameAccount.winner)
+      ? gameAccount.winner.value.toString()
+      : null;
+
+    // Update white player
+    await this.upsertPlayer(tx, whitePlayer, {
+      isWhite: true,
+      isNewGame,
+      isGameFinished,
+      isWinner: winner === whitePlayer,
+      entryFee: Number(gameAccount.entryFee),
+      winnings: winner === whitePlayer ? Number(gameAccount.totalPrizePool) : 0,
+      gameTimestamp,
+      moveCount: gameAccount.moveCount,
+      gameResult: gameAccount.gameResult,
+    });
+
+    // Update black player if exists
+    if (blackPlayer) {
+      await this.upsertPlayer(tx, blackPlayer, {
+        isWhite: false,
+        isNewGame,
+        isGameFinished,
+        isWinner: winner === blackPlayer,
+        entryFee: Number(gameAccount.entryFee),
+        winnings:
+          winner === blackPlayer ? Number(gameAccount.totalPrizePool) : 0,
+        gameTimestamp,
+        moveCount: gameAccount.moveCount,
+        gameResult: gameAccount.gameResult,
+      });
+    }
+  }
+
+  /**
+   * Upserts a player record with updated statistics
+   */
+  private async upsertPlayer(
+    tx: any,
+    playerPubkey: string,
+    gameData: {
+      isWhite: boolean;
+      isNewGame: boolean;
+      isGameFinished: boolean;
+      isWinner: boolean;
+      entryFee: number;
+      winnings: number;
+      gameTimestamp: Date;
+      moveCount: number;
+      gameResult: GameResultEnum;
+    },
+  ) {
+    const {
+      isWhite,
+      isGameFinished,
+      isWinner,
+      entryFee,
+      winnings,
+      gameTimestamp,
+      moveCount,
+      gameResult,
+    } = gameData;
+
+    // Determine game outcome
+    const isDraw =
+      gameResult === GameResultEnum.Stalemate ||
+      gameResult === GameResultEnum.DrawByAgreement ||
+      gameResult === GameResultEnum.FiftyMoveRule ||
+      gameResult === GameResultEnum.InsufficientMaterial ||
+      gameResult === GameResultEnum.ThreefoldRepetition;
+
+    const isCancelled = gameResult === GameResultEnum.Abandoned;
+    const isTimedOut = gameResult === GameResultEnum.TimeOut;
+
+    await tx
+      .insert(players)
+      .values({
+        pubkey: playerPubkey,
+        totalGames: 1,
+        gamesAsWhite: isWhite ? 1 : 0,
+        gamesAsBlack: isWhite ? 0 : 1,
+        wins: isGameFinished && isWinner ? 1 : 0,
+        losses: isGameFinished && !isWinner && !isDraw ? 1 : 0,
+        draws: isGameFinished && isDraw ? 1 : 0,
+        gamesCancelled: isCancelled ? 1 : 0,
+        gamesTimedOut: isTimedOut ? 1 : 0,
+        totalEntryFees: entryFee,
+        totalWinnings: winnings,
+        netEarnings: winnings - entryFee,
+        totalMovesPlayed: moveCount,
+        firstGameAt: gameTimestamp,
+        lastGameAt: gameTimestamp,
+        lastActiveAt: gameTimestamp,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: players.pubkey,
+        set: {
+          totalGames: sql`${players.totalGames} + 1`,
+          gamesAsWhite: sql`${players.gamesAsWhite} + ${isWhite ? 1 : 0}`,
+          gamesAsBlack: sql`${players.gamesAsBlack} + ${isWhite ? 0 : 1}`,
+          wins: sql`${players.wins} + ${isGameFinished && isWinner ? 1 : 0}`,
+          losses: sql`${players.losses} + ${isGameFinished && !isWinner && !isDraw ? 1 : 0}`,
+          draws: sql`${players.draws} + ${isGameFinished && isDraw ? 1 : 0}`,
+          gamesCancelled: sql`${players.gamesCancelled} + ${isCancelled ? 1 : 0}`,
+          gamesTimedOut: sql`${players.gamesTimedOut} + ${isTimedOut ? 1 : 0}`,
+          totalEntryFees: sql`${players.totalEntryFees} + ${entryFee}`,
+          totalWinnings: sql`${players.totalWinnings} + ${winnings}`,
+          netEarnings: sql`${players.netEarnings} + ${winnings - entryFee}`,
+          totalMovesPlayed: sql`${players.totalMovesPlayed} + ${moveCount}`,
+          lastGameAt: gameTimestamp,
+          lastActiveAt: gameTimestamp,
+          updatedAt: new Date(),
+        },
+      });
   }
 }

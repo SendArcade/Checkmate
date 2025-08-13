@@ -48,6 +48,5 @@ export default async function createServer(fastify: FastifyInstance) {
     retryAfter: 50,
   });
 
-  // return fastify.withTypeProvider<TypeBoxTypeProvider>();
   return server;
 }

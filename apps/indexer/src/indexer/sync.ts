@@ -1,6 +1,6 @@
 import { env } from '../config';
 import { db } from '../db/client';
-import { syncStatus } from '../db/schema';
+import { SyncStatus, syncStatus } from '../db/schema';
 import { QueueManager } from '../queue/manager';
 import { logger } from '../utils/logger';
 import {
@@ -41,12 +41,12 @@ export class HistoricalSync {
 
       if (!checkpoint) {
         await this.initializeCheckpoint();
-      } else if (checkpoint.status === 'error') {
+      } else if (checkpoint.status === 'failed') {
         logger.info('Resuming from previous error state', {
           lastProcessedSlot: checkpoint.lastProcessedSlot,
           accountsProcessed: checkpoint.accountsProcessed,
         });
-      } else if (checkpoint.status === 'synced') {
+      } else if (checkpoint.status === 'completed') {
         logger.info('Historical sync already completed');
         return;
       }
@@ -64,7 +64,7 @@ export class HistoricalSync {
         await this.updateCheckpoint({
           accountsProcessed: i + batch.length,
           totalAccounts: accounts.length,
-          status: i + batch.length >= accounts.length ? 'synced' : 'syncing',
+          status: i + batch.length >= accounts.length ? 'completed' : 'running',
           // TODO check
           lastProcessedSlot: 0, //batch[batch.length - 1].account.slot,
         });
@@ -77,7 +77,7 @@ export class HistoricalSync {
       await this.updateCheckpoint({
         accountsProcessed: accounts.length,
         totalAccounts: accounts.length,
-        status: 'synced',
+        status: 'completed',
         completedAt: new Date(),
       });
 
@@ -87,7 +87,7 @@ export class HistoricalSync {
 
       // Update checkpoint with error status
       await this.updateCheckpoint({
-        status: 'error',
+        status: 'failed',
         errorMessage: error?.message || 'Unknown error during historical sync',
       });
 
@@ -141,6 +141,8 @@ export class HistoricalSync {
         })
         // @ts-expect-error
         .send();
+
+      console.log('accounts', accounts);
 
       // return accounts.map((acc) => {
       //   return {
@@ -242,7 +244,7 @@ export class HistoricalSync {
 
       await db.insert(syncStatus).values({
         component: 'historical_sync',
-        status: 'syncing',
+        status: 'running',
         accountsProcessed: 0,
         startedAt: new Date(),
       });
@@ -276,7 +278,7 @@ export class HistoricalSync {
   private async updateCheckpoint(data: {
     accountsProcessed?: number;
     totalAccounts?: number;
-    status?: string;
+    status?: SyncStatus;
     lastProcessedSlot?: number;
     lastProcessedSignature?: string;
     errorMessage?: string;

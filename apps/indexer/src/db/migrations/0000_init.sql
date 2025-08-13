@@ -1,14 +1,15 @@
 CREATE TYPE "public"."game_result" AS ENUM('None', 'Checkmate', 'Stalemate', 'Resignation', 'TimeOut', 'FiftyMoveRule', 'InsufficientMaterial', 'ThreefoldRepetition', 'DrawByAgreement', 'Abandoned');--> statement-breakpoint
 CREATE TYPE "public"."game_status" AS ENUM('WaitingForPlayer', 'InProgress', 'Finished', 'Cancelled', 'Disputed', 'TimedOut');--> statement-breakpoint
 CREATE TYPE "public"."player_color" AS ENUM('White', 'Black');--> statement-breakpoint
-CREATE TYPE "public"."sync_component" AS ENUM('historical_sync', 'live_sync', 'gap_recovery');--> statement-breakpoint
+CREATE TYPE "public"."sync_component" AS ENUM('historical_sync', 'account_listener', 'queue_processor', 'live_sync', 'gap_recovery');--> statement-breakpoint
+CREATE TYPE "public"."sync_status_type" AS ENUM('running', 'stopped', 'completed', 'failed');--> statement-breakpoint
 CREATE TABLE "games" (
 	"pubkey" varchar(44) PRIMARY KEY NOT NULL,
 	"game_id" bigint NOT NULL,
 	"integrator_id" varchar(44) NOT NULL,
 	"bump" smallint NOT NULL,
-	"player_white" varchar(44) NOT NULL,
-	"player_black" varchar(44),
+	"player_white" varchar NOT NULL,
+	"player_black" varchar,
 	"player_white_deposited" boolean DEFAULT false,
 	"player_black_deposited" boolean DEFAULT false,
 	"game_status" "game_status" NOT NULL,
@@ -28,10 +29,10 @@ CREATE TABLE "games" (
 	"total_prize_pool" bigint DEFAULT 0,
 	"winner" varchar(44),
 	"game_result" "game_result",
-	"created_at" bigint NOT NULL,
-	"started_at" bigint,
-	"last_move_at" bigint,
-	"finished_at" bigint,
+	"created_at" timestamp with time zone DEFAULT now(),
+	"started_at" timestamp with time zone,
+	"last_move_at" timestamp with time zone,
+	"finished_at" timestamp with time zone,
 	"move_time_limit" integer,
 	"total_time_limit_white" integer,
 	"total_time_limit_black" integer,
@@ -41,7 +42,7 @@ CREATE TABLE "games" (
 	"allow_draw_offers" boolean DEFAULT true,
 	"draw_offer_pending" boolean DEFAULT false,
 	"draw_offered_by" "player_color",
-	"draw_offered_at" bigint,
+	"draw_offered_at" timestamp with time zone,
 	"total_deposited" bigint DEFAULT 0,
 	"white_deposit" bigint DEFAULT 0,
 	"black_deposit" bigint DEFAULT 0,
@@ -51,8 +52,8 @@ CREATE TABLE "games" (
 	"white_claimed_amount" bigint DEFAULT 0,
 	"black_claimed_amount" bigint DEFAULT 0,
 	"distribution_complete" boolean DEFAULT false,
-	"account_created_at" timestamp DEFAULT now(),
-	"account_updated_at" timestamp DEFAULT now(),
+	"account_created_at" timestamp with time zone DEFAULT now(),
+	"account_updated_at" timestamp with time zone DEFAULT now(),
 	"created_slot" bigint NOT NULL,
 	"updated_slot" bigint NOT NULL,
 	"last_signature" varchar(88)
@@ -70,8 +71,8 @@ CREATE TABLE "integrator_configs" (
 	"platform_fees_collected" bigint DEFAULT 0,
 	"next_game_id" bigint DEFAULT 0,
 	"bump" smallint NOT NULL,
-	"created_at" timestamp DEFAULT now(),
-	"updated_at" timestamp DEFAULT now(),
+	"created_at" timestamp with time zone DEFAULT now(),
+	"updated_at" timestamp with time zone DEFAULT now(),
 	"slot" bigint NOT NULL,
 	"signature" varchar(88)
 );
@@ -81,7 +82,7 @@ CREATE TABLE "move_histories" (
 	"game_account" varchar(44) NOT NULL,
 	"history_bump" smallint NOT NULL,
 	"move_count" smallint DEFAULT 0,
-	"moves" jsonb DEFAULT '[]' NOT NULL,
+	"moves" jsonb,
 	"created_at" timestamp DEFAULT now(),
 	"updated_at" timestamp DEFAULT now(),
 	"slot" bigint NOT NULL,
@@ -94,8 +95,8 @@ CREATE TABLE "platform_configs" (
 	"authority" varchar(44) NOT NULL,
 	"fee_vault" varchar(44) NOT NULL,
 	"bump" smallint NOT NULL,
-	"created_at" timestamp DEFAULT now(),
-	"updated_at" timestamp DEFAULT now(),
+	"created_at" timestamp with time zone DEFAULT now(),
+	"updated_at" timestamp with time zone DEFAULT now(),
 	"slot" bigint NOT NULL,
 	"signature" varchar(88)
 );
@@ -119,11 +120,11 @@ CREATE TABLE "players" (
 	"current_rating" integer DEFAULT 1200,
 	"peak_rating" integer DEFAULT 1200,
 	"rating_games_played" integer DEFAULT 0,
-	"first_game_at" timestamp,
-	"last_game_at" timestamp,
-	"last_active_at" timestamp,
-	"created_at" timestamp DEFAULT now(),
-	"updated_at" timestamp DEFAULT now()
+	"first_game_at" timestamp with time zone,
+	"last_game_at" timestamp with time zone,
+	"last_active_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now(),
+	"updated_at" timestamp with time zone DEFAULT now()
 );
 --> statement-breakpoint
 CREATE TABLE "processing_queue" (
@@ -150,7 +151,7 @@ CREATE TABLE "sync_status" (
 	"last_processed_signature" varchar(88),
 	"last_processed_timestamp" bigint,
 	"accounts_processed" integer DEFAULT 0,
-	"status" varchar(20) NOT NULL,
+	"status" "sync_status_type" NOT NULL,
 	"error_message" text,
 	"started_at" timestamp,
 	"completed_at" timestamp,

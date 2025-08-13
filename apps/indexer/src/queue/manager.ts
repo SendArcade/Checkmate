@@ -7,7 +7,7 @@ import type {
 } from '@solana/kit';
 import { eq, and, sql } from 'drizzle-orm';
 
-interface QueueItem {
+export interface QueueItem {
   accountPubkey: string;
   accountType: string;
   accountData: AccountInfoBase & AccountInfoWithBase64EncodedData;

@@ -13,7 +13,7 @@ export class Indexer {
   private queueManager: QueueManager;
   private queueProcessor: QueueProcessor;
   private historicalSync: HistoricalSync;
-  private accountProcessor: AccountProcessor;
+  // private accountProcessor: AccountProcessor;
   private isRunning: boolean = false;
   private healthCheck: HealthCheck;
 
@@ -21,7 +21,7 @@ export class Indexer {
     // Initialize components
     const rpc = createSolanaRpc(env.solana.rpcUrl);
     this.queueManager = new QueueManager();
-    this.accountProcessor = new AccountProcessor();
+    // this.accountProcessor = new AccountProcessor();
     this.historicalSync = new HistoricalSync(
       rpc as unknown as SolanaRpcApi,
       env.solana.programId,
