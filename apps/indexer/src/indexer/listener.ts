@@ -20,11 +20,16 @@ import {
 
 export class AccountListener {
   private rpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>;
+  private erRpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>;
   private programId: Address;
-  //   private queueManager: QueueManager;
   private eventQueue: EventQueue;
-  private abortController: AbortController | null = null;
-  private isConnected = false;
+
+  private rpcAbortController: AbortController | null = null;
+  private erAbortController: AbortController | null = null;
+
+  private isRpcConnected = false;
+  private isErRpcConnected = false;
+
   private reconnectAttempts = 0;
   private maxReconnectAttempts = 10;
   private reconnectDelay = 1000; // Start with 1 second
@@ -36,8 +41,9 @@ export class AccountListener {
 
   constructor(programId: string, queueManager: QueueManager) {
     this.programId = address(programId);
-    // this.queueManager = queueManager;
     this.rpcSubscriptions = createSolanaRpcSubscriptions(env.solana.wsUrl);
+    this.erRpcSubscriptions = createSolanaRpcSubscriptions(env.solana.erWsUrl);
+
     this.eventQueue = new EventQueue(queueManager, {
       maxQueueSize: 5000, // Allow up to 5000 events in memory
       processingIntervalMs: 50, // Process every 50ms for lower latency
@@ -74,12 +80,14 @@ export class AccountListener {
       });
 
       this.startHeartbeat();
-      this.isConnected = true;
+      this.isRpcConnected = true;
+      this.isErRpcConnected = true;
       this.reconnectAttempts = 0;
 
       // Register with health check
       this.healthCheck.registerMetrics('account_listener', {
-        isConnected: this.isConnected,
+        isRpcConnected: this.isRpcConnected,
+        isErRpcConnected: this.isErRpcConnected,
         reconnectAttempts: this.reconnectAttempts,
         gapDetector: this.gapDetector.getMetrics(),
         circuitBreaker: this.circuitBreaker.getMetrics(),
@@ -97,16 +105,29 @@ export class AccountListener {
    */
   private async subscribe(): Promise<void> {
     try {
-      console.log('XXXXX subscribe');
-      // Unsubscribe if already subscribed
-      if (this.abortController !== null) {
-        await this.unsubscribe();
-      }
+      console.log('SUBSCRIBE TO BOTH WEBSOCKETS');
 
+      await this.unsubscribe();
+
+      await Promise.all([this.subscribeToRpc(), this.subscribeToReRpc()]);
+
+      logger.info('Subscribed to both RPC sources', {
+        programId: this.programId.toString(),
+      });
+    } catch (error) {
+      logger.error('Failed to subscribe to program account changes', { error });
+      throw error;
+    }
+  }
+
+  /**
+   * Subscribe to primary RPC source
+   */
+  private async subscribeToRpc(): Promise<void> {
+    try {
       const abortController = new AbortController();
+      this.rpcAbortController = abortController;
 
-      // Subscribe to program account changes
-      console.log('XXXXX notifications');
       const notifications = await this.rpcSubscriptions
         .programNotifications(this.programId, {
           commitment: env.solana.commitment as Commitment,
@@ -114,17 +135,39 @@ export class AccountListener {
         })
         .subscribe({ abortSignal: abortController.signal });
 
-      // Store the abort controller for later unsubscription
-      this.abortController = abortController;
+      this.isRpcConnected = true;
+      this.processNotifications(notifications, 'rpc');
 
-      // Process notifications asynchronously
-      this.processNotifications(notifications);
-
-      logger.info('Subscribed to program account changes', {
-        programId: this.programId.toString(),
-      });
+      logger.info('Primary RPC subscription established');
     } catch (error) {
-      logger.error('Failed to subscribe to program account changes', { error });
+      this.isRpcConnected = false;
+      logger.error('Failed to subscribe to primary RPC', { error });
+      throw error;
+    }
+  }
+
+  /**
+   * Subscribe to secondary RPC source
+   */
+  private async subscribeToReRpc(): Promise<void> {
+    try {
+      const abortController = new AbortController();
+      this.erAbortController = abortController;
+
+      const notifications = await this.erRpcSubscriptions
+        .programNotifications(this.programId, {
+          commitment: env.solana.commitment as Commitment,
+          encoding: 'base64',
+        })
+        .subscribe({ abortSignal: abortController.signal });
+
+      this.isErRpcConnected = true;
+      this.processNotifications(notifications, 'reRpc');
+
+      logger.info('Secondary RPC subscription established');
+    } catch (error) {
+      this.isErRpcConnected = false;
+      logger.error('Failed to subscribe to secondary RPC', { error });
       throw error;
     }
   }
@@ -140,15 +183,20 @@ export class AccountListener {
         >
       >
     >,
+    source: 'rpc' | 'reRpc',
   ): Promise<void> {
     try {
       for await (const notification of notifications) {
-        await this.handleAccountUpdate(notification);
+        await this.handleAccountUpdate(notification, source);
       }
     } catch (error) {
-      logger.error('Error processing notifications', { error });
+      logger.error(`Error processing notifications from ${source}`, {
+        error,
+        source,
+      });
       this.handleSubscriptionError(
         error instanceof Error ? error : new Error(String(error)),
+        source,
       );
     }
   }
@@ -157,18 +205,41 @@ export class AccountListener {
    * Unsubscribe from program account changes
    */
   private async unsubscribe(): Promise<void> {
-    if (this.abortController) {
-      try {
-        this.abortController.abort();
-        logger.info('Unsubscribed from program account changes');
-      } catch (error) {
-        logger.error('Failed to unsubscribe from program account changes', {
-          error,
-        });
-      } finally {
-        this.abortController = null;
-      }
+    const unsubscribePromises: Array<Promise<void>> = [];
+
+    if (this.rpcAbortController) {
+      unsubscribePromises.push(
+        (async () => {
+          try {
+            this.rpcAbortController!.abort();
+            this.isRpcConnected = false;
+            logger.info('Unsubscribed from RPC');
+          } catch (error) {
+            logger.error('Failed to unsubscribe from RPC', { error });
+          } finally {
+            this.rpcAbortController = null;
+          }
+        })(),
+      );
     }
+
+    if (this.erAbortController) {
+      unsubscribePromises.push(
+        (async () => {
+          try {
+            this.erAbortController!.abort();
+            this.isErRpcConnected = false;
+            logger.info('Unsubscribed from ER RPC');
+          } catch (error) {
+            logger.error('Failed to unsubscribe from ER RPC', { error });
+          } finally {
+            this.erAbortController = null;
+          }
+        })(),
+      );
+    }
+
+    await Promise.all(unsubscribePromises);
   }
 
   /**
@@ -178,11 +249,8 @@ export class AccountListener {
     data: SolanaRpcResponse<
       AccountInfoWithPubkey<AccountInfoBase & AccountInfoWithBase64EncodedData>
     >,
+    source: 'rpc' | 'reRpc',
   ): Promise<void> {
-    console.log(
-      'XXXXX notifications handleAccountUpdate',
-      data.value.pubkey.toString(),
-    );
     try {
       const { context, value } = data;
       const { slot } = context;
@@ -193,7 +261,7 @@ export class AccountListener {
       // Track the slot and check for gaps
       const missedSlots = this.gapDetector.trackSlot(Number(slot));
       if (missedSlots && missedSlots.length > 0 && missedSlots[0] !== -1) {
-        logger.warn('Detected missed slots', { missedSlots });
+        logger.error('Detected missed slots', { missedSlots });
         // In a production system, you might want to request these missed slots
         // from the RPC server or mark them for special handling
       }
@@ -219,9 +287,29 @@ export class AccountListener {
   /**
    * Handle subscription errors
    */
-  private handleSubscriptionError(error: Error): void {
-    logger.error('WebSocket subscription error', { error });
-    this.handleConnectionError();
+  /**
+   * Handle subscription errors
+   */
+  private handleSubscriptionError(error: Error, source: 'rpc' | 'reRpc'): void {
+    logger.error(`WebSocket subscription error from ${source}`, {
+      error,
+      source,
+    });
+
+    if (source === 'rpc') {
+      this.isRpcConnected = false;
+    } else {
+      this.isErRpcConnected = false;
+    }
+
+    // Only trigger full reconnection if both connections are down
+    if (!this.isRpcConnected && !this.isErRpcConnected) {
+      this.handleConnectionError();
+    } else {
+      logger.info(
+        `Continuing with ${source === 'rpc' ? 'secondary' : 'primary'} connection`,
+      );
+    }
   }
 
   /**
@@ -229,7 +317,8 @@ export class AccountListener {
    */
   private handleConnectionClose(): void {
     logger.warn('WebSocket connection closed');
-    this.isConnected = false;
+    this.isRpcConnected = false;
+    this.isErRpcConnected = false;
     this.stopHeartbeat();
     this.handleConnectionError();
   }
@@ -311,6 +400,7 @@ export class AccountListener {
     await this.unsubscribe();
     await this.gapDetector.saveState();
     await this.eventQueue.shutdown();
-    this.isConnected = false;
+    this.isRpcConnected = false;
+    this.isErRpcConnected = false;
   }
 }

@@ -5,7 +5,6 @@ import {
   platformConfigs,
   moveHistories,
   players,
-  // Add this import
   GameStatus,
   PlayerColor,
   GameResult,
@@ -529,40 +528,62 @@ export class AccountProcessor {
     signature: string | null,
   ) {
     try {
-      // First, save the move history record
-      await db
-        .insert(moveHistories)
-        .values({
-          pubkey,
-          gameAccount: moveHistoryAccount.gameAccount.toString(),
-          historyBump: moveHistoryAccount.historyBump,
-          moveCount: moveHistoryAccount.moveCount,
-          moves: moveHistoryAccount.moves.slice(
-            0,
-            moveHistoryAccount.moveCount,
-          ),
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          slot,
-          signature,
-        })
-        .onConflictDoUpdate({
-          target: moveHistories.pubkey,
-          set: {
+      const existingGameAccount = await db.query.games.findFirst({
+        where: eq(games.pubkey, moveHistoryAccount.gameAccount.toString()),
+      });
+
+      if (existingGameAccount) {
+        console.log('moveHistoryAccount', pubkey);
+        await db
+          .insert(moveHistories)
+          .values({
+            pubkey,
+            gameAccount: moveHistoryAccount.gameAccount.toString(),
+            historyBump: moveHistoryAccount.historyBump,
             moveCount: moveHistoryAccount.moveCount,
-            moves: moveHistoryAccount.moves.slice(
-              0,
-              moveHistoryAccount.moveCount,
-            ),
+            moves: moveHistoryAccount.moves.map((move) => ({
+              fromSquare: move.fromSquare,
+              toSquare: move.toSquare,
+              pieceMoved: move.pieceMoved,
+              capturedPiece: move.capturedPiece,
+              specialMove: move.specialMove,
+              promotionPiece: move.promotionPiece,
+              timestamp: Number(move.timestamp) as any,
+            })),
+            createdAt: new Date(),
             updatedAt: new Date(),
             slot,
             signature,
-          },
-        });
+          })
+          .onConflictDoUpdate({
+            target: moveHistories.pubkey,
+            set: {
+              moveCount: moveHistoryAccount.moveCount,
+              // moves: moveHistoryAccount.moves.slice(
+              //   0,
+              //   moveHistoryAccount.moveCount,
+              // ),
+              moves: moveHistoryAccount.moves.map((move) => ({
+                fromSquare: move.fromSquare,
+                toSquare: move.toSquare,
+                pieceMoved: move.pieceMoved,
+                capturedPiece: move.capturedPiece,
+                specialMove: move.specialMove,
+                promotionPiece: move.promotionPiece,
+                timestamp: Number(move.timestamp) as any,
+              })),
+              updatedAt: new Date(),
+              slot,
+              signature,
+            },
+          });
 
-      logger.info('Saved move history account', {
-        pubkey,
-      });
+        logger.info('Saved move history account', {
+          pubkey,
+        });
+      } else {
+        console.error('XXXXXXXXX GAME NOT FOUND');
+      }
     } catch (error) {
       logger.error('Error saving move history account', {
         pubkey,

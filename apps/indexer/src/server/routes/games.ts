@@ -1,10 +1,9 @@
 import { db } from '@/db/client';
-import { games, GameStatus, moveHistories } from '@/db/schema';
-import { GameStatus as GameStatusEnum } from '@/generated';
+import { games, GameStatus } from '@/db/schema';
 import { paginatedQueryRequestDtoSchema } from '@/shared/api/paginated-query.request.dto';
 import { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
-import { eq, and, or, desc, asc, sql, like, gte, lte, SQL } from 'drizzle-orm';
+import { eq, and, or, desc, asc, sql, gte, lte, SQL } from 'drizzle-orm';
 import {
   FastifyInstance,
   FastifyBaseLogger,

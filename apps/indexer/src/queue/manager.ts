@@ -41,7 +41,7 @@ export class QueueManager {
       const existingItem = await db.query.processingQueue.findFirst({
         where: and(
           eq(processingQueue.accountPubkey, item.accountPubkey),
-          // eq(processingQueue.slot, item.slot),
+          eq(processingQueue.slot, item.slot),
         ),
       });
 

@@ -17,23 +17,25 @@ export enum LogLevel {
 const schema = Type.Object({
   // Database configuration
   DATABASE_URL: Type.String(),
-  
+
   // Server configuration
   LOG_LEVEL: Type.Enum(LogLevel),
   NODE_ENV: Type.Enum(NodeEnv),
   HOST: Type.String({ default: 'localhost' }),
   PORT: Type.Number({ default: 3000 }),
-  
+
   // Solana configuration
   SOLANA_RPC_URL: Type.String(),
+  SOLANA_ER_RPC_URL: Type.String(),
   SOLANA_WS_URL: Type.Optional(Type.String()),
+  SOLANA_ER_WS_URL: Type.Optional(Type.String()),
   SOLANA_COMMITMENT: Type.Optional(Type.String({ default: 'confirmed' })),
   SOLANA_PROGRAM_ID: Type.String(),
   SOLANA_BACKUP_RPC_URLS: Type.Optional(Type.String()),
   SOLANA_RATE_LIMIT: Type.Optional(Type.Number({ default: 100 })),
 });
 
-const env = envSchema<Static<typeof schema>>({  
+const env = envSchema<Static<typeof schema>>({
   dotenv: true,
   schema,
 });
@@ -56,10 +58,17 @@ export default {
   },
   solana: {
     rpcUrl: env.SOLANA_RPC_URL,
-    wsUrl: env.SOLANA_WS_URL || env.SOLANA_RPC_URL.replace('https://', 'wss://'),
+    wsUrl:
+      env.SOLANA_WS_URL || env.SOLANA_RPC_URL.replace('https://', 'wss://'),
+    erRpcUrl: env.SOLANA_ER_RPC_URL,
+    erWsUrl:
+      env.SOLANA_ER_WS_URL ||
+      env.SOLANA_ER_RPC_URL.replace('https://', 'wss://'),
     commitment: env.SOLANA_COMMITMENT || 'confirmed',
     programId: env.SOLANA_PROGRAM_ID,
-    backupRpcUrls: env.SOLANA_BACKUP_RPC_URLS ? env.SOLANA_BACKUP_RPC_URLS.split(',') : [],
+    backupRpcUrls: env.SOLANA_BACKUP_RPC_URLS
+      ? env.SOLANA_BACKUP_RPC_URLS.split(',')
+      : [],
     rateLimit: env.SOLANA_RATE_LIMIT || 100,
     batchSize: 100,
   },

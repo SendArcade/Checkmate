@@ -162,10 +162,16 @@ export class EventQueue {
         }
       }
 
+      console.log(
+        'XXXX processEvent: ',
+        eventType,
+        this.determineAccountType(event.accountData),
+      );
+
       // Add to processing queue via QueueManager
       await this.queueManager.addToQueue({
         accountPubkey: event.accountPubkey,
-        accountType: this.determineAccountType(event.accountData), //  'unknown', // Will be determined by processor
+        accountType: this.determineAccountType(event.accountData),
         accountData: event.accountData as any,
         eventType,
         slot: event.slot,
