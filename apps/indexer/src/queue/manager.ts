@@ -46,12 +46,11 @@ export class QueueManager {
       });
 
       if (existingItem) {
-        // Update existing item
         await db
           .update(processingQueue)
           .set({
             accountData: item.accountData,
-            eventType: item.eventType as any,
+            eventType: item.eventType,
             signature: item.signature,
             status: 'pending',
             retryCount: 0,
@@ -65,7 +64,6 @@ export class QueueManager {
             ),
           );
       } else {
-        // Insert new item
         await db.insert(processingQueue).values({
           accountPubkey: item.accountPubkey,
           accountType: item.accountType,

@@ -4,8 +4,7 @@ import { processingQueue, syncStatus } from '../db/schema';
 import { QueueItem, QueueManager } from '../queue/manager';
 import { logger } from '../utils/logger';
 import { AccountProcessor } from './processor';
-import { eq, and, sql } from 'drizzle-orm';
-import { join } from 'path';
+import { eq, sql } from 'drizzle-orm';
 import { Worker } from 'worker_threads';
 
 // Interface for processed event tracking

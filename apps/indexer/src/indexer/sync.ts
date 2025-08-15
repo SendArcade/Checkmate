@@ -57,16 +57,18 @@ export class HistoricalSync {
       // Process accounts in batches
       const batchSize = env.solana.batchSize || 100;
       for (let i = 0; i < accounts.length; i += batchSize) {
+        // @ts-expect-error
+        const lastProcessedSlot = await this.rpc.getSlot().send();
+
         const batch = accounts.slice(i, i + batchSize);
-        await this.processBatch(batch);
+        await this.processBatch(batch, Number(lastProcessedSlot));
 
         // Update checkpoint after each batch
         await this.updateCheckpoint({
           accountsProcessed: i + batch.length,
           totalAccounts: accounts.length,
           status: i + batch.length >= accounts.length ? 'completed' : 'running',
-          // TODO check
-          lastProcessedSlot: 0, //batch[batch.length - 1].account.slot,
+          lastProcessedSlot: Number(lastProcessedSlot),
         });
 
         logger.info(
@@ -142,7 +144,7 @@ export class HistoricalSync {
         // @ts-expect-error
         .send();
 
-      console.log('accounts', accounts);
+      console.log('accounts LENGTH', accounts.length);
 
       // return accounts.map((acc) => {
       //   return {
@@ -170,17 +172,16 @@ export class HistoricalSync {
     accounts: Array<
       AccountInfoWithPubkey<AccountInfoBase & AccountInfoWithBase64EncodedData>
     >,
+    slot: number,
   ) {
     try {
-      // Add each account to the processing queue
       for (const account of accounts) {
         await this.queueManager.addToQueue({
           accountPubkey: account.pubkey.toString(),
           accountType: this.determineAccountType(account),
           accountData: account.account,
           eventType: 'create', // Assume all accounts in historical sync are creates
-          // TODO
-          slot: 0, //account.slot,
+          slot,
           signature: null, // We don't have signature for historical sync
         });
       }
@@ -287,7 +288,6 @@ export class HistoricalSync {
     try {
       logger.info('Updating checkpoint', { data });
 
-      // Update checkpoint in database
       await db
         .update(syncStatus)
         .set({
