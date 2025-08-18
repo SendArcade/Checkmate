@@ -18,7 +18,6 @@ const config: Options = {
   },
 
   external: [
-    // Solana dependencies (should be peer deps)
     "@coral-xyz/anchor",
     "@solana/spl-token",
     "@solana/web3.js",
@@ -27,7 +26,6 @@ const config: Options = {
   ],
 
   esbuildOptions(options) {
-    // Ensure proper handling of CommonJS modules
     options.mainFields = ["module", "main"];
     options.conditions = ["import", "require", "default"];
   },

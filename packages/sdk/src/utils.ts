@@ -28,7 +28,7 @@ export class ChessUtils {
     }
 
     const file = square.charCodeAt(0) - "a".charCodeAt(0);
-    const rank = parseInt(square[1]) - 1;
+    const rank = parseInt(square[1]!) - 1;
 
     if (file < 0 || file > 7 || rank < 0 || rank > 7) {
       throw new Error(`Invalid square notation: ${square}`);
@@ -173,7 +173,7 @@ export class ChessUtils {
     const pieces: Piece[] = [];
 
     for (let i = 0; i < boardState.length; i++) {
-      const pieceByte = boardState[i];
+      const pieceByte = boardState[i] || 0;
       if (pieceByte !== 0) {
         pieces.push({
           type: this.getPieceType(pieceByte),
@@ -194,7 +194,7 @@ export class ChessUtils {
   getPieceAt(boardState: number[], square: number): Piece | null {
     if (square < 0 || square > 63) return null;
 
-    const pieceByte = boardState[square];
+    const pieceByte = boardState[square] || 0;
     if (pieceByte === 0) return null;
 
     return {
@@ -221,7 +221,7 @@ export class ChessUtils {
 
       for (let file = 0; file < 8; file++) {
         const square = rank * 8 + file;
-        const piece = this.getPieceSymbol(boardState[square]);
+        const piece = this.getPieceSymbol(boardState[square] || 0);
         rankDisplay += `${piece} `;
 
         if (file < 7) {
@@ -302,7 +302,7 @@ export class ChessUtils {
       return false;
     }
 
-    const piece = boardState[fromSquare];
+    const piece = boardState[fromSquare] || 0;
     if (piece === 0) {
       return false;
     }
@@ -314,7 +314,7 @@ export class ChessUtils {
     }
 
     // Check if destination has own piece
-    const targetPiece = boardState[toSquare];
+    const targetPiece = boardState[toSquare] || 0;
     if (targetPiece !== 0) {
       const targetColor = this.getPieceColor(targetPiece);
       if (targetColor === playerColor) {
@@ -342,7 +342,7 @@ export class ChessUtils {
     playerColor: PlayerColor
   ): boolean {
     const tempBoard = [...boardState];
-    const piece = tempBoard[from];
+    const piece = tempBoard[from] || 0;
     tempBoard[to] = piece;
     tempBoard[from] = 0;
 
@@ -354,7 +354,7 @@ export class ChessUtils {
       kingSquare = to;
     } else {
       for (let i = 0; i < 64; i++) {
-        const boardPiece = tempBoard[i];
+        const boardPiece = tempBoard[i] || 0;
         if (
           boardPiece !== 0 &&
           this.getPieceType(boardPiece) === PieceType.King &&
@@ -380,7 +380,7 @@ export class ChessUtils {
     attackingColor: PlayerColor
   ): boolean {
     for (let i = 0; i < 64; i++) {
-      const piece = boardState[i];
+      const piece = boardState[i] || 0;
       if (piece === 0) continue;
 
       const pieceColor = this.getPieceColor(piece);
@@ -398,7 +398,7 @@ export class ChessUtils {
   // TODO need to verify this logic
   generatePossibleMoves(boardState: number[], fromSquare: number): number[] {
     const possibleMoves: number[] = [];
-    const piece = boardState[fromSquare];
+    const piece = boardState[fromSquare] || 0;
 
     if (piece === 0) return possibleMoves;
 
@@ -408,7 +408,7 @@ export class ChessUtils {
     for (let toSquare = 0; toSquare < 64; toSquare++) {
       if (toSquare === fromSquare) continue;
 
-      const targetPiece = boardState[toSquare];
+      const targetPiece = boardState[toSquare] || 0;
 
       // Can't capture own pieces
       if (targetPiece !== 0 && this.getPieceColor(targetPiece) === pieceColor) {
@@ -484,7 +484,7 @@ export class ChessUtils {
 
     switch (pieceType) {
       case PieceType.Pawn: {
-        const piece = boardState[fromSquare];
+        const piece = boardState[fromSquare] || 0;
         const pieceColor = this.getPieceColor(piece);
         const direction = pieceColor === PlayerColor.White ? 1 : -1;
 
@@ -825,7 +825,7 @@ export class ChessUtils {
 
     // Check all squares for attacking pieces
     for (let i = 0; i < boardState.length; i++) {
-      const piece = boardState[i];
+      const piece = boardState[i] || 0;
       if (piece !== 0) {
         const pieceColor = this.getPieceColor(piece);
         if (pieceColor === attackingColor) {
@@ -910,7 +910,7 @@ export class ChessUtils {
         : Array.from({ length: 64 }, (_, i) => i);
 
     for (const from of squares) {
-      const piece = boardState[from];
+      const piece = boardState[from] || 0;
       if (piece === 0) continue;
 
       const pieceColor = this.getPieceColor(piece);
@@ -934,7 +934,7 @@ export class ChessUtils {
         ) {
           const capturedPiece =
             boardState[to] !== 0
-              ? this.getPieceType(boardState[to])
+              ? this.getPieceType(boardState[to] as number)
               : undefined;
 
           moves.push({
@@ -967,7 +967,6 @@ export class ChessUtils {
   ): string {
     let notation = "";
 
-    // Piece symbol (except pawns)
     if (piece !== PieceType.Pawn) {
       const symbols = {
         [PieceType.King]: "K",
@@ -977,6 +976,7 @@ export class ChessUtils {
         [PieceType.Knight]: "N",
       };
 
+      // @ts-ignore
       notation += symbols[piece] || "";
     }
 
@@ -1011,8 +1011,8 @@ export async function fetchDecodedProgramAccounts<T extends object>(
   const datas = accountInfos.map((x) => encoder.encode(x.account.data[0]));
   const decoded = datas.map((x) => decoder.decode(x));
   return decoded.map((data, i) => ({
-    ...accountInfos[i].account,
-    address: accountInfos[i].pubkey,
+    ...accountInfos[i]!.account,
+    address: accountInfos[i]!.pubkey,
     programAddress: programAddress,
     data,
   }));

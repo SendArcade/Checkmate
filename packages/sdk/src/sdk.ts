@@ -136,7 +136,7 @@ export class ChessGameSDK {
       associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ADDRESS,
       tokenProgram: TOKEN_PROGRAM_ADDRESS,
       entryFee: params.entryFee,
-      timeControl: params.timeControl,
+      timeControl: params.timeControl || none(),
       ratedGame: params.ratedGame || false,
       allowDrawOffers: params.allowDrawOffers !== false,
     });
