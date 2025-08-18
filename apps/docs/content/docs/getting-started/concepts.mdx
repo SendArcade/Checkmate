@@ -1,0 +1,199 @@
+---
+title: Basic Concepts
+description: Core concepts and architecture of the Chess Game SDK
+---
+
+# Basic Concepts
+
+Understand the core concepts and architecture of the Chess Game SDK.
+
+## Architecture Overview
+
+The Chess Game system consists of three main components:
+
+1. **Solana Program** - On-chain chess game logic and state management
+2. **Ephemeral Rollups** - High-performance game state processing
+3. **TypeScript SDK** - Client-side interface for game interactions
+
+## Key Concepts
+
+### 1. Game Lifecycle
+
+```mermaid
+graph TD
+    A[Create Game] --> B[Waiting for Player]
+    B --> C[Player Joins]
+    C --> D[Game In Progress]
+    D --> E[Game Finished]
+    D --> F[Game Cancelled]
+    E --> G[Claim Winnings]
+    F --> H[Refund Entry Fees]
+```
+
+### 2. Account Structure
+
+#### Game Account
+Stores the complete game state including:
+- **Board State**: 64-byte array representing the chess board
+- **Player Information**: White and black player public keys
+- **Game Status**: Current state (waiting, in progress, finished, etc.)
+- **Move History**: Complete record of all moves
+- **Time Control**: Timing information and remaining time
+- **Entry Fees**: Escrow and prize pool management
+
+#### Integrator Config
+Manages platform integration settings:
+- **Fee Structure**: Platform and integrator fee percentages
+- **Game Counter**: Tracks total games created
+- **Fee Vaults**: Addresses for fee collection
+
+### 3. Chess Board Representation
+
+The chess board is stored as a 64-byte array where each byte represents a square:
+
+```typescript
+// Board encoding
+0x00 = Empty square
+0x11 = White Pawn
+0x12 = White Knight
+0x13 = White Bishop
+0x14 = White Rook
+0x15 = White Queen
+0x16 = White King
+0x21 = Black Pawn
+// ... etc
+```
+
+**Square Indexing:**
+```
+56 57 58 59 60 61 62 63  (Rank 8)
+48 49 50 51 52 53 54 55  (Rank 7)
+40 41 42 43 44 45 46 47  (Rank 6)
+32 33 34 35 36 37 38 39  (Rank 5)
+24 25 26 27 28 29 30 31  (Rank 4)
+16 17 18 19 20 21 22 23  (Rank 3)
+8  9 10 11 12 13 14 15  (Rank 2)
+0  1  2  3  4  5  6  7  (Rank 1)
+a  b  c  d  e  f  g  h
+```
+
+v
+### 4. Move Validation
+
+The program validates all moves according to standard chess rules:
+
+- **Basic Movement**: Each piece type has specific movement patterns
+- **Special Moves**: Castling, en passant, pawn promotion
+- **Check Detection**: Prevents moves that leave king in check
+- **Checkmate/Stalemate**: Automatic game ending detection
+
+### 5. Time Controls
+
+Supports various time control formats:
+
+```typescript
+interface TimeControl {
+  initialTime: number;      // Starting time in seconds
+  increment: number;        // Time added per move
+  moveTimeLimit?: number;   // Maximum time per move
+}
+```
+
+**Examples:**
+- **Blitz**: `{ initialTime: 300, increment: 0 }` (5 minutes)
+- **Rapid**: `{ initialTime: 900, increment: 10 }` (15+10)
+- **Classical**: `{ initialTime: 5400, increment: 30 }` (90+30)
+
+### 6. Economic Model
+
+#### Entry Fees
+- Players deposit entry fees when creating/joining games
+- Fees are held in escrow until game completion
+- Winner takes the prize pool (minus platform fees)
+
+#### Fee Structure
+```typescript
+// Example fee calculation
+const entryFee = 1_000_000; // 1 USDC per player
+const totalPrizePool = entryFee * 2; // 2 USDC
+const platformFee = totalPrizePool * 0.05; // 5% platform fee
+const winnerPayout = totalPrizePool - platformFee; // 1.9 USDC
+```
+
+### 7. Game States
+
+```typescript
+enum GameStatus {
+  WaitingForPlayer,  // Created, waiting for opponent
+  InProgress,        // Both players joined, game active
+  Finished,          // Game completed normally
+  Cancelled,         // Creator cancelled before opponent joined
+  Disputed,          // Under review (future feature)
+  TimedOut,          // Player ran out of time
+}
+```
+
+### 8. Draw Mechanics
+
+The system supports various draw conditions:
+
+- **Draw by Agreement**: Players can offer and accept draws
+- **Stalemate**: Automatic detection when no legal moves available
+- **Fifty-Move Rule**: Automatic draw after 50 moves without capture/pawn move
+- **Threefold Repetition**: Automatic draw on position repetition
+- **Insufficient Material**: Automatic draw when checkmate impossible
+
+### 9. Error Handling
+
+The SDK provides comprehensive error handling:
+
+```typescript
+try {
+  const { instruction } = await chessSDK.makeMoveIx(moveParams);
+  await sendTransaction(rpc, [instruction], signer);
+} catch (error) {
+  if (error.code === 'InvalidMove') {
+    console.log('Invalid chess move');
+  } else if (error.code === 'NotPlayerTurn') {
+    console.log('Not your turn');
+  }
+}
+```
+
+### 10. PDA (Program Derived Address) Structure
+
+The program uses several PDAs for account management:
+
+```typescript
+// Game Account PDA
+["game", integrator_id, game_id] -> GameAccount
+
+// Token Vault PDA  
+["token_vault", token_mint, game_account] -> TokenVault
+
+// Move History PDA
+["move_history", game_account] -> MoveHistory
+
+// Game Authority PDA
+["game_authority"] -> GameAuthority
+```
+
+## SDK Design Principles
+
+### 1. Type Safety
+Full TypeScript support with comprehensive type definitions for all game states and operations.
+
+### 2. Instruction-Based Architecture
+Each SDK method returns Solana instructions that can be composed into transactions.
+
+### 3. Flexible Integration
+Supports various wallet adapters and RPC providers through standardized interfaces.
+
+### 4. Error Prevention
+Extensive validation and clear error messages to prevent common integration mistakes.
+
+## Next Steps
+
+- [Program Overview](/program/overview) - Deep dive into the Solana program
+- [SDK API Reference](/sdk/api-reference) - Complete SDK documentation
+- [Integration Guide](/guides/integration-guide) - Build a complete chess application

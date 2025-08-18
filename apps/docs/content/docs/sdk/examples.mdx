@@ -1,0 +1,499 @@
+---
+title: SDK Examples
+description: Practical examples for using the Solana Chess Game SDK
+---
+
+# SDK Examples
+
+This page provides practical examples for common use cases with the Solana Chess Game SDK.
+
+## Basic Setup
+
+### Initialize SDK and RPC
+
+```typescript
+import { ChessGameSDK, ChessUtils } from "@checkmate/sdk";
+import { Rpc, KeyPairSigner, address } from "@solana/kit";
+
+// Initialize RPC connection
+const rpc = new Rpc("https://api.mainnet-beta.solana.com");
+
+// Initialize SDK
+const chessSDK = new ChessGameSDK();
+const chessUtils = new ChessUtils();
+
+// Your wallet signer
+const signer = /* your wallet's signer implementation */;
+```
+
+### Environment Configuration
+
+```typescript
+// Configuration constants
+const INTEGRATOR_ID = address("YourIntegratorId");
+const TOKEN_MINT = address("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"); // USDC
+const FEE_VAULT = address("YourFeeVaultAddress");
+```
+
+## Complete Game Flow
+
+### 1. Create a Game
+
+```typescript
+async function createGame() {
+  try {
+    const createParams = {
+      rpc,
+      creator: signer,
+      integratorId: INTEGRATOR_ID,
+      tokenMint: TOKEN_MINT,
+      entryFee: BigInt(1_000_000), // 1 USDC
+      timeControl: {
+        initialTime: 600, // 10 minutes
+        increment: 5, // 5 seconds increment
+        moveTimeLimit: null,
+      },
+      ratedGame: true,
+      allowDrawOffers: true,
+    };
+
+    const { instruction, gameId, gameAccountAddress } = 
+      await chessSDK.createGameIx(createParams);
+
+    // Build and send transaction
+    const signature = await buildAndSendTransaction(
+      rpc, 
+      [instruction], 
+      signer
+    );
+
+    console.log(`Game created with ID: ${gameId}`);
+    console.log(`Game account: ${gameAccountAddress}`);
+    console.log(`Transaction: ${signature}`);
+
+    return { gameId, gameAccountAddress };
+  } catch (error) {
+    console.error("Failed to create game:", error);
+    throw error;
+  }
+}
+```
+
+### 2. Join a Game
+
+```typescript
+async function joinGame(gameId: bigint) {
+  try {
+    const joinParams = {
+      player: signer,
+      gameId,
+      integratorId: INTEGRATOR_ID,
+      tokenMint: TOKEN_MINT,
+    };
+
+    const { instruction, gameAccountAddress } = 
+      await chessSDK.joinGameIx(joinParams);
+
+    const signature = await buildAndSendTransaction(
+      rpc, 
+      [instruction], 
+      signer
+    );
+
+    console.log("Successfully joined game as black player");
+    console.log(`Transaction: ${signature}`);
+
+    return gameAccountAddress;
+  } catch (error) {
+    console.error("Failed to join game:", error);
+    throw error;
+  }
+}
+```
+
+### 3. Make Moves
+
+```typescript
+import { none, some } from "@solana/kit";
+import { PieceType } from "@checkmate/sdk";
+
+async function makeMove(
+  gameId: bigint, 
+  fromSquare: string, 
+  toSquare: string,
+  promotionPiece?: PieceType
+) {
+  try {
+    const moveParams = {
+      player: signer,
+      gameId,
+      integratorId: INTEGRATOR_ID,
+      fromSquare,
+      toSquare,
+      promotionPiece: promotionPiece ? some(promotionPiece) : none(),
+    };
+
+    const { instruction } = await chessSDK.makeMoveIx(moveParams);
+
+    const signature = await buildAndSendTransaction(
+      rpc, 
+      [instruction], 
+      signer
+    );
+
+    console.log(`Move ${fromSquare} to ${toSquare} completed`);
+    console.log(`Transaction: ${signature}`);
+
+    return signature;
+  } catch (error) {
+    console.error("Failed to make move:", error);
+    throw error;
+  }
+}
+
+// Example moves
+await makeMove(gameId, "e2", "e4"); // Pawn to e4
+await makeMove(gameId, "g1", "f3"); // Knight to f3
+await makeMove(gameId, "a7", "a8", PieceType.Queen); // Pawn promotion
+```
+
+## Advanced Examples
+
+### Game State Monitoring
+
+```typescript
+import { fetchGameAccount } from "@checkmate/sdk";
+
+async function monitorGameState(gameAccountAddress: Address) {
+  try {
+    const gameAccount = await fetchGameAccount(rpc, gameAccountAddress);
+    
+    if (gameAccount.exists) {
+      const game = gameAccount.data;
+      
+      console.log("Game Status:", game.status);
+      console.log("Current Turn:", game.currentTurn);
+      console.log("Move Count:", game.moveCount);
+      
+      // Parse board state
+      const pieces = chessUtils.parseBoard(game.boardState);
+      console.log("Active Pieces:", pieces.length);
+      
+      // Check game result
+      if (game.result) {
+        console.log("Game Result:", game.result);
+        console.log("Winner:", game.winner);
+      }
+      
+      // Display board
+      chessUtils.displayBoard(game.boardState);
+    }
+  } catch (error) {
+    console.error("Failed to fetch game state:", error);
+  }
+}
+
+// Monitor game every 5 seconds
+setInterval(() => {
+  monitorGameState(gameAccountAddress);
+}, 5000);
+```
+
+### Move Validation
+
+```typescript
+async function validateAndMakeMove(
+  gameAccountAddress: Address,
+  fromSquare: string,
+  toSquare: string
+) {
+  try {
+    // Fetch current game state
+    const gameAccount = await fetchGameAccount(rpc, gameAccountAddress);
+    
+    if (!gameAccount.exists) {
+      throw new Error("Game not found");
+    }
+    
+    const game = gameAccount.data;
+    
+    // Convert square notation to indices
+    const fromIndex = chessUtils.squareToIndex(fromSquare);
+    const toIndex = chessUtils.squareToIndex(toSquare);
+    
+    // Validate move
+    const isValid = chessUtils.isValidMove(
+      game.boardState,
+      fromIndex,
+      toIndex,
+      game.currentTurn
+    );
+    
+    if (!isValid) {
+      throw new Error(`Invalid move: ${fromSquare} to ${toSquare}`);
+    }
+    
+    // Check if move leaves king in check
+    const leavesKingInCheck = chessUtils.wouldLeaveKingInCheck(
+      game.boardState,
+      fromIndex,
+      toIndex,
+      game.currentTurn
+    );
+    
+    if (leavesKingInCheck) {
+      throw new Error("Move would leave king in check");
+    }
+    
+    // Make the move
+    return await makeMove(game.gameId, fromSquare, toSquare);
+  } catch (error) {
+    console.error("Move validation failed:", error);
+    throw error;
+  }
+}
+```
+
+### Draw System
+
+```typescript
+// Offer a draw
+async function offerDraw(gameId: bigint) {
+  try {
+    const drawParams = {
+      player: signer,
+      gameId,
+      integratorId: INTEGRATOR_ID,
+    };
+
+    const { instruction } = await chessSDK.offerDrawIx(drawParams);
+    
+    const signature = await buildAndSendTransaction(
+      rpc, 
+      [instruction], 
+      signer
+    );
+    
+    console.log("Draw offer sent");
+    return signature;
+  } catch (error) {
+    console.error("Failed to offer draw:", error);
+    throw error;
+  }
+}
+
+// Accept a draw offer
+async function acceptDraw(gameId: bigint) {
+  try {
+    const acceptParams = {
+      player: signer,
+      gameId,
+      integratorId: INTEGRATOR_ID,
+    };
+
+    const { instruction } = await chessSDK.acceptDrawIx(acceptParams);
+    
+    const signature = await buildAndSendTransaction(
+      rpc, 
+      [instruction], 
+      signer
+    );
+    
+    console.log("Draw accepted - game ended");
+    return signature;
+  } catch (error) {
+    console.error("Failed to accept draw:", error);
+    throw error;
+  }
+}
+
+// Reject a draw offer
+async function rejectDraw(gameId: bigint) {
+  try {
+    const rejectParams = {
+      player: signer,
+      gameId,
+      integratorId: INTEGRATOR_ID,
+    };
+
+    const { instruction } = await chessSDK.rejectDrawIx(rejectParams);
+    
+    const signature = await buildAndSendTransaction(
+      rpc, 
+      [instruction], 
+      signer
+    );
+    
+    console.log("Draw offer rejected");
+    return signature;
+  } catch (error) {
+    console.error("Failed to reject draw:", error);
+    throw error;
+  }
+}
+```
+
+### Prize Management
+
+```typescript
+// Claim winnings after game ends
+async function claimWinnings(gameId: bigint) {
+  try {
+    const claimParams = {
+      rpc,
+      player: signer,
+      gameId,
+      integratorId: INTEGRATOR_ID,
+      tokenMint: TOKEN_MINT,
+    };
+
+    const { instruction } = await chessSDK.claimWinningsIx(claimParams);
+    
+    const signature = await buildAndSendTransaction(
+      rpc, 
+      [instruction], 
+      signer
+    );
+    
+    console.log("Winnings claimed successfully!");
+    return signature;
+  } catch (error) {
+    console.error("Failed to claim winnings:", error);
+    throw error;
+  }
+}
+
+// Cancel game (only creator, before anyone joins)
+async function cancelGame(gameId: bigint) {
+  try {
+    const cancelParams = {
+      creator: signer,
+      gameId,
+      integratorId: INTEGRATOR_ID,
+      tokenMint: TOKEN_MINT,
+    };
+
+    const { instruction } = await chessSDK.cancelGameIx(cancelParams);
+    
+    const signature = await buildAndSendTransaction(
+      rpc, 
+      [instruction], 
+      signer
+    );
+    
+    console.log("Game cancelled and entry fee refunded");
+    return signature;
+  } catch (error) {
+    console.error("Failed to cancel game:", error);
+    throw error;
+  }
+}
+```
+
+## Error Handling Patterns
+
+### Comprehensive Error Handling
+
+```typescript
+import { ChessError } from "@checkmate/sdk";
+
+async function robustGameOperation(operation: () => Promise<any>) {
+  try {
+    return await operation();
+  } catch (error) {
+    if (error instanceof ChessError) {
+      switch (error.code) {
+        case "GameNotFound":
+          console.error("Game does not exist");
+          break;
+        case "InvalidMove":
+          console.error("Move is not legal:", error.message);
+          break;
+        case "NotPlayerTurn":
+          console.error("It's not your turn");
+          break;
+        case "GameAlreadyEnded":
+          console.error("Game has already ended");
+          break;
+        case "InsufficientFunds":
+          console.error("Not enough tokens for entry fee");
+          break;
+        default:
+          console.error("Chess game error:", error.message);
+      }
+    } else {
+      console.error("Unexpected error:", error);
+    }
+    throw error;
+  }
+}
+
+// Usage
+await robustGameOperation(() => makeMove(gameId, "e2", "e4"));
+```
+
+### Transaction Helper
+
+```typescript
+import { 
+  TransactionInstruction, 
+  TransactionSigner,
+  sendAndConfirmTransaction 
+} from "@solana/kit";
+
+async function buildAndSendTransaction(
+  rpc: Rpc,
+  instructions: TransactionInstruction[],
+  signer: TransactionSigner,
+  options?: {
+    skipPreflight?: boolean;
+    commitment?: string;
+  }
+) {
+  try {
+    const signature = await sendAndConfirmTransaction(
+      rpc,
+      instructions,
+      signer,
+      options
+    );
+    
+    console.log(`Transaction confirmed: ${signature}`);
+    return signature;
+  } catch (error) {
+    console.error("Transaction failed:", error);
+    throw error;
+  }
+}
+```
+
+## Testing Examples
+
+### Unit Test Example
+
+```typescript
+import { describe, it, expect } from "vitest";
+import { ChessUtils } from "@checkmate/sdk";
+
+describe("ChessUtils", () => {
+  const utils = new ChessUtils();
+  
+  it("should convert square notation correctly", () => {
+    expect(utils.squareToIndex("a1")).toBe(0);
+    expect(utils.squareToIndex("h8")).toBe(63);
+    expect(utils.squareToIndex("e4")).toBe(28);
+    
+    expect(utils.indexToSquare(0)).toBe("a1");
+    expect(utils.indexToSquare(63)).toBe("h8");
+    expect(utils.indexToSquare(28)).toBe("e4");
+  });
+  
+  it("should identify light and dark squares", () => {
+    expect(utils.isLightSquare(0)).toBe(true); // a1
+    expect(utils.isLightSquare(1)).toBe(false); // b1
+    expect(utils.isLightSquare(63)).toBe(false); // h8
+  });
+});
+```
+
+These examples provide a comprehensive foundation for integrating the Solana Chess Game SDK into your application. Remember to handle errors appropriately and test your integration thoroughly before deploying to production.

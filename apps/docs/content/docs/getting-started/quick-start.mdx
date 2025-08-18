@@ -1,0 +1,182 @@
+---
+title: Quick Start
+description: Create your first chess game in 5 minutes
+---
+
+# Quick Start Guide
+
+Get up and running with the Chess Game SDK in 5 minutes.
+
+## 1. Setup
+
+```typescript
+import { ChessGameSDK } from "@checkmate/sdk";
+import { Rpc, address } from "@solana/kit";
+
+// Initialize RPC and SDK
+const rpc = new Rpc("https://api.devnet.solana.com");
+const chessSDK = new ChessGameSDK();
+
+// Your wallet signer
+const signer = /* your wallet signer */;
+```
+
+## 2. Create a Game
+
+```typescript
+const createParams = {
+  rpc,
+  creator: signer,
+  integratorId: address("YourIntegratorId"),
+  tokenMint: address("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"), // USDC
+  entryFee: BigInt(1_000_000), // 1 USDC
+  timeControl: {
+    initialTime: 600, // 10 minutes
+    increment: 5,     // 5 seconds per move
+    moveTimeLimit: null,
+  },
+  ratedGame: true,
+  allowDrawOffers: true,
+};
+
+const { instruction, gameId, gameAccountAddress } = 
+  await chessSDK.createGameIx(createParams);
+
+// Send transaction
+const signature = await sendTransaction(rpc, [instruction], signer);
+console.log(`Game created with ID: ${gameId}`);
+```
+
+## 3. Join a Game
+
+```typescript
+const joinParams = {
+  player: signer,
+  gameId: BigInt(1),
+  integratorId: address("YourIntegratorId"),
+  tokenMint: address("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"),
+};
+
+const { instruction } = await chessSDK.joinGameIx(joinParams);
+const signature = await sendTransaction(rpc, [instruction], signer);
+console.log("Joined game as black player");
+```
+
+## 4. Make a Move
+
+```typescript
+const moveParams = {
+  player: signer,
+  gameId: BigInt(1),
+  integratorId: address("YourIntegratorId"),
+  fromSquare: "e2", // or square index: 12
+  toSquare: "e4",   // or square index: 28
+  promotionPiece: undefined, // Only for pawn promotion
+};
+
+const { instruction } = await chessSDK.makeMoveIx(moveParams);
+const signature = await sendTransaction(rpc, [instruction], signer);
+console.log("Move made: e2 to e4");
+```
+
+## 5. Claim Winnings
+
+When the game ends, the winner can claim the prize pool:
+
+```typescript
+const claimParams = {
+  rpc,
+  player: signer,
+  gameId: BigInt(1),
+  integratorId: address("YourIntegratorId"),
+  tokenMint: address("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"),
+};
+
+const { instruction } = await chessSDK.claimWinningsIx(claimParams);
+const signature = await sendTransaction(rpc, [instruction], signer);
+console.log("Winnings claimed!");
+```
+
+## Helper Function
+
+Here's a utility function for sending transactions:
+
+```typescript
+import { 
+  TransactionSigner, 
+  Instruction, 
+  Rpc,
+  createTransaction,
+  signTransaction,
+  sendAndConfirmTransaction
+} from "@solana/kit";
+
+async function sendTransaction(
+  rpc: Rpc,
+  instructions: Instruction[],
+  signer: TransactionSigner
+): Promise<string> {
+  const transaction = createTransaction({
+    instructions,
+    feePayer: signer.address,
+  });
+  
+  const signedTransaction = await signTransaction([signer], transaction);
+  const signature = await sendAndConfirmTransaction(rpc, signedTransaction);
+  
+  return signature;
+}
+```
+
+## Complete Example
+
+```typescript
+import { ChessGameSDK } from "@checkmate/sdk";
+import { Rpc, address } from "@solana/kit";
+
+async function playChess() {
+  const rpc = new Rpc("https://api.devnet.solana.com");
+  const chessSDK = new ChessGameSDK();
+  
+  // Create game
+  const { instruction: createIx, gameId } = await chessSDK.createGameIx({
+    rpc,
+    creator: player1Signer,
+    integratorId: address("YourIntegratorId"),
+    tokenMint: address("USDC_MINT"),
+    entryFee: BigInt(1_000_000),
+  });
+  
+  await sendTransaction(rpc, [createIx], player1Signer);
+  
+  // Join game
+  const { instruction: joinIx } = await chessSDK.joinGameIx({
+    player: player2Signer,
+    gameId,
+    integratorId: address("YourIntegratorId"),
+    tokenMint: address("USDC_MINT"),
+  });
+  
+  await sendTransaction(rpc, [joinIx], player2Signer);
+  
+  // Make first move
+  const { instruction: moveIx } = await chessSDK.makeMoveIx({
+    player: player1Signer, // White goes first
+    gameId,
+    integratorId: address("YourIntegratorId"),
+    fromSquare: "e2",
+    toSquare: "e4",
+  });
+  
+  await sendTransaction(rpc, [moveIx], player1Signer);
+  
+  console.log("Chess game started! White played e2-e4");
+}
+```
+
+## Next Steps
+
+- [Basic Concepts](/getting-started/concepts) - Understand core concepts
+- [SDK API Reference](/sdk/api-reference) - Complete API documentation
+- [Game Mechanics](/guides/game-mechanics) - Learn chess rules implementation
+- [Integration Guide](/guides/integration-guide) - Build a complete chess app

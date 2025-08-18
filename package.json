@@ -7,14 +7,32 @@
     "dev:web": "turbo run dev --filter=web",
     "dev:indexer": "turbo run dev --filter=indexer",
     "lint": "turbo run lint",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "prepare": "husky install",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
     "test": "turbo run test"
   },
   "devDependencies": {
+    "husky": "^8.0.0",
+    "lint-staged": "^13.1.0",
     "prettier": "^2.6.2",
     "turbo": "^2.5.4",
     "typescript": "^5.7.3"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "prettier --write"
+    ],
+    "*.{md,mdx,mjs,yml,yaml,css}": [
+      "prettier --write"
+    ],
+    "*.toml": [
+      "taplo format"
+    ],
+    "*.rs": [
+      "cargo fmt --"
+    ]
   },
   "packageManager": "pnpm@10.0.0"
 }

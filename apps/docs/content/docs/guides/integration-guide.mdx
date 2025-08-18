@@ -1,0 +1,426 @@
+---
+title: Integration Guide
+description: Complete guide for integrating the Solana Chess Game SDK into your application
+---
+
+# Integration Guide
+
+This comprehensive guide explains how to integrate the Solana Chess Game SDK into your own game client or dApp — from installing the SDK to creating games, joining, making moves, and handling results.
+
+## Prerequisites
+
+Before starting, ensure you have:
+- Node.js 16+ installed
+- Basic knowledge of TypeScript/JavaScript
+- Understanding of Solana development
+- A Solana wallet for testing
+
+## Installation
+
+Install the SDK package in your TypeScript/JavaScript project:
+
+```bash
+npm install @checkmate/sdk @solana/kit @solana-program/token
+```
+
+Or with Yarn:
+
+```bash
+yarn add @checkmate/sdk @solana/kit @solana-program/token
+```
+
+Or with pnpm:
+
+```bash
+pnpm add @checkmate/sdk @solana/kit @solana-program/token
+```
+
+## SDK Initialization
+
+Import the SDK and create an instance:
+
+```typescript
+import { ChessGameSDK } from "@checkmate/sdk";
+import { Rpc, KeyPairSigner, createNoopSigner, address } from "@solana/kit";
+
+// Create RPC clients for both standard Solana and Ephemeral Rollup
+const rpc = new Rpc("https://api.mainnet-beta.solana.com");
+const erRpc = new Rpc("https://api.rollup.example.com"); // Ephemeral Rollup RPC
+
+// Create a signer from your wallet
+const signer = /* your wallet's signer implementation */;
+
+// Initialize the SDK
+const chessSDK = new ChessGameSDK();
+```
+
+<Callout type="info">
+  In production, integrate with your Solana wallet adapter that supports @solana/kit.
+</Callout>
+
+## Integrator Setup (Admin Only)
+
+The admin must run this once to set up an integrator configuration:
+
+```typescript
+import { address } from "@solana/kit";
+
+const params = {
+  integrator: signer, // TransactionSigner
+  integratorId: address("YourIntegratorId"), // Address
+  feeBasisPoints: 500, // 5%
+  feeVault: address("YourFeeVaultAddress"), // Address
+};
+
+const { instruction, integratorConfigPDA } =
+  await chessSDK.initializeIntegratorIx(params);
+
+// Build and send the transaction
+const signature = await buildAndSendTransaction(rpc, [instruction], signer);
+
+console.log(`Integrator config created at: ${integratorConfigPDA}`);
+```
+
+<Callout type="warning">
+  Only run this ONCE per integrator setup.
+</Callout>
+
+## Game Management
+
+### Creating a New Game
+
+Any player can create a new game:
+
+```typescript
+import { address } from "@solana/kit";
+
+const createParams = {
+  rpc, // Rpc<GetAccountInfoApi>
+  creator: signer, // TransactionSigner
+  integratorId: address("YourIntegratorId"), // Address
+  tokenMint: address("TokenMintAddress"), // Address, USDC address
+  entryFee: BigInt(1_000_000), // 1 USDC as bigint
+  timeControl: {
+    initialTime: 600, // 10 minutes
+    increment: 5, // 5 seconds increment
+    moveTimeLimit: null,
+  },
+  ratedGame: true,
+  allowDrawOffers: true,
+};
+
+const { instruction, gameId, gameAccountAddress } = await chessSDK.createGameIx(
+  createParams
+);
+
+// Build and send the transaction
+const signature = await buildAndSendTransaction(rpc, [instruction], signer);
+
+console.log(`Game created with ID: ${gameId}`);
+console.log(`Game account address: ${gameAccountAddress}`);
+```
+
+### Joining an Existing Game
+
+Players join open games by ID:
+
+```typescript
+import { address } from "@solana/kit";
+
+const joinParams = {
+  player: signer, // TransactionSigner
+  gameId: BigInt(1), // bigint
+  integratorId: address("YourIntegratorId"), // Address
+  tokenMint: address("TokenMintAddress"), // Address
+};
+
+const { instruction, gameAccountAddress } = await chessSDK.joinGameIx(
+  joinParams
+);
+
+// Build and send the transaction
+const signature = await buildAndSendTransaction(rpc, [instruction], signer);
+
+console.log("Joined game as black player");
+```
+
+## Gameplay
+
+### Making Moves
+
+Handle player turns and move execution:
+
+```typescript
+import { none, some } from "@solana/kit";
+
+const moveParams = {
+  player: signer, // TransactionSigner
+  gameId: BigInt(1), // bigint
+  integratorId: address("YourIntegratorId"), // Address
+  fromSquare: "e2", // Can be string notation or number index
+  toSquare: "e4", // Can be string notation or number index
+  promotionPiece: none(), // Optional: some(PieceType.Queen) for promotion
+};
+
+const { instruction } = await chessSDK.makeMoveIx(moveParams);
+
+// Build and send the transaction
+const signature = await buildAndSendTransaction(rpc, [instruction], signer);
+```
+
+### Claiming Winnings
+
+When a game ends, the winner (or both, if drawn) can claim the prize pool:
+
+```typescript
+const claimParams = {
+  rpc, // Rpc<GetAccountInfoApi>
+  player: signer, // TransactionSigner
+  gameId: BigInt(1), // bigint
+  integratorId: address("YourIntegratorId"), // Address
+  tokenMint: address("TokenMintAddress"), // Address
+};
+
+const { instruction } = await chessSDK.claimWinningsIx(claimParams);
+
+// Build and send the transaction
+const signature = await buildAndSendTransaction(rpc, [instruction], signer);
+
+console.log("Winnings claimed!");
+```
+
+## Draw System and Game Control
+
+### Offering a Draw
+
+```typescript
+const drawParams = {
+  player: signer, // TransactionSigner
+  gameId: BigInt(1), // bigint
+  integratorId: address("YourIntegratorId"), // Address
+};
+
+const { instruction } = await chessSDK.offerDrawIx(drawParams);
+
+// Build and send the transaction
+const signature = await buildAndSendTransaction(rpc, [instruction], signer);
+```
+
+### Accepting a Draw
+
+```typescript
+const acceptParams = {
+  player: signer, // TransactionSigner
+  gameId: BigInt(1), // bigint
+  integratorId: address("YourIntegratorId"), // Address
+};
+
+const { instruction } = await chessSDK.acceptDrawIx(acceptParams);
+
+// Build and send the transaction
+const signature = await buildAndSendTransaction(rpc, [instruction], signer);
+```
+
+### Rejecting a Draw
+
+```typescript
+const rejectParams = {
+  player: signer, // TransactionSigner
+  gameId: BigInt(1), // bigint
+  integratorId: address("YourIntegratorId"), // Address
+};
+
+const { instruction } = await chessSDK.rejectDrawIx(rejectParams);
+
+// Build and send the transaction
+const signature = await buildAndSendTransaction(rpc, [instruction], signer);
+```
+
+### Forfeiting a Game
+
+```typescript
+const forfeitParams = {
+  player: signer, // TransactionSigner
+  gameId: BigInt(1), // bigint
+  integratorId: address("YourIntegratorId"), // Address
+};
+
+const { instruction } = await chessSDK.forfeitGameIx(forfeitParams);
+
+// Build and send the transaction
+const signature = await buildAndSendTransaction(rpc, [instruction], signer);
+```
+
+## Game State Management
+
+### Fetching Game State
+
+Retrieve current game state to display the board:
+
+```typescript
+import { getGameAccountPDA, fetchGameAccount } from "@checkmate/sdk";
+
+// Get the game account PDA
+const [gameAccountPDA] = await getGameAccountPDA(
+  address("YourIntegratorId"),
+  BigInt(1)
+);
+
+// Fetch the game account data
+// Use the appropriate RPC based on game status (see Magicblock section)
+const gameAccount = await fetchGameAccount(rpc, gameAccountPDA);
+
+// Access the game data
+const gameData = gameAccount.data;
+
+console.log("Game status:", gameData.gameStatus);
+console.log("Current turn:", gameData.currentTurn);
+console.log("Board state:", gameData.board);
+```
+
+### Magicblock Ephemeral Rollup Integration
+
+For optimal gaming experience, the program integrates with [Magicblock's Ephemeral Rollup](https://docs.magicblock.gg/pages/get-started/introduction/ephemeral-rollup):
+
+```typescript
+// Check game status and use appropriate RPC
+const [gameAccountPDA] = await getGameAccountPDA(
+  address("YourIntegratorId"),
+  BigInt(1)
+);
+
+// First try with standard RPC
+const maybeGameAccount = await fetchGameAccount(rpc, gameAccountPDA);
+
+// If game is in progress, use Ephemeral Rollup RPC
+if (
+  maybeGameAccount.exists &&
+  maybeGameAccount.data.gameStatus === GameStatus.InProgress
+) {
+  // Use Ephemeral Rollup RPC
+  const gameAccount = await fetchGameAccount(erRpc, gameAccountPDA);
+  // Process game data...
+} else {
+  // Use standard RPC data
+  // Process game data...
+}
+```
+
+<Callout type="info">
+  **Key Points:**
+  - When the second player joins, the game status changes to **InProgress** and the GameAccount is delegated to Ephemeral Rollup
+  - During gameplay, use the Ephemeral Rollup RPC to read game data
+  - When the game finishes, the GameAccount is committed back to Solana and you can use the standard RPC
+  - Always check game status to determine the correct RPC endpoint
+</Callout>
+
+## Move Validation
+
+Validate legal moves before allowing player actions:
+
+```typescript
+import { ChessUtils } from "@checkmate/sdk";
+
+// Create a chess utils instance
+const utils = new ChessUtils();
+
+// Get legal moves from the current board state
+const legalMoves = utils.getLegalMoves(gameData.board, gameData.currentTurn);
+
+// Get legal moves for a specific piece (e2 square)
+const e2Index = utils.squareToIndex("e2");
+const legalMovesFromE2 = legalMoves.filter((move) => move.from === e2Index);
+
+console.log(
+  "Legal moves from e2:",
+  legalMovesFromE2.map((m) => utils.indexToSquare(m.to))
+);
+```
+
+## Utility Functions
+
+Leverage built-in ChessUtils for common operations:
+
+```typescript
+import { ChessUtils } from "@checkmate/sdk";
+
+const utils = new ChessUtils();
+
+// Convert between square notation and indices
+const index = utils.squareToIndex("e4"); // 28
+const notation = utils.indexToSquare(28); // "e4"
+
+// Get piece information
+const piece = utils.getPieceAt(gameData.board, index);
+console.log(`Piece at e4: ${piece?.type} (${piece?.color})`);
+
+// Display board in console
+utils.displayBoard(gameData.board, "Current Position");
+```
+
+## Error Handling
+
+Implement robust error handling for all SDK operations:
+
+```typescript
+import { ChessGameError, GameNotFoundError } from "@checkmate/sdk";
+
+try {
+  const { instruction } = await chessSDK.makeMoveIx({
+    player: signer,
+    gameId: BigInt(1),
+    integratorId: address("YourIntegratorId"),
+    fromSquare: "e2",
+    toSquare: "e5", // Invalid move
+  });
+
+  // Build and send transaction...
+} catch (error) {
+  if (error instanceof GameNotFoundError) {
+    console.error("Game not found:", error.message);
+  } else if (error instanceof ChessGameError) {
+    console.error("Chess game error:", error.message);
+  } else {
+    console.error("Unknown error:", error);
+  }
+}
+```
+
+## Best Practices
+
+### Transaction Building
+
+- Always use proper transaction builders
+- Handle transaction failures gracefully
+- Implement retry logic for network issues
+- Monitor transaction confirmations
+
+### State Management
+
+- Cache game state locally for better UX
+- Implement real-time updates using WebSocket connections
+- Validate moves client-side before sending transactions
+- Handle network latency appropriately
+
+### Security Considerations
+
+- Validate all user inputs
+- Never trust client-side move validation alone
+- Implement proper wallet connection handling
+- Use secure RPC endpoints
+
+### Performance Optimization
+
+- Batch multiple operations when possible
+- Use appropriate RPC endpoints based on game status
+- Implement efficient board rendering
+- Cache frequently accessed data
+
+## Next Steps
+
+After completing this integration guide:
+
+1. Review the [Game Mechanics](/docs/guides/game-mechanics) guide for detailed gameplay rules
+2. Check out [Best Practices](/docs/guides/best-practices) for production deployment
+3. Explore the [API Reference](/docs/sdk/api-reference) for complete method documentation
+4. See [Examples](/docs/sdk/examples) for more implementation patterns

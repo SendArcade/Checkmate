@@ -1,0 +1,471 @@
+---
+title: SDK Utilities
+description: Utility functions and helpers provided by the Solana Chess Game SDK
+---
+
+# SDK Utilities
+
+The `ChessUtils` class provides a comprehensive set of utility functions for chess game operations, board analysis, and data conversion.
+
+## ChessUtils Class
+
+### Import and Initialize
+
+```typescript
+import { ChessUtils } from "@checkmate/sdk";
+
+const chessUtils = new ChessUtils();
+```
+
+## Square Operations
+
+### Square Notation Conversion
+
+```typescript
+// Convert chess notation to array index
+const index = chessUtils.squareToIndex("e4"); // Returns 28
+const square = chessUtils.indexToSquare(28); // Returns "e4"
+
+// Get file and rank information
+const { file, rank } = chessUtils.getFileRank(28);
+// file: 4 (e-file), rank: 3 (4th rank, 0-indexed)
+
+// Check square color
+const isLight = chessUtils.isLightSquare(28); // Returns true
+```
+
+### Square Properties
+
+```typescript
+// Check if square is light or dark
+function analyzeSquare(square: string) {
+  const index = chessUtils.squareToIndex(square);
+  const { file, rank } = chessUtils.getFileRank(index);
+  const isLight = chessUtils.isLightSquare(index);
+  
+  console.log(`Square ${square}:`);
+  console.log(`  Index: ${index}`);
+  console.log(`  File: ${file} (${String.fromCharCode(97 + file)})`);
+  console.log(`  Rank: ${rank + 1}`);
+  console.log(`  Color: ${isLight ? 'Light' : 'Dark'}`);
+}
+
+analyzeSquare("e4");
+// Output:
+// Square e4:
+//   Index: 28
+//   File: 4 (e)
+//   Rank: 4
+//   Color: Light
+```
+
+## Piece Operations
+
+### Piece Information Extraction
+
+```typescript
+// Extract piece information from encoded byte
+function analyzePiece(pieceByte: number) {
+  const type = chessUtils.getPieceType(pieceByte);
+  const color = chessUtils.getPieceColor(pieceByte);
+  const symbol = chessUtils.getPieceSymbol(pieceByte);
+  const name = chessUtils.getPieceName(pieceByte);
+  
+  return { type, color, symbol, name };
+}
+
+// Example: White queen (encoded as 0x15)
+const queenInfo = analyzePiece(0x15);
+// {
+//   type: PieceType.Queen,
+//   color: PlayerColor.White,
+//   symbol: "♕",
+//   name: "white queen"
+// }
+```
+
+### Piece Encoding
+
+```typescript
+import { PieceType, PlayerColor } from "@checkmate/sdk";
+
+// Encode piece type and color into byte
+const whitePawn = chessUtils.encodePiece(PieceType.Pawn, PlayerColor.White);
+const blackKing = chessUtils.encodePiece(PieceType.King, PlayerColor.Black);
+
+console.log(`White pawn: 0x${whitePawn.toString(16)}`); // 0x11
+console.log(`Black king: 0x${blackKing.toString(16)}`); // 0x26
+```
+
+## Board Operations
+
+### Board State Parsing
+
+```typescript
+import { ReadonlyUint8Array } from "@solana/kit";
+
+// Parse board state into structured pieces array
+function parseBoardState(boardState: ReadonlyUint8Array) {
+  const pieces = chessUtils.parseBoard(boardState);
+  
+  console.log(`Found ${pieces.length} pieces on board:`);
+  pieces.forEach(piece => {
+    const square = chessUtils.indexToSquare(piece.square);
+    console.log(`${piece.color} ${piece.type} on ${square} (${piece.symbol})`);
+  });
+  
+  return pieces;
+}
+```
+
+### Board Display
+
+```typescript
+// Display board in console (for debugging)
+function displayBoard(boardState: number[]) {
+  chessUtils.displayBoard(boardState);
+  // Outputs ASCII representation:
+  //   a b c d e f g h
+  // 8 ♜ ♞ ♝ ♛ ♚ ♝ ♞ ♜ 8
+  // 7 ♟ ♟ ♟ ♟ ♟ ♟ ♟ ♟ 7
+  // 6 . . . . . . . . 6
+  // ...
+}
+```
+
+### Piece Access
+
+```typescript
+// Get piece at specific square
+function getPieceAt(boardState: number[], square: string) {
+  const index = chessUtils.squareToIndex(square);
+  const piece = chessUtils.getPieceAt(boardState, index);
+  
+  if (piece) {
+    console.log(`Piece at ${square}: ${piece.color} ${piece.type}`);
+    return piece;
+  } else {
+    console.log(`No piece at ${square}`);
+    return null;
+  }
+}
+```
+
+## Game State Analysis
+
+### Game State Parsing
+
+```typescript
+import { GameAccount } from "@checkmate/sdk";
+
+// Parse complete game state
+function parseGameState(gameAccount: GameAccount): GameState {
+  const gameState = chessUtils.parseGameState(gameAccount);
+  
+  console.log("Game State:");
+  console.log(`  Status: ${gameState.status}`);
+  console.log(`  Current Turn: ${gameState.currentTurn}`);
+  console.log(`  Move Count: ${gameState.moveCount}`);
+  console.log(`  White Player: ${gameState.whitePlayer}`);
+  console.log(`  Black Player: ${gameState.blackPlayer}`);
+  
+  if (gameState.timeControl) {
+    console.log(`  Time Control: ${gameState.timeControl.initialTime}s + ${gameState.timeControl.increment}s`);
+  }
+  
+  return gameState;
+}
+```
+
+### Legal Moves Generation
+
+```typescript
+// Get all legal moves for current player
+function getLegalMoves(boardState: number[], currentTurn: PlayerColor): LegalMove[] {
+  const legalMoves = chessUtils.getLegalMoves(boardState, currentTurn);
+  
+  console.log(`${legalMoves.length} legal moves available:`);
+  legalMoves.forEach(move => {
+    const from = chessUtils.indexToSquare(move.from);
+    const to = chessUtils.indexToSquare(move.to);
+    console.log(`  ${from} -> ${to}${move.isCapture ? ' (capture)' : ''}`);
+  });
+  
+  return legalMoves;
+}
+```
+
+## Move Validation
+
+### Basic Move Validation
+
+```typescript
+// Validate if a move is legal
+function validateMove(
+  boardState: number[],
+  fromSquare: string,
+  toSquare: string,
+  currentTurn: PlayerColor
+): boolean {
+  const fromIndex = chessUtils.squareToIndex(fromSquare);
+  const toIndex = chessUtils.squareToIndex(toSquare);
+  
+  const isValid = chessUtils.isValidMove(
+    boardState,
+    fromIndex,
+    toIndex,
+    currentTurn
+  );
+  
+  if (!isValid) {
+    console.log(`Invalid move: ${fromSquare} to ${toSquare}`);
+    return false;
+  }
+  
+  // Check if move would leave king in check
+  const wouldLeaveInCheck = chessUtils.wouldLeaveKingInCheck(
+    boardState,
+    fromIndex,
+    toIndex,
+    currentTurn
+  );
+  
+  if (wouldLeaveInCheck) {
+    console.log(`Move ${fromSquare} to ${toSquare} would leave king in check`);
+    return false;
+  }
+  
+  console.log(`Valid move: ${fromSquare} to ${toSquare}`);
+  return true;
+}
+```
+
+### Advanced Move Analysis
+
+```typescript
+// Analyze move consequences
+function analyzeMoveConsequences(
+  boardState: number[],
+  fromIndex: number,
+  toIndex: number,
+  currentTurn: PlayerColor
+) {
+  // Check if move is a capture
+  const targetPiece = chessUtils.getPieceAt(boardState, toIndex);
+  const isCapture = targetPiece !== null;
+  
+  // Check if move puts opponent in check
+  const putsInCheck = chessUtils.wouldPutOpponentInCheck(
+    boardState,
+    fromIndex,
+    toIndex,
+    currentTurn
+  );
+  
+  // Check if move is castling
+  const isCastling = chessUtils.isCastlingMove(
+    boardState,
+    fromIndex,
+    toIndex,
+    currentTurn
+  );
+  
+  // Check if move is en passant
+  const isEnPassant = chessUtils.isEnPassantMove(
+    boardState,
+    fromIndex,
+    toIndex,
+    currentTurn
+  );
+  
+  return {
+    isCapture,
+    putsInCheck,
+    isCastling,
+    isEnPassant,
+    capturedPiece: targetPiece
+  };
+}
+```
+
+## Helper Functions
+
+### Board Conversion
+
+```typescript
+// Convert between different board representations
+function convertBoardFormats() {
+  // From Uint8Array to number array
+  const uint8Board = new Uint8Array(64);
+  const numberBoard = Array.from(uint8Board);
+  
+  // From FEN string to board state (if implemented)
+  const fenString = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
+  // const boardFromFen = chessUtils.fenToBoard(fenString);
+  
+  // To algebraic notation
+  const moves = ["e2e4", "e7e5", "g1f3"];
+  const algebraicMoves = moves.map(move => {
+    const from = move.slice(0, 2);
+    const to = move.slice(2, 4);
+    return `${from}-${to}`;
+  });
+}
+```
+
+### Square Utilities
+
+```typescript
+// Utility functions for square operations
+class SquareUtils {
+  static getDistance(square1: string, square2: string): number {
+    const index1 = chessUtils.squareToIndex(square1);
+    const index2 = chessUtils.squareToIndex(square2);
+    
+    const { file: f1, rank: r1 } = chessUtils.getFileRank(index1);
+    const { file: f2, rank: r2 } = chessUtils.getFileRank(index2);
+    
+    return Math.max(Math.abs(f1 - f2), Math.abs(r1 - r2));
+  }
+  
+  static isAdjacent(square1: string, square2: string): boolean {
+    return this.getDistance(square1, square2) === 1;
+  }
+  
+  static getSquaresBetween(square1: string, square2: string): string[] {
+    const index1 = chessUtils.squareToIndex(square1);
+    const index2 = chessUtils.squareToIndex(square2);
+    
+    // Implementation for getting squares between two squares
+    // (useful for checking if path is clear)
+    const squares: string[] = [];
+    // ... implementation details
+    return squares;
+  }
+}
+```
+
+### Game Analysis
+
+```typescript
+// Advanced game analysis utilities
+class GameAnalysis {
+  static getMaterialBalance(boardState: number[]): {
+    white: number;
+    black: number;
+    difference: number;
+  } {
+    const pieceValues = {
+      [PieceType.Pawn]: 1,
+      [PieceType.Knight]: 3,
+      [PieceType.Bishop]: 3,
+      [PieceType.Rook]: 5,
+      [PieceType.Queen]: 9,
+      [PieceType.King]: 0
+    };
+    
+    let whiteValue = 0;
+    let blackValue = 0;
+    
+    for (let i = 0; i < 64; i++) {
+      const pieceByte = boardState[i];
+      if (pieceByte !== 0) {
+        const type = chessUtils.getPieceType(pieceByte);
+        const color = chessUtils.getPieceColor(pieceByte);
+        const value = pieceValues[type] || 0;
+        
+        if (color === PlayerColor.White) {
+          whiteValue += value;
+        } else {
+          blackValue += value;
+        }
+      }
+    }
+    
+    return {
+      white: whiteValue,
+      black: blackValue,
+      difference: whiteValue - blackValue
+    };
+  }
+  
+  static countPieces(boardState: number[]): Map<string, number> {
+    const counts = new Map<string, number>();
+    
+    for (let i = 0; i < 64; i++) {
+      const pieceByte = boardState[i];
+      if (pieceByte !== 0) {
+        const name = chessUtils.getPieceName(pieceByte);
+        counts.set(name, (counts.get(name) || 0) + 1);
+      }
+    }
+    
+    return counts;
+  }
+}
+```
+
+### Validation Helpers
+
+```typescript
+// Input validation utilities
+class ValidationUtils {
+  static isValidSquare(square: string): boolean {
+    if (square.length !== 2) return false;
+    
+    const file = square.charCodeAt(0);
+    const rank = parseInt(square[1]);
+    
+    return file >= 97 && file <= 104 && rank >= 1 && rank <= 8;
+  }
+  
+  static isValidMove(move: string): boolean {
+    if (move.length < 4 || move.length > 5) return false;
+    
+    const from = move.slice(0, 2);
+    const to = move.slice(2, 4);
+    
+    return this.isValidSquare(from) && this.isValidSquare(to);
+  }
+  
+  static sanitizeInput(input: string): string {
+    return input.toLowerCase().trim();
+  }
+}
+```
+
+## Usage Examples
+
+### Complete Board Analysis
+
+```typescript
+function analyzePosition(boardState: number[], currentTurn: PlayerColor) {
+  console.log("=== Position Analysis ===");
+  
+  // Display board
+  chessUtils.displayBoard(boardState);
+  
+  // Material count
+  const material = GameAnalysis.getMaterialBalance(boardState);
+  console.log(`Material: White ${material.white}, Black ${material.black} (${material.difference > 0 ? '+' : ''}${material.difference})`);
+  
+  // Piece count
+  const pieces = GameAnalysis.countPieces(boardState);
+  console.log("Piece count:");
+  pieces.forEach((count, piece) => {
+    console.log(`  ${piece}: ${count}`);
+  });
+  
+  // Legal moves
+  const legalMoves = chessUtils.getLegalMoves(boardState, currentTurn);
+  console.log(`${currentTurn} has ${legalMoves.length} legal moves`);
+  
+  // Check status
+  const inCheck = chessUtils.isInCheck(boardState, currentTurn);
+  if (inCheck) {
+    console.log(`${currentTurn} king is in check!`);
+  }
+}
+```
+
+These utilities provide comprehensive support for chess game development, from basic square operations to advanced position analysis. Use them to build robust chess applications with proper validation and game state management.
