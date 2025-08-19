@@ -1,1 +1,0 @@
-# Chess Game SDK: API Documentation

@@ -1,0 +1,5 @@
+{
+  "title": "Program",
+  "defaultOpen": true,
+  "pages": ["overview", "instructions", "accounts", "errors", "..."]
+}

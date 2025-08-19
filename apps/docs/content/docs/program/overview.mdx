@@ -1,17 +1,13 @@
 ---
-title: Program Overview
-description: Solana chess program architecture and design
+title: Overview
+description: The ChessMate program is a Solana program that implements a complete chess game with escrow functionality, built using the Anchor framework and optimized for Ephemeral Rollups.
 ---
 
-# Program Overview
-
-The Chess Game program is a Solana smart contract that implements a complete chess game with escrow functionality, built using the Anchor framework and optimized for Ephemeral Rollups.
-
 ## Program ID
+
 ```
 FLZ9jU8NUe9hwdKTKoU7A6HmDqPvFP2dKL1jJgUDw1Sm
 ```
-
 
 ## Architecture
 
@@ -25,34 +21,38 @@ FLZ9jU8NUe9hwdKTKoU7A6HmDqPvFP2dKL1jJgUDw1Sm
 
 ### Account Structure
 
-```mermaid
+<Mermaid
+  chart="
 graph TD
     A[PlatformConfig] --> B[IntegratorConfig]
     B --> C[GameAccount]
     C --> D[TokenVault]
     C --> E[MoveHistory]
-    F[GameAuthority] --> C
-```
+    F[GameAuthority] --> C"
+/>
 
 ## Program Instructions
 
 The program exposes 13 main instructions:
 
 ### Platform Management
+
 - `create_platform_config` - Initialize platform settings (admin only)
 - `update_platform_config` - Update platform configuration
 
-### Integrator Management  
+### Integrator Management
+
 - `initialize_integrator` - Setup integrator configuration
 - `update_integrator_config` - Modify integrator settings
 
 ### Game Lifecycle
+
 - `create_game` - Create a new chess game
 - `join_game` - Join an existing game
 - `cancel_game` - Cancel game before opponent joins
-- `close_game` - Clean up finished game accounts
 
 ### Gameplay
+
 - `make_move` - Execute a chess move
 - `forfeit_game` - Forfeit the current game
 - `offer_draw` - Propose a draw
@@ -60,23 +60,27 @@ The program exposes 13 main instructions:
 - `reject_draw` - Reject a draw offer
 
 ### Prize Management
+
 - `claim_winnings` - Claim prize pool after game ends
 
 ## Security Features
 
 ### Access Control
+
 - **Player Authorization** - Only game participants can make moves
 - **Turn Validation** - Enforces proper turn order
 - **Game State Checks** - Prevents actions on finished games
 - **Signer Verification** - All actions require proper signatures
 
 ### Chess Rule Enforcement
+
 - **Move Validation** - All moves validated against chess rules
 - **Check Detection** - Prevents moves that leave king in check
 - **Special Moves** - Proper handling of castling, en passant, promotion
 - **Game End Detection** - Automatic checkmate/stalemate detection
 
 ### Economic Security
+
 - **Escrow Protection** - Entry fees held securely until game completion
 - **Fee Validation** - Prevents manipulation of fee calculations
 - **Prize Distribution** - Automated and tamper-proof payouts
@@ -85,6 +89,7 @@ The program exposes 13 main instructions:
 ## Data Encoding
 
 ### Board Representation
+
 The chess board is stored as a 64-byte array with efficient piece encoding:
 
 ```rust
@@ -104,6 +109,7 @@ The chess board is stored as a 64-byte array with efficient piece encoding:
 ```
 
 ### Move History
+
 Moves are stored in a compact format:
 
 ```rust
@@ -121,17 +127,20 @@ pub struct ChessMove {
 ## Performance Optimizations
 
 ### Ephemeral Rollups Integration
+
 - **Fast State Updates** - Game state processed on high-speed rollups
 - **Batch Processing** - Multiple moves can be batched
 - **Reduced Costs** - Lower transaction fees for gameplay
 - **Instant Finality** - Immediate move confirmation
 
 ### Memory Efficiency
+
 - **Compact Encoding** - Minimal storage for game state
 - **Zero-Copy Deserialization** - Fast account access
 - **Efficient PDAs** - Optimized account derivation
 
 ### Gas Optimization
+
 - **Minimal Compute** - Efficient chess algorithms
 - **Batch Operations** - Combined instruction execution
 - **Account Reuse** - Minimize account creation
@@ -158,12 +167,14 @@ pub enum ChessError {
 ## Integration Points
 
 ### Platform Integration
+
 - **Multi-Platform Support** - Multiple frontends can integrate
 - **Fee Sharing** - Revenue sharing with integrators
 - **Custom Branding** - Platform-specific configurations
 - **Analytics** - Game statistics and metrics
 
 ### Token Integration
+
 - **Multi-Token Support** - Any SPL token can be used for entry fees
 - **Automatic Escrow** - Secure token handling
 - **Fee Distribution** - Automated fee collection
@@ -172,11 +183,13 @@ pub enum ChessError {
 ## Deployment
 
 ### Network Support
+
 - **Mainnet** - Production deployment
 - **Devnet** - Development and testing
 - **Localnet** - Local development
 
 ### Upgrade Path
+
 - **Anchor Upgrades** - Program can be upgraded by authority
 - **State Migration** - Backward compatibility maintained
 - **Feature Flags** - Gradual feature rollout
@@ -184,18 +197,20 @@ pub enum ChessError {
 ## Monitoring
 
 ### Program Logs
+
 - **Move Events** - All moves logged with details
 - **Game Events** - Game creation, completion, cancellation
 - **Error Events** - Failed operations with reasons
 - **Performance Metrics** - Execution time and resource usage
 
 ### Account Monitoring
+
 - **Game State Changes** - Real-time game updates
 - **Token Movements** - Escrow and payout tracking
 - **Player Actions** - Complete audit trail
 
 ## Next Steps
 
-- [Instructions Reference](/program/instructions) - Detailed instruction documentation
-- [Account Structures](/program/accounts) - Complete account schemas
-- [Error Codes](/program/errors) - All error conditions and handling
+- [Instructions Reference](/docs/program/instructions) - Detailed instruction documentation
+- [Account Structures](/docs/program/accounts) - Complete account schemas
+- [Error Codes](/docs/program/errors) - All error conditions and handling

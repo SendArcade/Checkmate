@@ -1,36 +1,19 @@
 ---
 title: Installation
-description: Install and set up the Chess Game SDK
+description: Install and set up the ChessMate SDK
 ---
-
-# Installation
 
 ## Prerequisites
 
-- Node.js 18+ 
+- Node.js 18+
 - TypeScript 4.9+
-- A Solana wallet that supports @solana/kit
 
 ## Install the SDK
 
-Install the Chess Game SDK and its peer dependencies:
+Install the Chess CheckMate SDK and its peer dependencies:
 
-### npm
-
-```bash
+```package-install
 npm install @checkmate/sdk @solana/kit @solana-program/token
-```
-
-### yarn
-
-```bash
-yarn add @checkmate/sdk @solana/kit @solana-program/token
-```
-
-### pnpm
-
-```bash
-pnpm add @checkmate/sdk @solana/kit @solana-program/token
 ```
 
 ## Environment Setup
@@ -40,13 +23,13 @@ pnpm add @checkmate/sdk @solana/kit @solana-program/token
 You'll need access to both standard Solana RPC and Ephemeral Rollup RPC:
 
 ```typescript
-import { Rpc } from "@solana/kit";
+import { createSolanaRpc } from "@solana/kit";
 
 // Standard Solana RPC
-const rpc = new Rpc("https://api.mainnet-beta.solana.com");
+const rpc = createSolanaRpc("https://api.devnet.solana.com");
 
 // Ephemeral Rollup RPC (for game state)
-const erRpc = new Rpc("https://api.rollup.example.com");
+const erRpc = createSolanaRpc("https://devnet.magicblock.app");
 ```
 
 ### 2. Wallet Integration
@@ -68,41 +51,11 @@ const signer = createNoopSigner(address("YourPublicKeyHere"));
 ```typescript
 import { ChessGameSDK } from "@checkmate/sdk";
 
-const chessSDK = new ChessGameSDK();
-```
-
-## Network Configuration
-
-### Devnet
-
-```typescript
-const rpc = new Rpc("https://api.devnet.solana.com");
-const erRpc = new Rpc("https://devnet.rollup.example.com");
-```
-
-### Mainnet
-
-```typescript
-const rpc = new Rpc("https://api.mainnet-beta.solana.com");
-const erRpc = new Rpc("https://mainnet.rollup.example.com");
-```
-
-## Verification
-
-Verify your installation by creating a simple SDK instance:
-
-```typescript
-import { ChessGameSDK } from "@checkmate/sdk";
-import { Rpc } from "@solana/kit";
-
-const rpc = new Rpc("https://api.devnet.solana.com");
-const chessSDK = new ChessGameSDK();
-
-console.log("Chess SDK initialized successfully!");
+const chessMateSDK = new ChessGameSDK();
 ```
 
 ## Next Steps
 
-- [Quick Start Guide](/getting-started/quick-start) - Create your first game
+- [Quick Start Guide](/docs/getting-started/quick-start) - Create your first game
 - [Basic Concepts](/getting-started/concepts) - Understand core concepts
 - [Integration Guide](/guides/integration-guide) - Full integration tutorial

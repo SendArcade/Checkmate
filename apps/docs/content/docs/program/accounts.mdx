@@ -3,10 +3,6 @@ title: Accounts
 description: Program account structures and their usage
 ---
 
-# Program Accounts
-
-The Chess program uses three main account types to manage platform configuration, integrator settings, and game state.
-
 ## PlatformConfig
 
 The global platform configuration account that stores system-wide settings.
@@ -26,12 +22,12 @@ pub struct PlatformConfig {
 
 ### Fields
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `fee_basis_points` | `u16` | Platform fee in basis points (500 = 5%) |
-| `authority` | `Pubkey` | Platform authority with admin privileges |
-| `fee_vault` | `Pubkey` | Vault account for collecting platform fees |
-| `bump` | `u8` | PDA bump seed |
+| Field              | Type     | Description                                |
+| ------------------ | -------- | ------------------------------------------ |
+| `fee_basis_points` | `u16`    | Platform fee in basis points (500 = 5%)    |
+| `authority`        | `Pubkey` | Platform authority with admin privileges   |
+| `fee_vault`        | `Pubkey` | Vault account for collecting platform fees |
+| `bump`             | `u8`     | PDA bump seed                              |
 
 ### PDA Derivation
 
@@ -79,18 +75,18 @@ pub struct IntegratorConfig {
 
 ### Fields
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `integrator_id` | `Pubkey` | Unique identifier for the integrator |
-| `integrator` | `Pubkey` | Integrator's authority public key |
-| `fee_basis_points` | `u16` | Integrator fee in basis points |
-| `fee_vault` | `Pubkey` | Vault for collecting integrator fees |
-| `total_games_created` | `u64` | Total number of games created |
-| `active_games_count` | `u32` | Current number of active games |
-| `total_volume` | `u64` | Total volume processed in lamports |
-| `platform_fees_collected` | `u64` | Total platform fees collected |
-| `next_game_id` | `u64` | Next available game ID |
-| `bump` | `u8` | PDA bump seed |
+| Field                     | Type     | Description                          |
+| ------------------------- | -------- | ------------------------------------ |
+| `integrator_id`           | `Pubkey` | Unique identifier for the integrator |
+| `integrator`              | `Pubkey` | Integrator's authority public key    |
+| `fee_basis_points`        | `u16`    | Integrator fee in basis points       |
+| `fee_vault`               | `Pubkey` | Vault for collecting integrator fees |
+| `total_games_created`     | `u64`    | Total number of games created        |
+| `active_games_count`      | `u32`    | Current number of active games       |
+| `total_volume`            | `u64`    | Total volume processed in lamports   |
+| `platform_fees_collected` | `u64`    | Total platform fees collected        |
+| `next_game_id`            | `u64`    | Next available game ID               |
+| `bump`                    | `u8`     | PDA bump seed                        |
 
 ### PDA Derivation
 
@@ -140,20 +136,20 @@ pub struct GameAccount {
 
 ### Key Fields
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `game_id` | `u64` | Unique game identifier |
-| `integrator_id` | `Pubkey` | Associated integrator |
-| `white_player` | `Pubkey` | White player's public key |
-| `black_player` | `Option<Pubkey>` | Black player's public key (None if waiting) |
-| `game_status` | `GameStatus` | Current game status |
-| `current_turn` | `PlayerColor` | Whose turn it is |
-| `board_state` | `[[Option<(PieceType, PlayerColor)>; 8]; 8]` | 8x8 board representation |
-| `move_count` | `u16` | Number of moves played |
-| `halfmove_clock` | `u8` | Moves since last capture/pawn move |
-| `entry_fee` | `u64` | Entry fee in lamports |
-| `prize_pool` | `u64` | Total prize pool |
-| `time_control` | `Option<TimeControl>` | Time control settings |
+| Field            | Type                                         | Description                                 |
+| ---------------- | -------------------------------------------- | ------------------------------------------- |
+| `game_id`        | `u64`                                        | Unique game identifier                      |
+| `integrator_id`  | `Pubkey`                                     | Associated integrator                       |
+| `white_player`   | `Pubkey`                                     | White player's public key                   |
+| `black_player`   | `Option<Pubkey>`                             | Black player's public key (None if waiting) |
+| `game_status`    | `GameStatus`                                 | Current game status                         |
+| `current_turn`   | `PlayerColor`                                | Whose turn it is                            |
+| `board_state`    | `[[Option<(PieceType, PlayerColor)>; 8]; 8]` | 8x8 board representation                    |
+| `move_count`     | `u16`                                        | Number of moves played                      |
+| `halfmove_clock` | `u8`                                         | Moves since last capture/pawn move          |
+| `entry_fee`      | `u64`                                        | Entry fee in lamports                       |
+| `prize_pool`     | `u64`                                        | Total prize pool                            |
+| `time_control`   | `Option<TimeControl>`                        | Time control settings                       |
 
 ### PDA Derivation
 
@@ -162,7 +158,7 @@ const [gameAccount] = PublicKey.findProgramAddressSync(
   [
     Buffer.from("game"),
     integratorId.toBuffer(),
-    new BN(gameId).toArrayLike(Buffer, "le", 8)
+    new BN(gameId).toArrayLike(Buffer, "le", 8),
   ],
   PROGRAM_ID
 );
@@ -248,7 +244,7 @@ pub struct CastlingRights {
 All accounts use the `InitSpace` derive macro for automatic space calculation:
 
 - **PlatformConfig**: ~50 bytes
-- **IntegratorConfig**: ~100 bytes  
+- **IntegratorConfig**: ~100 bytes
 - **GameAccount**: ~1,000+ bytes (due to board state)
 
 ## Security Considerations
@@ -286,7 +282,9 @@ console.log("Game status:", gameAccount.gameStatus);
 ### Monitoring Integrator Stats
 
 ```typescript
-const integratorConfig = await program.account.integratorConfig.fetch(integratorConfigPda);
+const integratorConfig = await program.account.integratorConfig.fetch(
+  integratorConfigPda
+);
 console.log("Total games:", integratorConfig.totalGamesCreated);
 console.log("Active games:", integratorConfig.activeGamesCount);
 console.log("Total volume:", integratorConfig.totalVolume);
