@@ -1,11 +1,10 @@
-import { AccountListener } from './listener';
-import { QueueManager } from '../queue/manager';
-import { QueueProcessor } from './queueProcessor';
-import { logger } from '../utils/logger';
 import env from '../config/env';
+import { QueueManager } from '../queue/manager';
 import { HealthCheck } from '../utils/healthCheck';
+import { logger } from '../utils/logger';
+import { AccountListener } from './listener';
+import { QueueProcessor } from './queueProcessor';
 import { HistoricalSync } from './sync';
-import { AccountProcessor } from './processor';
 import { createSolanaRpc, SolanaRpcApi } from '@solana/kit';
 
 export class Indexer {
@@ -13,22 +12,22 @@ export class Indexer {
   private queueManager: QueueManager;
   private queueProcessor: QueueProcessor;
   private historicalSync: HistoricalSync;
-  // private accountProcessor: AccountProcessor;
   private isRunning: boolean = false;
   private healthCheck: HealthCheck;
 
   constructor() {
-    // Initialize components
     const rpc = createSolanaRpc(env.solana.rpcUrl);
     this.queueManager = new QueueManager();
-    // this.accountProcessor = new AccountProcessor();
     this.historicalSync = new HistoricalSync(
       rpc as unknown as SolanaRpcApi,
       env.solana.programId,
-      this.queueManager
+      this.queueManager,
     );
-    
-    this.listener = new AccountListener(env.solana.programId, this.queueManager);
+
+    this.listener = new AccountListener(
+      env.solana.programId,
+      this.queueManager,
+    );
     this.queueProcessor = new QueueProcessor(this.queueManager, {
       maxWorkers: 4,
       batchSize: env.solana.batchSize || 10,
@@ -42,31 +41,29 @@ export class Indexer {
       logger.warn('Indexer is already running');
       return;
     }
-    
+
     logger.info('Starting indexer');
-    
+
     try {
       // First, run historical sync to catch up with all existing accounts
-      logger.info('Starting historical sync of all program accounts');
       await this.historicalSync.syncAllAccounts();
-      logger.info('Historical sync completed successfully');
-      
+
       // Initialize and start the queue processor
       await this.queueProcessor.initialize();
-      
+
       // Initialize and start the account listener for real-time updates
       await this.listener.initialize();
-      
+
       this.isRunning = true;
-      
+
       // Register with health check
       this.healthCheck.registerMetrics('indexer', {
         isRunning: this.isRunning,
       });
-      
+
       // Set health status to healthy
       this.healthCheck.updateStatus('healthy');
-      
+
       logger.info('Indexer started successfully');
     } catch (error) {
       logger.error('Failed to start indexer', { error });

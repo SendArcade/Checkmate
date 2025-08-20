@@ -104,8 +104,4 @@ pub mod chess {
     pub fn claim_winnings(ctx: Context<ClaimWinnings>) -> Result<()> {
         claim_winnings::handler(ctx)
     }
-
-    pub fn close_game(ctx: Context<CloseGame>) -> Result<()> {
-        close_game::handler(ctx)
-    }
 }

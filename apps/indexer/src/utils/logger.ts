@@ -1,50 +1,36 @@
 import { env } from '../config';
+import pino from 'pino';
 
-type LogLevel = 'debug' | 'info' | 'warn' | 'error';
+const createLogger = () => {
+  const logLevel = env.log?.level || (env.isProduction ? 'warn' : 'debug');
 
-class Logger {
-  private logLevel: LogLevel;
+  return pino({
+    level: logLevel,
+    transport: env.isDevelopment
+      ? {
+          target: 'pino-pretty',
+          options: {
+            colorize: true,
+            translateTime: 'SYS:standard',
+            ignore: 'pid,hostname',
+          },
+        }
+      : undefined,
+    base: {
+      pid: process.pid,
+      hostname: require('os').hostname(),
+      // environment: env.nodeEnv,
+    },
+    serializers: {
+      err: pino.stdSerializers.err,
+      error: pino.stdSerializers.err,
+    },
+  });
+};
 
-  constructor() {
-    this.logLevel = (env.log?.level as LogLevel) || 'info';
-  }
+export const logger = createLogger();
 
-  debug(message: string, context?: any): void {
-    this.log('debug', message, context);
-  }
-
-  info(message: string, context?: any): void {
-    this.log('info', message, context);
-  }
-
-  warn(message: string, context?: any): void {
-    this.log('warn', message, context);
-  }
-
-  error(message: string, context?: any): void {
-    this.log('error', message, context);
-  }
-
-  private log(level: LogLevel, message: string, context?: any): void {
-    const levels = {
-      debug: 0,
-      info: 1,
-      warn: 2,
-      error: 3,
-    };
-
-    if (levels[level] >= levels[this.logLevel]) {
-      const timestamp = new Date().toISOString();
-      const logEntry = {
-        timestamp,
-        level,
-        message,
-        ...context,
-      };
-
-      console.log(JSON.stringify(logEntry));
-    }
-  }
-}
-
-export const logger = new Logger();
+// Helper function to create child loggers
+export const createChildLogger = (bindings: Record<string, any>) => {
+  return logger.child(bindings);
+};

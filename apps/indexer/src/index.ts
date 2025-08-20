@@ -10,12 +10,8 @@ import { randomUUID } from 'node:crypto';
 
 async function startIndexer() {
   try {
-    logger.info('Starting indexer...');
-
     const indexer = new Indexer();
     await indexer.start();
-
-    logger.info('Indexer started successfully');
     return indexer;
   } catch (error) {
     logger.error('Error starting indexer', { error });
@@ -26,17 +22,39 @@ async function startIndexer() {
 async function init() {
   const fastify = Fastify({
     logger: {
-      level: env.log.level,
+      level: env.log?.level || (env.isProduction ? 'warn' : 'debug'),
+      transport: env.isDevelopment
+        ? {
+            target: 'pino-pretty',
+            options: {
+              colorize: true,
+              translateTime: 'SYS:standard',
+              ignore: 'pid,hostname',
+            },
+          }
+        : undefined,
       redact: ['headers.authorization'],
+      serializers: {
+        req: (req) => ({
+          method: req.method,
+          url: req.url,
+          headers: req.headers,
+          hostname: req.hostname,
+          remoteAddress: req.ip,
+          remotePort: req.socket?.remotePort,
+        }),
+        res: (res) => ({
+          statusCode: res.statusCode,
+          headers: res.getHeaders ? res.getHeaders() : res.headers,
+        }),
+      },
     },
     genReqId: function (req) {
       return (req.headers['request-id'] as string) ?? randomUUID();
     },
     ignoreDuplicateSlashes: true,
     ajv: {
-      customOptions: {
-        // keywords: ['example'],
-      },
+      customOptions: {},
     },
   });
 
@@ -63,7 +81,6 @@ async function init() {
   try {
     await startIndexer();
 
-    // Start the API server
     await fastify.listen({ port: env.server.port, host: '0.0.0.0' });
     gracefulServer.setReady();
   } catch (error) {

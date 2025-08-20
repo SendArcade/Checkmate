@@ -140,6 +140,7 @@ export class AccountListener {
 
       logger.info('Primary RPC subscription established');
     } catch (error) {
+      console.error(error);
       this.isRpcConnected = false;
       logger.error('Failed to subscribe to primary RPC', { error });
       throw error;
@@ -256,7 +257,10 @@ export class AccountListener {
       const { slot } = context;
       const { pubkey, account } = value;
 
-      logger.debug('Received account update', { pubkey, slot });
+      logger.debug('Received account update', {
+        pubkey,
+        slot: slot.toString(),
+      });
 
       // Track the slot and check for gaps
       const missedSlots = this.gapDetector.trackSlot(Number(slot));
@@ -280,7 +284,8 @@ export class AccountListener {
         signature: null, // WebSocket updates don't include signatures
       });
     } catch (error) {
-      logger.error('Error handling account update', { error });
+      console.error(error);
+      // logger.error('Error handling account update', { error });
     }
   }
 
