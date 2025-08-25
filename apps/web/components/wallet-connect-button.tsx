@@ -1,13 +1,7 @@
 "use client";
 
-import { useState, useContext } from "react";
-import {
-  useWallets,
-  useConnect,
-  type UiWallet,
-  type UiWalletAccount,
-} from "@wallet-standard/react";
 import { SelectedWalletAccountContext } from "./solana-provider";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -15,15 +9,19 @@ import {
   DialogTitle,
   DialogHeader,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { StandardConnect, StandardDisconnect } from "@wallet-standard/core";
+import {
+  useWallets,
+  useConnect,
+  type UiWallet,
+  type UiWalletAccount,
+} from "@wallet-standard/react";
 import { ExternalLink, Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useState, useContext } from "react";
 
-/** Utility function to compare wallet accounts */
 function uiWalletAccountsAreSame(
   account1: UiWalletAccount,
   account2: UiWalletAccount
@@ -31,7 +29,6 @@ function uiWalletAccountsAreSame(
   return account1.address === account2.address;
 }
 
-/** Main Wallet Connection Component */
 function WalletConnectButton() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { setSelectedWalletAccount } = useContext(SelectedWalletAccountContext);
@@ -44,19 +41,14 @@ function WalletConnectButton() {
   return (
     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
       <DialogTrigger asChild>
-        <Button
-          size="lg"
-          className="w-full bg-[#009fd1] hover:bg-[#007ba3] text-white transition-colors"
-        >
-          Connect Wallet
-        </Button>
+        <Button size="lg">Connect Wallet</Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[420px] bg-[#1C1C1C] border-[#2C2C2C] text-white">
+      <DialogContent className="sm:max-w-[420px]">
         <DialogHeader className="text-center space-y-4">
           <div className="mx-auto">
             <Image
-              src="/quicknode.svg"
-              alt="QuickNode Logo"
+              src="/vercel.svg"
+              alt="Checkmate"
               width={64}
               height={64}
               className="p-2"
@@ -65,16 +57,11 @@ function WalletConnectButton() {
           <DialogTitle className="text-xl font-bold text-[#009fd1] mt-3">
             Connect Wallet
           </DialogTitle>
-          <p className="text-sm text-gray-400 -mt-1 mb-2">
-            Select a wallet to start staking your SOL
-          </p>
         </DialogHeader>
 
-        <Separator className="bg-[#2C2C2C] my-1" />
+        <Separator className="my-1" />
 
-        <Card className="bg-transparent border-none shadow-none p-0 mb-1">
-          <ConnectWalletDialog onAccountSelect={handleAccountSelect} />
-        </Card>
+        <ConnectWalletDialog onAccountSelect={handleAccountSelect} />
 
         <div className="text-center space-y-3">
           <p className="text-sm text-gray-400">
@@ -94,7 +81,6 @@ function WalletConnectButton() {
   );
 }
 
-/** Dialog Displaying Wallet Options */
 interface ConnectWalletDialogProps {
   onAccountSelect: (account: UiWalletAccount | undefined) => void;
 }
@@ -117,9 +103,9 @@ function ConnectWalletDialog({ onAccountSelect }: ConnectWalletDialogProps) {
     }, []);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 p-0 mb-1">
       {connectableWallets.length === 0 ? (
-        <p className="text-sm text-gray-400 text-center">
+        <p className="text-sm text-muted-foreground text-center">
           No compatible wallets found
         </p>
       ) : (
@@ -135,16 +121,14 @@ function ConnectWalletDialog({ onAccountSelect }: ConnectWalletDialogProps) {
   );
 }
 
-/** Individual Wallet Connection Item */
 interface WalletConnectItemProps {
   wallet: UiWallet;
   onAccountSelect: (account: UiWalletAccount | undefined) => void;
 }
 
-function WalletConnectItem({
-  wallet,
-  onAccountSelect,
-}: WalletConnectItemProps) {
+function WalletConnectItem(
+  { wallet, onAccountSelect }: WalletConnectItemProps
+) {
   const [isConnecting, connect] = useConnect(wallet);
 
   const handleClick = async () => {
@@ -178,9 +162,9 @@ function WalletConnectItem({
         ${
           isConnecting
             ? "bg-[#2C2C2C] text-gray-400 cursor-not-allowed"
-            : "bg-[#242424] text-white hover:bg-[rgba(0,159,209,0.1)] hover:border-[#009fd1] hover:shadow-[0_2px_8px_rgba(0,159,209,0.15)] hover:-translate-y-0.5"
+            : "bg-[#242424] text-white hover:bg-[rgba(0,159,209,0.1)] hover:border-primary hover:shadow-[0_2px_8px_rgba(0,159,209,0.15)] hover:-translate-y-0.5"
         }
-        border border-[#2C2C2C] hover:border-[#009fd1]
+        border border-[#2C2C2C] hover:border-primary
       `}
     >
       <Image

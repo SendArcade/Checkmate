@@ -3,6 +3,11 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "env": [
+        "NEXT_PUBLIC_RPC_URL",
+        "NEXT_PUBLIC_ER_RPC_URL",
+        "NEXT_PUBLIC_API_URL"
+      ],
       "outputs": [".next/**", "!.next/cache/**"]
     },
     "check-types": {

@@ -13,10 +13,9 @@ interface FinancialDetailsProps {
   totalPrizePool: number;
 }
 
-export function FinancialDetails({
-  entryFee,
-  totalPrizePool,
-}: FinancialDetailsProps) {
+export function FinancialDetails(
+  { entryFee, totalPrizePool }: FinancialDetailsProps
+) {
   const platformFee = (totalPrizePool * platformFeePercentage) / 100;
   const winnerPrize = totalPrizePool - platformFee;
 
@@ -32,27 +31,29 @@ export function FinancialDetails({
         <div className="flex justify-between">
           <span className="text-muted-foreground">Entry Fee (each)</span>
           <span className="font-semibold">
-            {lamportsToUsdc(entryFee)} {USDC.symbol}
+            {entryFee === 0
+              ? "Free"
+              : `${lamportsToUsdc(entryFee)} ${USDC.symbol}`}
           </span>
         </div>
         <div className="flex justify-between">
           <span className="text-muted-foreground">Total Pool</span>
           <span className="font-semibold">
-            {lamportsToUsdc(totalPrizePool)} {USDC.symbol}
+            {lamportsToUsdc(winnerPrize)} {USDC.symbol}
           </span>
         </div>
-        <div className="flex justify-between">
+        {/* <div className="flex justify-between">
           <span className="text-muted-foreground">
             Platform Fee ({platformFeePercentage}%)
           </span>
           <span className="font-semibold">
             {lamportsToUsdc(platformFee)} {USDC.symbol}
           </span>
-        </div>
+        </div> */}
         <Separator />
         <div className="flex justify-between text-lg">
           <span className="font-semibold">Winner Prize</span>
-          <span className="font-bold text-green-600">
+          <span className="font-bold text-primary">
             {lamportsToUsdc(winnerPrize)} {USDC.symbol}
           </span>
         </div>

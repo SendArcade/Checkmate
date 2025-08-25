@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
-import { Users, Copy, CheckCircle, XCircle } from "lucide-react";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { formatDuration } from "@/lib/game";
 import { truncateWallet } from "@/lib/utils";
+import { Users, Copy, CheckCircle } from "lucide-react";
 
 interface PlayersInfoProps {
   playerWhite: string;
@@ -20,41 +20,33 @@ interface PlayersInfoProps {
   totalTimeLimitBlack: number | null;
 }
 
-const formatDuration = (seconds: number) => {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const secs = seconds % 60;
+// const formatDuration = (seconds: number) => {
+//   const hours = Math.floor(seconds / 3600);
+//   const minutes = Math.floor((seconds % 3600) / 60);
+//   const secs = seconds % 60;
 
-  if (hours > 0) {
-    return `${hours}h ${minutes}m ${secs}s`;
-  } else if (minutes > 0) {
-    return `${minutes}m ${secs}s`;
-  } else {
-    return `${secs}s`;
-  }
-};
+//   if (hours > 0) {
+//     return `${hours}h ${minutes}m ${secs}s`;
+//   } else if (minutes > 0) {
+//     return `${minutes}m ${secs}s`;
+//   } else {
+//     return `${secs}s`;
+//   }
+// };
 
-const copyToClipboard = (text: string) => {
-  navigator.clipboard.writeText(text);
-};
-
-export function PlayersInfo({
-  playerWhite,
-  playerBlack,
-  playerWhiteDeposited,
-  playerBlackDeposited,
-  timeUsedWhite,
-  timeUsedBlack,
-  totalTimeLimitWhite,
-  totalTimeLimitBlack,
-}: PlayersInfoProps) {
-  const [copiedAddress, setCopiedAddress] = useState<string | null>(null);
-
-  const handleCopyAddress = (address: string) => {
-    copyToClipboard(address);
-    setCopiedAddress(address);
-    setTimeout(() => setCopiedAddress(null), 2000);
-  };
+export function PlayersInfo(
+  {
+    playerWhite,
+    playerBlack,
+    // playerWhiteDeposited,
+    // playerBlackDeposited,
+    timeUsedWhite,
+    timeUsedBlack,
+    totalTimeLimitWhite,
+    totalTimeLimitBlack,
+  }: PlayersInfoProps
+) {
+  const [copiedAddress, copy] = useCopyToClipboard();
 
   return (
     <Card>
@@ -68,11 +60,6 @@ export function PlayersInfo({
         {/* White Player */}
         <div className="space-y-2">
           <div className="flex items-center gap-3">
-            <Avatar className="w-10 h-10">
-              <AvatarFallback className="bg-blue-100 text-blue-700">
-                W
-              </AvatarFallback>
-            </Avatar>
             <div className="flex-1">
               <p className="font-semibold">White Player</p>
               <div className="flex items-center gap-2">
@@ -82,7 +69,7 @@ export function PlayersInfo({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => handleCopyAddress(playerWhite)}
+                  onClick={() => copy(playerWhite)}
                   className="h-6 w-6 p-0"
                 >
                   {copiedAddress === playerWhite ? (
@@ -93,15 +80,15 @@ export function PlayersInfo({
                 </Button>
               </div>
             </div>
-            {playerWhiteDeposited ? (
+            {/* {playerWhiteDeposited ? (
               <CheckCircle className="w-5 h-5 text-green-600" />
             ) : (
               <XCircle className="w-5 h-5 text-red-600" />
-            )}
+            )} */}
           </div>
 
           {totalTimeLimitWhite && (
-            <div className="ml-13">
+            <div>
               <p className="text-xs text-muted-foreground mb-1">Time Used</p>
               <Progress
                 value={(timeUsedWhite / totalTimeLimitWhite) * 100}
@@ -122,11 +109,11 @@ export function PlayersInfo({
           {playerBlack ? (
             <>
               <div className="flex items-center gap-3">
-                <Avatar className="w-10 h-10">
+                {/* <Avatar className="w-10 h-10">
                   <AvatarFallback className="bg-purple-100 text-purple-700">
                     B
                   </AvatarFallback>
-                </Avatar>
+                </Avatar> */}
                 <div className="flex-1">
                   <p className="font-semibold">Black Player</p>
                   <div className="flex items-center gap-2">
@@ -136,7 +123,7 @@ export function PlayersInfo({
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => handleCopyAddress(playerBlack)}
+                      onClick={() => copy(playerBlack)}
                       className="h-6 w-6 p-0"
                     >
                       {copiedAddress === playerBlack ? (
@@ -147,15 +134,15 @@ export function PlayersInfo({
                     </Button>
                   </div>
                 </div>
-                {playerBlackDeposited ? (
+                {/* {playerBlackDeposited ? (
                   <CheckCircle className="w-5 h-5 text-green-600" />
                 ) : (
                   <XCircle className="w-5 h-5 text-red-600" />
-                )}
+                )} */}
               </div>
 
               {totalTimeLimitBlack && (
-                <div className="ml-13">
+                <div>
                   <p className="text-xs text-muted-foreground mb-1">
                     Time Used
                   </p>
@@ -172,11 +159,11 @@ export function PlayersInfo({
             </>
           ) : (
             <div className="flex items-center gap-3">
-              <Avatar className="w-10 h-10">
+              {/* <Avatar className="w-10 h-10">
                 <AvatarFallback className="bg-gray-100 text-gray-400">
                   <Users className="w-5 h-5" />
                 </AvatarFallback>
-              </Avatar>
+              </Avatar> */}
               <div>
                 <p className="font-semibold text-muted-foreground">
                   Waiting for opponent

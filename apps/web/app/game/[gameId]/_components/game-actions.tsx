@@ -5,12 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { WalletConnectButton } from "@/components/wallet-connect-button";
-import { Wallet, Users, Play, AlertCircle, Flag } from "lucide-react";
+import { Wallet, Users, Play, Flag } from "lucide-react";
 import { GameStatus } from "@/lib/sdk";
 import { useGameWallet } from "@/hooks/use-game-wallet";
 import { useSdk } from "@/hooks/use-sdk";
 import { toast } from "sonner";
-import { lamportsToSol, lamportsToUsdc, truncateWallet } from "@/lib/utils";
+import {  lamportsToUsdc, truncateWallet } from "@/lib/utils";
 import { Address } from "@solana/kit";
 import { USDC } from "@/lib/common";
 
@@ -116,7 +116,6 @@ export function GameActions({
     }
   };
 
-  // Check if user is already a player in this game
   const userWalletString = gameWallet?.address.toString();
   const playerWhiteString = playerWhite.toString();
   const playerBlackString = playerBlack?.toString();
@@ -135,23 +134,15 @@ export function GameActions({
       <CardContent className="space-y-4">
         {!isWalletConnected ? (
           <div className="text-center space-y-3">
-            <div className="p-4 bg-blue-50 rounded-lg">
-              <Wallet className="w-8 h-8 mx-auto mb-2 text-blue-600" />
-              <p className="text-sm font-medium text-blue-900">
+            <div className="p-4 rounded-lg">
+              <Wallet className="w-8 h-8 mx-auto mb-2" />
+              <p className="text-sm font-medium">
                 Connect Your Wallet
               </p>
-              <p className="text-xs text-blue-700 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Connect your wallet to join games and interact with the platform
               </p>
             </div>
-            {/* <Button
-              onClick={() => setVisible(true)}
-              className="w-full"
-              size="lg"
-            >
-              <Wallet className="w-4 h-4 mr-2" />
-              Connect Wallet
-            </Button> */}
             <WalletConnectButton />
           </div>
         ) : gameStatus === GameStatus.WaitingForPlayer ? (
@@ -159,8 +150,7 @@ export function GameActions({
             {isUserAlreadyPlayer ? (
               <div className="text-center space-y-2">
                 <Badge
-                  variant="outline"
-                  className="bg-blue-50 text-blue-700 border-blue-200"
+                  variant='default'
                 >
                   <Users className="w-3 h-3 mr-1" />
                   You're in this game
@@ -170,14 +160,14 @@ export function GameActions({
                 </p>
 
                 {showCancelConfirm ? (
-                  <div className="p-3 bg-red-50 rounded-lg border border-red-200">
+                  <div className="p-3 rounded-lg bg-background border border-destructive">
                     <div className="text-center space-y-3">
                       <div>
-                        <Flag className="w-6 h-6 mx-auto mb-2 text-red-600" />
-                        <p className="text-sm font-medium text-red-900">
+                        <Flag className="w-6 h-6 mx-auto mb-2 text-destructive-foreground" />
+                        <p className="text-sm font-medium text-destructive-foreground">
                           Cancel this game?
                         </p>
-                        <p className="text-xs text-red-700 mt-1">
+                        <p className="text-xs text-destructive-foreground mt-1">
                           Are you sure you want to cancel this game?
                         </p>
                       </div>
@@ -191,7 +181,7 @@ export function GameActions({
                         >
                           {isCanceling ? (
                             <>
-                              <div className="w-3 h-3 mr-1 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                              <div className="w-3 h-3 mr-1 animate-spin rounded-full border-2 border-destructive-foreground border-t-transparent" />
                               Canceling...
                             </>
                           ) : (
@@ -212,7 +202,6 @@ export function GameActions({
                   </div>
                 ) : (
                   <div className="pt-2 border-t">
-                    {/* Forfeit option for waiting player */}
                     <p className="text-xs text-muted-foreground mb-2">
                       Don't want to wait?
                     </p>
@@ -220,7 +209,7 @@ export function GameActions({
                       onClick={() => setShowCancelConfirm(true)}
                       variant="outline"
                       size="sm"
-                      className="text-red-600 border-red-200 hover:bg-red-50"
+                      className="text-destructive-foreground border-destructive hover:bg-destructive hover:text-destructive-foreground"
                     >
                       <Flag className="w-3 h-3 mr-1" />
                       Cancel Game
@@ -230,20 +219,20 @@ export function GameActions({
               </div>
             ) : (
               <>
-                <div className="p-4 bg-green-50 rounded-lg">
-                  <Users className="w-8 h-8 mx-auto mb-2 text-green-600" />
-                  <p className="text-sm font-medium text-green-900">
+                <div className="p-4 bg-background rounded-lg border border-border text-center">
+                  <Users className="w-8 h-8 mx-auto mb-2" />
+                  <p className="text-sm font-medium">
                     Join This Game
                   </p>
-                  <p className="text-xs text-green-700 mt-1">
-                    Entry fee: {lamportsToSol(entryFee)} SOL
+                  <p className="text-xs mt-1">
+                    Entry fee: {entryFee === 0 ? 'Free' : `${lamportsToUsdc(entryFee)} ${USDC.symbol}`}
                   </p>
                 </div>
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Entry Fee:</span>
                     <span className="font-semibold">
-                      {lamportsToUsdc(entryFee)} {USDC.symbol}
+                      {entryFee === 0 ? 'Free' : `${lamportsToUsdc(entryFee)} ${USDC.symbol}`}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
@@ -265,7 +254,7 @@ export function GameActions({
                   ) : (
                     <>
                       <Users className="w-4 h-4 mr-2" />
-                      Join Game ({lamportsToUsdc(entryFee)} {USDC.symbol})
+                      Join Game
                     </>
                   )}
                 </Button>
@@ -283,8 +272,7 @@ export function GameActions({
           <div className="space-y-3">
             <div className="text-center space-y-2">
               <Badge
-                variant="outline"
-                className="bg-blue-50 text-blue-700 border-blue-200"
+                variant='default'
               >
                 Game In Progress
               </Badge>
@@ -295,7 +283,6 @@ export function GameActions({
               </p>
             </div>
 
-            {/* Forfeit button for active players */}
             {isUserAlreadyPlayer && (
               <div className="pt-2 border-t">
                 {!showForfeitConfirm ? (
@@ -305,23 +292,22 @@ export function GameActions({
                     </p>
                     <Button
                       onClick={() => setShowForfeitConfirm(true)}
-                      variant="outline"
+                      variant='destructive'
                       size="sm"
-                      className="text-red-600 border-red-200 hover:bg-red-50"
                     >
                       <Flag className="w-3 h-3 mr-1" />
                       Forfeit Game
                     </Button>
                   </div>
                 ) : (
-                  <div className="p-3 bg-red-50 rounded-lg border border-red-200">
+                  <div className="p-3 rounded-lg bg-background border border-destructive">
                     <div className="text-center space-y-3">
                       <div>
-                        <Flag className="w-6 h-6 mx-auto mb-2 text-red-600" />
-                        <p className="text-sm font-medium text-red-900">
+                        <Flag className="w-6 h-6 mx-auto mb-2 text-destructive-foreground" />
+                        <p className="text-sm font-medium text-destructive-foreground">
                           Forfeit Game?
                         </p>
-                        <p className="text-xs text-red-700 mt-1">
+                        <p className="text-xs text-destructive-foreground mt-1">
                           You will lose the game and your opponent will win the
                           prize pool.
                         </p>
@@ -336,7 +322,7 @@ export function GameActions({
                         >
                           {isForfeiting ? (
                             <>
-                              <div className="w-3 h-3 mr-1 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                              <div className="w-3 h-3 mr-1 animate-spin rounded-full border-2 border-destructive-foreground border-t-transparent" />
                               Forfeiting...
                             </>
                           ) : (
@@ -361,7 +347,7 @@ export function GameActions({
           </div>
         ) : (
           <div className="text-center space-y-2">
-            <Badge variant="outline" className="bg-gray-50">
+            <Badge variant='default'>
               Game Completed
             </Badge>
             <p className="text-sm text-muted-foreground">
@@ -370,8 +356,7 @@ export function GameActions({
           </div>
         )}
 
-        {/* Warning for insufficient balance (you can add this logic) */}
-        {isWalletConnected &&
+        {/* {isWalletConnected &&
           gameStatus === GameStatus.WaitingForPlayer &&
           !isUserAlreadyPlayer && (
             <div className="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
@@ -386,7 +371,7 @@ export function GameActions({
                 </div>
               </div>
             </div>
-          )}
+          )} */}
       </CardContent>
     </Card>
   );

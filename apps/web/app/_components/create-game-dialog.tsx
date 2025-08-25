@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Coins, Clock, Trophy, PlusIcon } from "lucide-react";
+import { Coins, Clock, Trophy } from "lucide-react";
 import { useGames } from "@/hooks/use-games";
 import { useSdk } from "@/hooks/use-sdk";
 import { toast } from "sonner";
@@ -24,10 +24,10 @@ import { USDC } from "@/lib/common";
 import { useGameWallet } from "@/hooks/use-game-wallet";
 
 interface CreateGameDialogProps {
-  onClose: () => void;
+  children: React.ReactNode;
 }
 
-export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
+export default function CreateGameDialog({ children }: CreateGameDialogProps) {
   const { isConnected } = useGameWallet();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -129,13 +129,7 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
     <>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-          <Button
-            className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-semibold py-3 px-6 rounded-lg shadow-lg transform transition hover:scale-105"
-            size="lg"
-          >
-            <PlusIcon className="w-5 h-5 mr-2" />
-            Create New Game
-          </Button>
+          {children}
         </DialogTrigger>
         <DialogContent className="sm:max-w-[425px] overflow-y-scroll max-h-[90dvh]">
           <DialogHeader className="mb-4">
@@ -143,7 +137,6 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
           </DialogHeader>
           <form onSubmit={handleSubmit}>
             <div className="space-y-6 mb-6">
-              {/* Entry Fee */}
               <div className="space-y-2">
                 <Label htmlFor="entryFee" className="flex items-center">
                   <Coins className="w-4 h-4 mr-2" />
@@ -321,7 +314,7 @@ export default function CreateGameDialog({ onClose }: CreateGameDialogProps) {
               <Button
                 type="submit"
                 disabled={loading}
-                className="flex-1 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                className="flex-1"
               >
                 {loading ? "Creating..." : "Create Game"}
               </Button>

@@ -1,9 +1,15 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { useGameWallet } from "@/hooks/use-game-wallet";
+import { useSdk } from "@/hooks/use-sdk";
+import { USDC } from "@/lib/common";
+import { lamportsToUsdc, truncateWallet } from "@/lib/utils";
+import { GameAccount, GameStatus, PlayerColor } from "@checkmate/sdk";
+import { isNone, isSome } from "@solana/kit";
 import {
   Clock,
   Loader2Icon,
@@ -11,16 +17,10 @@ import {
   UsersIcon,
   WalletIcon,
 } from "lucide-react";
-import { GameAccount, GameStatus, PlayerColor } from "@checkmate/sdk";
-import { useGameWallet } from "@/hooks/use-game-wallet";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useSdk } from "@/hooks/use-sdk";
 import { toast } from "sonner";
-import { lamportsToUsdc, truncateWallet } from "@/lib/utils";
-import { USDC } from "@/lib/common";
-import { isNone, isSome } from "@solana/kit";
 
 const getWinnerInfo = (game: GameAccount) => {
   if (!isSome(game.winner)) return null;
@@ -91,13 +91,9 @@ const formatMoveTime = (seconds: number | null) => {
   return `${Math.floor(seconds / 60)}m`;
 };
 
-const GameCard = ({
-  game,
-  onGameClosed,
-}: {
-  game: GameAccount;
-  onGameClosed: () => void;
-}) => {
+export const GameItem = (
+  { game, onGameClosed }: { game: GameAccount; onGameClosed: () => void }
+) => {
   const winnerInfo = getWinnerInfo(game);
 
   const router = useRouter();
@@ -387,5 +383,3 @@ const GameCard = ({
     </Card>
   );
 };
-
-export default GameCard;

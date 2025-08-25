@@ -1,25 +1,72 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { Card, CardContent } from "@/components/ui/card";
 import ChessBoard from "./chess-board";
-import { GameStatus } from "@/lib/sdk";
-import { GameHeader } from "./game-header";
-import { PlayersInfo } from "./plays-info";
-import { FinancialDetails } from "./financial-details";
-import { GameSettings } from "./game-settings";
-import { GameTimeline } from "./game-timeline";
-import { GameProgress } from "./game-progress";
-import { GameStateDetails } from "./game-state-detail";
-import { RewardClaim } from "./reward-claims";
 import { DrawControls } from "./draw-control";
-import { useGame } from "@/hooks/use-game";
-import { Button } from "@/components/ui/button";
+import { FinancialDetails } from "./financial-details";
 import { GameActions } from "./game-actions";
+import { GameHeader } from "./game-header";
+import { GameProgress } from "./game-progress";
+import { GameSettings } from "./game-settings";
+import { GameStateDetails } from "./game-state-detail";
+import { GameTimeline } from "./game-timeline";
+import { PlayersInfo } from "./plays-info";
+import { RewardClaim } from "./reward-claims";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { useGame } from "@/hooks/use-game";
+import { GameStatus } from "@/lib/sdk";
 import { isSome } from "@solana/kit";
+import { useRouter } from "next/navigation";
 
 interface GameDetailViewProps {
   gameId: string;
+}
+
+function GameLoadingState() {
+  return (
+    <div className="flex items-center justify-center py-20">
+      <div className="text-white text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
+        <p className="text-xl">Loading game...</p>
+      </div>
+    </div>
+  );
+}
+
+interface GameErrorStateProps {
+  error: Error;
+  onBackToGames: () => void;
+}
+
+function GameErrorState({ error, onBackToGames }: GameErrorStateProps) {
+  return (
+    <div className="flex items-center justify-center py-20">
+      <div className="text-white text-center">
+        <p className="text-xl mb-4 text-destructive-foreground">
+          Error: {error.message}
+        </p>
+        <Button onClick={onBackToGames}>Back to Games</Button>
+      </div>
+    </div>
+  );
+}
+
+interface GameNotFoundStateProps {
+  onBackToGames: () => void;
+}
+
+function GameNotFoundState({ onBackToGames }: GameNotFoundStateProps) {
+  return (
+    <div className="flex items-center justify-center py-20">
+      <div className="text-center">
+        <p className="text-xl mb-4">Game not found</p>
+        <p className="text-muted-foreground mb-6">
+          The game could not be found.
+        </p>
+        <Button onClick={onBackToGames}>Back to home</Button>
+      </div>
+    </div>
+  );
 }
 
 export default function GameDetailView({ gameId }: GameDetailViewProps) {
@@ -39,53 +86,19 @@ export default function GameDetailView({ gameId }: GameDetailViewProps) {
   };
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-        <div className="text-white text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
-          <p className="text-xl">Loading game...</p>
-        </div>
-      </div>
-    );
+    return <GameLoadingState />;
   }
 
   if (error) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-        <div className="text-white text-center">
-          <p className="text-xl mb-4 text-red-400">Error: {error.message}</p>
-          <Button
-            onClick={handleBackToGames}
-            className="bg-blue-600 hover:bg-blue-700"
-          >
-            Back to Games
-          </Button>
-        </div>
-      </div>
-    );
+    return <GameErrorState error={error} onBackToGames={handleBackToGames} />;
   }
 
   if (!currentGame) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-        <div className="text-white text-center">
-          <p className="text-xl mb-4">Game not found</p>
-          <p className="text-slate-400 mb-6">
-            The game with address "{gameId}" could not be found.
-          </p>
-          <Button
-            onClick={handleBackToGames}
-            className="bg-blue-600 hover:bg-blue-700"
-          >
-            Back to Games
-          </Button>
-        </div>
-      </div>
-    );
+    return <GameNotFoundState onBackToGames={handleBackToGames} />;
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto py-8">
       <GameHeader
         gameId={currentGame.gameId}
         gameStatus={currentGame.gameStatus}
@@ -95,6 +108,34 @@ export default function GameDetailView({ gameId }: GameDetailViewProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
+          {/* {[
+            GameStatus.Finished,
+            GameStatus.Cancelled,
+            GameStatus.Disputed,
+            GameStatus.TimedOut,
+          ].includes(currentGame.gameStatus) && (
+            <RewardClaim
+              gameId={Number(currentGame.gameId)}
+              gameResult={currentGame.gameResult}
+              gameStatus={currentGame.gameStatus}
+              winner={
+                isSome(currentGame.winner)
+                  ? currentGame.winner.value
+                  : undefined
+              }
+              playerWhite={currentGame.playerWhite}
+              playerBlack={
+                isSome(currentGame.playerBlack)
+                  ? currentGame.playerBlack.value
+                  : undefined
+              }
+              totalPrizePool={Number(currentGame.totalPrizePool)}
+              whiteClaimed={currentGame.whiteClaimed}
+              blackClaimed={currentGame.blackClaimed}
+              onClaimReward={refetch}
+            />
+          )} */}
+
           <Card>
             <CardContent>
               <ChessBoard
@@ -148,37 +189,9 @@ export default function GameDetailView({ gameId }: GameDetailViewProps) {
             onAcceptDraw={refetch}
             onRejectDraw={refetch}
           />
-
-          {[
-            GameStatus.Finished,
-            GameStatus.Cancelled,
-            GameStatus.Disputed,
-            GameStatus.TimedOut,
-          ].includes(currentGame.gameStatus) && (
-            <RewardClaim
-              gameId={Number(currentGame.gameId)}
-              gameResult={currentGame.gameResult}
-              gameStatus={currentGame.gameStatus}
-              winner={
-                isSome(currentGame.winner)
-                  ? currentGame.winner.value
-                  : undefined
-              }
-              playerWhite={currentGame.playerWhite}
-              playerBlack={
-                isSome(currentGame.playerBlack)
-                  ? currentGame.playerBlack.value
-                  : undefined
-              }
-              totalPrizePool={Number(currentGame.totalPrizePool)}
-              whiteClaimed={currentGame.whiteClaimed}
-              blackClaimed={currentGame.blackClaimed}
-              onClaimReward={refetch}
-            />
-          )}
         </div>
 
-        {/* Right Column - Players and Game Info */}
+        {/* Right Column*/}
         <div className="space-y-6">
           <GameActions
             gameId={Number(currentGame.gameId)}

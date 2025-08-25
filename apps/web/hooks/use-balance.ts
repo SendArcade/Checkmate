@@ -1,11 +1,11 @@
-import useSWR from "swr";
-import { Rpc, SolanaRpcApiMainnet } from "@solana/rpc";
-import { Address, address } from "@solana/kit";
+import { useRpc } from "@/components/solana-provider";
 import {
   findAssociatedTokenPda,
   TOKEN_PROGRAM_ADDRESS,
 } from "@solana-program/token";
-import { useRpc } from "@/components/solana-provider";
+import { Address, address } from "@solana/kit";
+import { Rpc } from "@solana/rpc";
+import useSWR from "swr";
 
 interface UseBalanceConfig {
   enabled?: boolean;
@@ -18,17 +18,14 @@ interface UseBalanceResult {
   error: Error | undefined;
   isLoading: boolean;
   isError: boolean;
-  refetch: () => Promise<number | undefined>;
+  refetch: () => Promise;
 }
 
 export function toFixed(n: number, fixed: number): number {
   return ~~(Math.pow(10, fixed) * n) / Math.pow(10, fixed);
 }
 
-async function fetchBalance(
-  key: string,
-  rpc: Rpc<SolanaRpcApiMainnet>
-): Promise<number> {
+async function fetchBalance(key: string, rpc: Rpc): Promise {
   const publicKey = address(key);
   const { value } = await rpc.getBalance(publicKey).send();
 
@@ -67,7 +64,7 @@ export function useBalance(
     }
   );
 
-  const refetch = async (): Promise<number | undefined> => {
+  const refetch = async (): Promise => {
     return await mutate();
   };
 
@@ -91,14 +88,14 @@ interface UseSplBalanceResult {
   error: Error | undefined;
   isLoading: boolean;
   isError: boolean;
-  refetch: () => Promise<number | undefined>;
+  refetch: () => Promise;
 }
 
 async function fetchSplBalance(
   walletKey: string,
   mintKey: string,
-  rpc: Rpc<SolanaRpcApiMainnet>
-): Promise<number> {
+  rpc: Rpc
+): Promise {
   try {
     const walletPublicKey = address(walletKey);
     const mintPublicKey = address(mintKey);
@@ -109,7 +106,6 @@ async function fetchSplBalance(
       tokenProgram: TOKEN_PROGRAM_ADDRESS,
     });
 
-    // Get the token account info
     const balance = await rpc
       .getTokenAccountBalance(associatedTokenAddress)
       .send();
@@ -163,7 +159,7 @@ export function useSplBalance(
     }
   );
 
-  const refetch = async (): Promise<number | undefined> => {
+  const refetch = async (): Promise => {
     return await mutate();
   };
 

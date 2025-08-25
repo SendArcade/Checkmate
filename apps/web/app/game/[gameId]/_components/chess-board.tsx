@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { toast } from "sonner";
+import Image from "next/image";
 import {
   ChessUtils,
   GameAccount,
@@ -14,6 +15,8 @@ import { useSdk } from "@/hooks/use-sdk";
 import { useGameWallet } from "@/hooks/use-game-wallet";
 import { AlertTriangle, Crown, Shield, Clock } from "lucide-react";
 import { isSome } from "@solana/kit";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { cn } from "@/lib/utils";
 
 interface ChessBoardProps {
   gameData: GameAccount;
@@ -93,7 +96,6 @@ export default function ChessBoard({
         notation: utils.indexToSquare(i),
       });
     }
-
     return squares;
   }, [gameData.boardState, utils]);
 
@@ -399,6 +401,19 @@ export default function ChessBoard({
     [selectedSquare, validateMove]
   );
 
+  // Function to play move sound
+  const playMoveSound = useCallback(() => {
+    try {
+      const audio = new Audio('/sound/play.mp3');
+      audio.volume = 0.5; // Adjust volume as needed (0.0 to 1.0)
+      audio.play().catch((error) => {
+        console.warn('Could not play move sound:', error);
+      });
+    } catch (error) {
+      console.warn('Error creating audio:', error);
+    }
+  }, []);
+
   // Make a move via the SDK
   const makeMove = async (fromSquare: number, toSquare: number) => {
     if (!canUserMove || isProcessingMove || !isConnected || !gameWallet) return;
@@ -422,6 +437,8 @@ export default function ChessBoard({
       const result = await sdk.makeMove(moveParams);
 
       if (result.success) {
+        playMoveSound();
+        
         toast.success(
           <a
             href={`https://explorer.solana.com/tx/${result.signature}?cluster=custom&customUrl=https://devnet.magicblock.app`}
@@ -475,7 +492,7 @@ export default function ChessBoard({
 
     // Board coloring
     const isLight = utils.isLightSquare(squareIndex);
-    const colorClasses = isLight ? "bg-amber-100" : "bg-amber-800";
+    const colorClasses = isLight ? "bg-primary" : "bg-white";
 
     // Selection and highlighting
     const isSelected = selectedSquare === squareIndex;
@@ -536,20 +553,41 @@ export default function ChessBoard({
   };
 
   // Get piece styling
-  const getPieceClasses = (square: ParsedSquare): string => {
-    const baseClasses = "select-none transition-transform duration-200";
-    const colorClasses =
-      square.pieceColor === PlayerColor.White
-        ? "text-white drop-shadow-lg"
-        : "text-black";
+  // const getPieceClasses = (square: ParsedSquare): string => {
+  //   const baseClasses = "select-none transition-transform duration-200";
+  //   const colorClasses =
+  //     square.pieceColor === PlayerColor.White
+  //       ? "text-white drop-shadow-lg"
+  //       : "text-black";
 
-    const isSelected = selectedSquare === square.index;
-    const scaleClasses = isSelected ? "scale-110" : "hover:scale-105";
+  //   const isSelected = selectedSquare === square.index;
+  //   const scaleClasses = isSelected ? "scale-110" : "hover:scale-105";
 
-    return `${baseClasses} ${colorClasses} ${scaleClasses}`;
-  };
+  //   return `${baseClasses} ${colorClasses} ${scaleClasses}`;
+  // };
 
-  // Render the board from white's perspective (rank 8 at top, rank 1 at bottom)
+  // Helper function to get piece image path
+  const getPieceImagePath = useCallback((pieceType: PieceType, pieceColor: PlayerColor): string => {
+    const colorSuffix = pieceColor === PlayerColor.White ? 'white' : 'black';
+    
+    switch (pieceType) {
+      case PieceType.Pawn:
+        return `/pieces/pawn_${colorSuffix}.png`;
+      case PieceType.Rook:
+        return `/pieces/rook_${colorSuffix}.png`;
+      case PieceType.Knight:
+        return `/pieces/knight_${colorSuffix}.png`;
+      case PieceType.Bishop:
+        return `/pieces/bishop_${colorSuffix}.png`;
+      case PieceType.Queen:
+        return `/pieces/queen_${colorSuffix}.png`;
+      case PieceType.King:
+        return `/pieces/king_${colorSuffix}.png`;
+      default:
+        return '/pieces/blank.gif';
+    }
+  }, []);
+
   const renderBoard = () => {
     const rows = [];
 
@@ -561,6 +599,7 @@ export default function ChessBoard({
         const square = parsedBoard[squareIndex]!;
         const isHighlighted = highlightedSquares.has(squareIndex);
         const isIllegalMove = illegalMoves.has(squareIndex);
+        const isLight = utils.isLightSquare(squareIndex);
 
         squares.push(
           <div
@@ -571,18 +610,25 @@ export default function ChessBoard({
             onMouseLeave={() => handleSquareHover(null)}
           >
             {/* Piece */}
-            {square.piece !== 0 && (
-              <span
-                className={getPieceClasses(square)}
-                style={{
-                  filter:
-                    square.pieceColor === PlayerColor.White
+            {square.piece !== 0 && square.pieceColor !== null && (
+              <div className="relative w-full h-full flex items-center justify-center">
+                <Image
+                  src={getPieceImagePath(square.pieceType, square.pieceColor)}
+                  alt={`${square.pieceColor === PlayerColor.White ? 'White' : 'Black'} ${square.pieceType}`}
+                  width={48}
+                  height={48}
+                  className={`select-none transition-transform duration-200 ${
+                    selectedSquare === square.index ? 'scale-110' : 'hover:scale-105'
+                  }`}
+                  style={{
+                    filter: square.pieceColor === PlayerColor.White
                       ? "drop-shadow(1px 1px 2px rgba(0,0,0,0.8))"
                       : "drop-shadow(1px 1px 2px rgba(255,255,255,0.3))",
-                }}
-              >
-                {square.symbol}
-              </span>
+                  }}
+                  priority={false}
+                  unoptimized={false}
+                />
+              </div>
             )}
 
             {/* Legal move indicators */}
@@ -612,9 +658,27 @@ export default function ChessBoard({
               )}
 
             {/* Square coordinates */}
-            <div className="absolute bottom-0 right-0 text-xs text-slate-500 opacity-30 pointer-events-none">
-              {square.notation}
-            </div>
+            {file === 0 && (
+              <div className={
+              cn('absolute text-base top-1 left-1 uppercase font-semibold pointer-events-none', {
+                'text-white': isLight,
+                'text-primary': !isLight,
+              })
+            }>
+                {rank + 1}
+                </div>
+            )}
+
+            {rank === 0 && (
+              <div className={
+              cn('absolute text-base bottom-1 right-1 uppercase font-semibold pointer-events-none', {
+                'text-white': isLight,
+                'text-primary': !isLight,
+              })
+            }>
+                {String.fromCharCode(65 + file)}
+                </div>
+            )}
 
             {/* Processing overlay */}
             {isProcessingMove && selectedSquare === squareIndex && (
@@ -661,12 +725,13 @@ export default function ChessBoard({
 
       {/* Error Display */}
       {lastMoveError && (
-        <div className="mb-4 bg-red-100 border-l-4 border-red-500 text-red-700 p-3 rounded-r-lg">
-          <div className="flex items-center">
-            <AlertTriangle className="w-4 h-4 mr-2" />
-            <span className="text-sm font-medium">{lastMoveError}</span>
-          </div>
-        </div>
+        <Alert variant="destructive" className="bg-red-100 mb-4">
+          <AlertTriangle />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>
+            {lastMoveError}
+          </AlertDescription>
+        </Alert>
       )}
 
       {/* Board */}
