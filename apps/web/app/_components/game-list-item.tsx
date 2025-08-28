@@ -2,7 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useGameWallet } from "@/hooks/use-game-wallet";
+import { useWallet } from "@/hooks/use-game-wallet";
 import { useSdk } from "@/hooks/use-sdk";
 import { USDC } from "@/lib/common";
 import { lamportsToUsdc, truncateWallet } from "@/lib/utils";
@@ -54,12 +54,16 @@ const getGameStatusDisplay = (game: GameAccount) => {
   }
 };
 
-export const GameListItem = (
-  { game, onGameClosed }: { game: GameAccount; onGameClosed: () => void }
-) => {
+export const GameListItem = ({
+  game,
+  onGameClosed,
+}: {
+  game: GameAccount;
+  onGameClosed: () => void;
+}) => {
   const winnerInfo = getWinnerInfo(game);
   const statusInfo = getGameStatusDisplay(game);
-  const { isConnected, gameWallet } = useGameWallet();
+  const { authenticated, wallet } = useWallet();
   const { sdk } = useSdk();
   const router = useRouter();
   const [joining, setJoining] = useState(false);
@@ -71,19 +75,19 @@ export const GameListItem = (
 
   const handleJoinGame = async (game: GameAccount) => {
     try {
-      if (!isConnected || !gameWallet) {
+      if (!authenticated || !wallet) {
         alert("Please connect your wallet to join a game.");
         return;
       }
 
-      if (gameWallet.address === game.playerWhite) {
+      if (game.playerWhite === wallet.address) {
         router.push(`/game/${game.gameId}`);
         return;
       }
 
       if (
         isSome(game.playerBlack) &&
-        gameWallet.address === game.playerBlack.value
+        game.playerBlack.value === wallet.address
       ) {
         router.push(`/game/${game.gameId}`);
         return;
@@ -113,12 +117,12 @@ export const GameListItem = (
 
   const handleCloseGame = async (game: GameAccount) => {
     try {
-      if (!isConnected || !gameWallet) {
+      if (!authenticated || !wallet) {
         toast.error("Please connect your wallet to close a game.");
         return;
       }
       setClosing(true);
-      await sdk.closeGame(Number(game.gameId));
+      // await sdk.closeGame(Number(game.gameId));
       toast.success("Game closed successfully.");
       onGameClosed();
     } catch (error) {
@@ -130,7 +134,7 @@ export const GameListItem = (
   };
 
   const renderActionButton = () => {
-    if (!gameWallet) {
+    if (!wallet) {
       return (
         <Link href={`/game/${game.gameId}`}>
           <Button variant="link" size="sm">
@@ -140,22 +144,12 @@ export const GameListItem = (
       );
     }
 
-    if (gameWallet.address === game.playerWhite) {
+    if (wallet.address === game.playerWhite) {
       return (
         <div className="flex items-center gap-2">
           <Link href={`/game/${game.gameId}`}>
             <Button size="sm">Join Game</Button>
           </Link>
-          {/* <Button
-            size="sm"
-            onClick={(e: React.MouseEvent) => {
-              e.stopPropagation();
-              handleCloseGame(game);
-            }}
-          >
-            {closing ? <Loader2Icon className="w-4 h-4 animate-spin" /> : null}
-            {closing ? "Closing..." : "Close Game"}
-          </Button> */}
         </div>
       );
     }

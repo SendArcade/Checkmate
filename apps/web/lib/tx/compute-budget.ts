@@ -21,11 +21,11 @@ import {
   getComputeUnitMarginMultiplier,
   getRpcConfig,
 } from "./config";
-import type { TxMessage } from "./priority-fees";
+import type { TxMessage, LegacyTxMessage } from "./priority-fees";
 
 export async function processComputeBudgetForTxMessage(
   rpc: Rpc<SolanaRpcApi>,
-  message: TxMessage,
+  message: TxMessage | LegacyTxMessage,
   computeUnits: number
 ) {
   // const { rpcUrl, supportsPriorityFeePercentile } = getRpcConfig();

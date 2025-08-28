@@ -14,7 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { GameResult, GameStatus } from "@/lib/sdk";
-import { useGameWallet } from "@/hooks/use-game-wallet";
+import { useWallet } from "@/hooks/use-game-wallet";
 import { lamportsToUsdc, truncateWallet } from "@/lib/utils";
 import { toast } from "sonner";
 import { useSdk } from "@/hooks/use-sdk";
@@ -48,9 +48,9 @@ export function RewardClaim({
   blackClaimed,
   onClaimReward,
 }: RewardClaimProps) {
-  const { isConnected, gameWallet } = useGameWallet();
+  const { authenticated, wallet } = useWallet();
   const { sdk } = useSdk();
-  const isWalletConnected = isConnected && !!gameWallet?.address;
+  const isWalletConnected = authenticated && !!wallet?.address;
 
   const [isClaiming, setIsClaiming] = useState(false);
 
@@ -77,19 +77,19 @@ export function RewardClaim({
   const playerBlackString = playerBlack?.toString();
 
   const isUserWinner =
-    winnerString && gameWallet?.address && winnerString === gameWallet?.address;
+    winnerString && wallet?.address && winnerString === wallet?.address;
 
   const isUserInDraw =
     isDrawResult &&
-    gameWallet?.address &&
-    (gameWallet?.address === playerWhiteString ||
-      gameWallet?.address === playerBlackString);
+    wallet?.address &&
+    (wallet?.address === playerWhiteString ||
+      wallet?.address === playerBlackString);
 
   const isEligibleForReward = !hasNoRewards && (isUserWinner || isUserInDraw);
 
   const hasClaimedReward =
-    (gameWallet?.address === playerWhiteString && !!whiteClaimed) ||
-    (gameWallet?.address === playerBlackString && !!blackClaimed);
+    (wallet?.address === playerWhiteString && !!whiteClaimed) ||
+    (wallet?.address === playerBlackString && !!blackClaimed);
 
   const rewardAmount = isUserWinner
     ? winnerPrize
@@ -393,7 +393,7 @@ export function RewardClaim({
                 </Button>
                 <p className="text-xs text-muted-foreground">
                   Reward will be transferred to:{" "}
-                  {truncateWallet(gameWallet.address, 8, true)}
+                  {truncateWallet(wallet.address, 8, true)}
                 </p>
               </div>
             )}

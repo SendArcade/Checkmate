@@ -9,7 +9,9 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@checkmate/eslint-config": "workspace:^",
     "@checkmate/sdk": "workspace:^",
+    "@privy-io/react-auth": "^2.22.0",
     "@radix-ui/react-avatar": "^1.1.10",
     "@radix-ui/react-dialog": "^1.1.14",
     "@radix-ui/react-dropdown-menu": "^2.1.15",
@@ -19,6 +21,7 @@
     "@radix-ui/react-slot": "^1.2.3",
     "@radix-ui/react-switch": "^1.2.5",
     "@radix-ui/react-tabs": "^1.1.13",
+    "@radix-ui/react-tooltip": "^1.2.8",
     "@solana-program/address-lookup-table": "^0.7.0",
     "@solana-program/compute-budget": "^0.8.0",
     "@solana-program/system": "^0.7.0",
@@ -27,6 +30,7 @@
     "@solana/react": "^2.3.0",
     "@solana/rpc": "^2.3.0",
     "@solana/rpc-api": "^2.3.0",
+    "@solana/web3.js": "^1.98.2",
     "@wallet-standard/core": "^1.1.1",
     "@wallet-standard/react": "^1.0.1",
     "bs58": "^6.0.0",
@@ -36,14 +40,13 @@
     "lucide-react": "^0.522.0",
     "next": "15.2.4",
     "next-themes": "^0.4.6",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
     "sonner": "^2.0.5",
     "swr": "^2.3.3",
     "tailwind-merge": "^3.3.1"
   },
   "devDependencies": {
-    "@checkmate/eslint-config": "workspace:^",
     "@checkmate/tailwind-config": "workspace:^",
     "@checkmate/typescript-config": "workspace:^",
     "@eslint/eslintrc": "^3",

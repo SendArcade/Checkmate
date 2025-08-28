@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Handshake, Clock, CheckCircle, XCircle } from "lucide-react";
 import { GameStatus, PlayerColor } from "@/lib/sdk";
-import { useGameWallet } from "@/hooks/use-game-wallet";
+import { useWallet } from "@/hooks/use-game-wallet";
 import { useSdk } from "@/hooks/use-sdk";
 import { toast } from "sonner";
 import { Address } from "@solana/kit";
@@ -41,9 +41,9 @@ export function DrawControls({
   onAcceptDraw,
   onRejectDraw,
 }: DrawControlsProps) {
-  const { isConnected, gameWallet } = useGameWallet();
+  const { authenticated, wallet } = useWallet();
   const { sdk } = useSdk();
-  const isWalletConnected = isConnected && !!gameWallet?.address;
+  const isWalletConnected = authenticated && !!wallet?.address;
 
   const [isOffering, setIsOffering] = useState(false);
   const [isAccepting, setIsAccepting] = useState(false);
@@ -53,11 +53,11 @@ export function DrawControls({
     return null;
   }
 
-  if (!isWalletConnected || !gameWallet.address) {
+  if (!isWalletConnected || !wallet.address) {
     return null;
   }
 
-  const userWalletString = gameWallet.address;
+  const userWalletString = wallet.address;
   const playerWhiteString = playerWhite.toString();
   const playerBlackString = playerBlack?.toString();
 

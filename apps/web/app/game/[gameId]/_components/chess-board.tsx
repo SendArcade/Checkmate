@@ -12,7 +12,7 @@ import {
   LegalMove,
 } from "@/lib/sdk";
 import { useSdk } from "@/hooks/use-sdk";
-import { useGameWallet } from "@/hooks/use-game-wallet";
+import { useWallet } from "@/hooks/use-game-wallet";
 import { AlertTriangle, Crown, Shield, Clock } from "lucide-react";
 import { isSome } from "@solana/kit";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -56,7 +56,7 @@ export default function ChessBoard({
   onMoveComplete,
   disabled = false,
 }: ChessBoardProps) {
-  const { isConnected, gameWallet } = useGameWallet();
+  const { authenticated, wallet } = useWallet();
   const { sdk } = useSdk();
 
   const [selectedSquare, setSelectedSquare] = useState<number | null>(null);
@@ -104,35 +104,35 @@ export default function ChessBoard({
     if (
       disabled ||
       gameData.gameStatus !== GameStatus.InProgress ||
-      !gameWallet
+      !wallet
     )
       return false;
 
-    const isUserWhite = gameData.playerWhite === gameWallet.address;
+    const isUserWhite = gameData.playerWhite === wallet.address;
     const isUserBlack =
       isSome(gameData.playerBlack) &&
-      gameData.playerBlack.value === gameWallet.address;
+      gameData.playerBlack.value === wallet.address;
 
     if (!isUserWhite && !isUserBlack) return false;
 
     const userColor = isUserWhite ? PlayerColor.White : PlayerColor.Black;
     return gameData.currentTurn === userColor;
-  }, [gameData, gameWallet, disabled]);
+  }, [gameData, wallet, disabled]);
 
   // Get current player's color
   const currentPlayerColor = useMemo(() => {
-    if (!gameWallet) return null;
+    if (!wallet) return null;
 
-    const isUserWhite = gameData.playerWhite === gameWallet.address;
+    const isUserWhite = gameData.playerWhite === wallet.address;
 
     const isUserBlack =
       isSome(gameData.playerBlack) &&
-      gameData.playerBlack.value === gameWallet.address;
+      gameData.playerBlack.value === wallet.address;
 
     if (isUserWhite) return PlayerColor.White;
     if (isUserBlack) return PlayerColor.Black;
     return null;
-  }, [gameData, gameWallet]);
+  }, [gameData, wallet]);
 
   // Check if kings are in check
   const checkKingStatus = useCallback(() => {
@@ -416,7 +416,7 @@ export default function ChessBoard({
 
   // Make a move via the SDK
   const makeMove = async (fromSquare: number, toSquare: number) => {
-    if (!canUserMove || isProcessingMove || !isConnected || !gameWallet) return;
+    if (!canUserMove || isProcessingMove || !authenticated || !wallet) return;
 
     setIsProcessingMove(true);
     setLastMoveError("");
@@ -776,16 +776,16 @@ export default function ChessBoard({
         </div>
 
         {/* User status */}
-        {gameData.gameStatus === GameStatus.InProgress && gameWallet && (
+        {gameData.gameStatus === GameStatus.InProgress && wallet && (
           <div className="text-sm text-slate-400">
             {canUserMove ? (
               <span className="text-green-400 flex items-center justify-center gap-1">
                 <Shield className="w-4 h-4" />
                 Your turn
               </span>
-            ) : gameData.playerWhite === gameWallet.address ||
+            ) : gameData.playerWhite === wallet.address ||
               (isSome(gameData.playerBlack) &&
-                gameData.playerBlack.value === gameWallet.address) ? (
+                gameData.playerBlack.value === wallet.address) ? (
               <span className="flex items-center justify-center gap-1">
                 <Clock className="w-4 h-4" />
                 Waiting for opponent

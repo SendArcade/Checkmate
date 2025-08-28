@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { WalletConnectButton } from "@/components/wallet-connect-button";
 import { Wallet, Users, Play, Flag } from "lucide-react";
 import { GameStatus } from "@/lib/sdk";
-import { useGameWallet } from "@/hooks/use-game-wallet";
+import { useWallet } from "@/hooks/use-game-wallet";
 import { useSdk } from "@/hooks/use-sdk";
 import { toast } from "sonner";
 import {  lamportsToUsdc, truncateWallet } from "@/lib/utils";
@@ -35,9 +35,9 @@ export function GameActions({
   onForfeit,
   onCancel,
 }: GameActionsProps) {
-  const { isConnected, gameWallet } = useGameWallet();
+  const { authenticated, wallet } = useWallet();
   const { sdk } = useSdk();
-  const isWalletConnected = isConnected && !!gameWallet?.address;
+  const isWalletConnected = authenticated && !!wallet?.address;
 
   const [isJoining, setIsJoining] = useState(false);
   const [isForfeiting, setIsForfeiting] = useState(false);
@@ -116,7 +116,7 @@ export function GameActions({
     }
   };
 
-  const userWalletString = gameWallet?.address.toString();
+  const userWalletString = wallet?.address.toString();
   const playerWhiteString = playerWhite.toString();
   const playerBlackString = playerBlack?.toString();
   const isUserWhite = userWalletString === playerWhiteString;

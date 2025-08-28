@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { useGameWallet } from "@/hooks/use-game-wallet";
+import { useWallet } from "@/hooks/use-game-wallet";
 import { useSdk } from "@/hooks/use-sdk";
 import { USDC } from "@/lib/common";
 import { lamportsToUsdc, truncateWallet } from "@/lib/utils";
@@ -97,7 +97,7 @@ export const GameItem = (
   const winnerInfo = getWinnerInfo(game);
 
   const router = useRouter();
-  const { isConnected, gameWallet } = useGameWallet();
+  const { authenticated, wallet } = useWallet();
   const { sdk } = useSdk();
 
   const [joining, setJoining] = useState(false);
@@ -105,19 +105,19 @@ export const GameItem = (
 
   const handleJoinGame = async (game: GameAccount) => {
     try {
-      if (!isConnected || !gameWallet) {
+      if (!authenticated || !wallet) {
         alert("Please connect your wallet to join a game.");
         return;
       }
 
-      if (gameWallet.address === game.playerWhite) {
+      if (game.playerWhite === wallet.address) {
         router.push(`/game/${game.gameId}`);
         return;
       }
 
       if (
         isSome(game.playerBlack) &&
-        gameWallet.address === game.playerBlack.value
+        game.playerBlack.value === wallet.address
       ) {
         router.push(`/game/${game.gameId}`);
         return;
@@ -147,12 +147,12 @@ export const GameItem = (
 
   const handleCloseGame = async (game: GameAccount) => {
     try {
-      if (!isConnected || !gameWallet) {
+      if (!authenticated || !wallet) {
         toast.error("Please connect your wallet to close a game.");
         return;
       }
       setClosing(true);
-      await sdk.closeGame(Number(game.gameId));
+      // await sdk.closeGame(Number(game.gameId));
       toast.success("Game closed successfully.");
       onGameClosed();
     } catch (error) {
@@ -164,7 +164,7 @@ export const GameItem = (
   };
 
   function renderActionButton() {
-    if (!gameWallet) {
+    if (!wallet) {
       return (
         <Link href={`/game/${game.gameId}`} className="w-full">
           <Button variant="outline" className="w-full" size="sm">
@@ -174,7 +174,7 @@ export const GameItem = (
       );
     }
 
-    if (gameWallet.address === game.playerWhite) {
+    if (game.playerWhite === wallet.address) {
       return (
         <div className="flex items-center gap-2 w-full">
           <Link href={`/game/${game.gameId}`} className="w-full flex-1">

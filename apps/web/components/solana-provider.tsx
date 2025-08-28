@@ -1,23 +1,5 @@
 "use client";
 
-// import {
-//   ConnectionProvider,
-//   WalletProvider,
-// } from "@solana/wallet-adapter-react";
-// import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
-// import {
-//   PhantomWalletAdapter,
-//   SolflareWalletAdapter,
-// } from "@solana/wallet-adapter-wallets";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-// import { GameWalletManager } from "./game-wallet-manager";
 import {
   type Rpc,
   type ClusterUrl,
@@ -26,7 +8,6 @@ import {
   SolanaRpcSubscriptionsApi,
   createSolanaRpc,
   createSolanaRpcSubscriptions,
-  SolanaRpcApiDevnet,
   SolanaRpcApi,
 } from "@solana/kit";
 import { devnet, mainnet, testnet } from "@solana/kit";
@@ -40,6 +21,16 @@ import {
   type UiWalletAccount,
 } from "@wallet-standard/react";
 import dynamic from "next/dynamic";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { PrivyProvider, PrivyClientConfig } from "@privy-io/react-auth";
+import { toSolanaWalletConnectors } from "@privy-io/react-auth/solana";
 
 export type ChainContext = Readonly<{
   chain: `solana:${string}`;
@@ -324,7 +315,9 @@ export function SolanaProviderInternal({
   return (
     <ChainContextProvider>
       <SelectedWalletAccountContextProvider>
-        <RpcContextProvider>{children}</RpcContextProvider>
+        <RpcContextProvider>
+          <PrivyInternalProvider>{children}</PrivyInternalProvider>
+        </RpcContextProvider>
       </SelectedWalletAccountContextProvider>
     </ChainContextProvider>
   );
@@ -370,4 +363,53 @@ export function useSelectedWalletAccount(): {
     );
   }
   return context;
+}
+
+export function PrivyInternalProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const privyConfig: PrivyClientConfig = useMemo(() => {
+    return {
+      // embeddedWallets: {
+      //   createOnLogin: 'users-without-wallets',
+      //   requireUserPasswordOnCreate: true,
+      //   noPromptOnSignature: false,
+      //   showWalletUIs: true
+      // },
+      loginMethods: ["wallet", "twitter"],
+      appearance: {
+        showWalletLoginFirst: true,
+        walletChainType: "solana-only",
+        theme: "dark",
+        walletList: ["phantom", "solflare", "backpack"],
+      },
+      solanaClusters: [
+        {
+          name: "devnet",
+          rpcUrl: process.env.NEXT_PUBLIC_RPC_URL,
+        },
+        {
+          name: "mainnet-beta",
+          rpcUrl: process.env.NEXT_PUBLIC_RPC_URL,
+        },
+      ],
+      externalWallets: {
+        solana: {
+          connectors: toSolanaWalletConnectors(),
+        },
+      },
+    };
+  }, []);
+
+  return (
+    <PrivyProvider
+      appId={process.env.NEXT_PUBLIC_PRIVY_APP_ID!}
+      // clientId="your-app-client-id"
+      config={privyConfig}
+    >
+      {children}
+    </PrivyProvider>
+  );
 }

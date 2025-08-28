@@ -6,6 +6,7 @@ import { SelectedWalletAccountContext } from "@/components/solana-provider";
 import { Button } from "./ui/button";
 
 function WalletDisconnectButton() {
+  // @ts-ignore
   const [selectedWalletAccount, setSelectedWalletAccount] = useContext(
     SelectedWalletAccountContext
   );
