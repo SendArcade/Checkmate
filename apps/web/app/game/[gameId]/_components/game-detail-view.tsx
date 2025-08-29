@@ -108,7 +108,7 @@ export default function GameDetailView({ gameId }: GameDetailViewProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          {/* {[
+          {[
             GameStatus.Finished,
             GameStatus.Cancelled,
             GameStatus.Disputed,
@@ -134,7 +134,7 @@ export default function GameDetailView({ gameId }: GameDetailViewProps) {
               blackClaimed={currentGame.blackClaimed}
               onClaimReward={refetch}
             />
-          )} */}
+          )}
 
           <Card>
             <CardContent>

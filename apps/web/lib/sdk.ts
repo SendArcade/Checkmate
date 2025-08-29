@@ -36,8 +36,12 @@ import {
   MaybeEncodedAccount,
   isSome,
   getBase64Encoder,
+  TransactionSigner,
 } from "@solana/kit";
-import { buildAndSendTransaction } from "./tx";
+import { buildAndSendTransactionLegacy } from "./tx";
+
+import { WalletWithMetadata } from "@privy-io/react-auth";
+import { USDC } from "./common";
 
 // Platform Config PDA: 84GjXSsKEob39wG6aVkzsH7EMoYNu4QY6W4g6CoJkzNj
 // IntegratorId CyHUEVsYUJwT74YBvHPZwhrFcxdGc56YSJoKmszFAgQL
@@ -46,8 +50,7 @@ import { buildAndSendTransaction } from "./tx";
 export const INTEGRATOR_ID =
   "CyHUEVsYUJwT74YBvHPZwhrFcxdGc56YSJoKmszFAgQL" as Address<"CyHUEVsYUJwT74YBvHPZwhrFcxdGc56YSJoKmszFAgQL">;
 
-export const TOKEN_MINT =
-  "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU" as Address<"4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU">;
+export const TOKEN_MINT = USDC.address as Address<typeof USDC.address>;
 
 export class ChessGameClient {
   private sdk: ChessGameSDK;
@@ -56,14 +59,15 @@ export class ChessGameClient {
   private rpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>;
   private erRpc: Rpc<SolanaRpcApi>;
   private erRpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>;
-  private signer: KeyPairSigner;
+  private signer: TransactionSigner;
+  private wallet: WalletWithMetadata;
 
   constructor(
     rpc: Rpc<SolanaRpcApi>,
     rpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>,
     erRpc: Rpc<SolanaRpcApi>,
     erRpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>,
-    signer?: KeyPairSigner | null
+    wallet: WalletWithMetadata
   ) {
     this.rpc = rpc;
     this.rpcSubscriptions = rpcSubscriptions;
@@ -71,11 +75,14 @@ export class ChessGameClient {
     this.erRpcSubscriptions = erRpcSubscriptions;
     this.sdk = new ChessGameSDK();
     this.utils = new ChessUtils();
-    this.signer =
-      signer ||
-      (createNoopSigner(
-        address("11111111111111111111111111111111")
-      ) as KeyPairSigner);
+    // this.signer = createNoopSigner(
+    //   address("11111111111111111111111111111111")
+    // ) as KeyPairSigner;
+
+    this.wallet = wallet;
+    this.signer = {
+      address: address(this.wallet.address),
+    } as TransactionSigner;
   }
 
   /**
@@ -106,10 +113,10 @@ export class ChessGameClient {
       const { instruction, gameId, gameAccountAddress } =
         await this.sdk.createGameIx(createGameParams);
 
-      const signature = await buildAndSendTransaction(
+      const signature = await buildAndSendTransactionLegacy(
         this.rpc,
         [instruction],
-        this.signer
+        this.wallet
       );
 
       return {
@@ -118,6 +125,7 @@ export class ChessGameClient {
         signature,
       };
     } catch (error) {
+      console.error(error);
       return this.handleError("Failed to create game", error);
     }
   }
@@ -136,10 +144,16 @@ export class ChessGameClient {
 
       const { instruction } = await this.sdk.cancelGameIx(params);
 
-      const signature = await buildAndSendTransaction(
+      // const signature = await buildAndSendTransaction(
+      //   this.rpc,
+      //   [instruction],
+      //   this.signer
+      // );
+
+      const signature = await buildAndSendTransactionLegacy(
         this.rpc,
         [instruction],
-        this.signer
+        this.wallet
       );
 
       return {
@@ -186,10 +200,16 @@ export class ChessGameClient {
 
       const { instruction } = await this.sdk.joinGameIx(params);
 
-      const signature = await buildAndSendTransaction(
+      // const signature = await buildAndSendTransaction(
+      //   this.rpc,
+      //   [instruction],
+      //   this.signer
+      // );
+
+      const signature = await buildAndSendTransactionLegacy(
         this.rpc,
         [instruction],
-        this.signer
+        this.wallet
       );
 
       return {
@@ -224,10 +244,19 @@ export class ChessGameClient {
 
       const { instruction } = await this.sdk.makeMoveIx(makeMoveParams);
 
-      const signature = await buildAndSendTransaction(
+      // const signature = await buildAndSendTransaction(
+      //   this.erRpc,
+      //   [instruction],
+      //   this.signer,
+      //   [],
+      //   "confirmed",
+      //   true
+      // );
+
+      const signature = await buildAndSendTransactionLegacy(
         this.erRpc,
         [instruction],
-        this.signer,
+        this.wallet,
         [],
         "confirmed",
         true
@@ -258,10 +287,16 @@ export class ChessGameClient {
 
       const { instruction } = await this.sdk.claimWinningsIx(params);
 
-      const signature = await buildAndSendTransaction(
+      // const signature = await buildAndSendTransaction(
+      //   this.rpc,
+      //   [instruction],
+      //   this.signer
+      // );
+
+      const signature = await buildAndSendTransactionLegacy(
         this.rpc,
         [instruction],
-        this.signer
+        this.wallet
       );
 
       return {
@@ -286,10 +321,19 @@ export class ChessGameClient {
       };
 
       const { instruction } = await this.sdk.offerDrawIx(params);
-      const signature = await buildAndSendTransaction(
+      // const signature = await buildAndSendTransaction(
+      //   this.erRpc,
+      //   [instruction],
+      //   this.signer,
+      //   [],
+      //   "confirmed",
+      //   true
+      // );
+
+      const signature = await buildAndSendTransactionLegacy(
         this.erRpc,
         [instruction],
-        this.signer,
+        this.wallet,
         [],
         "confirmed",
         true
@@ -317,10 +361,19 @@ export class ChessGameClient {
       };
 
       const { instruction } = await this.sdk.rejectDrawIx(params);
-      const signature = await buildAndSendTransaction(
+      // const signature = await buildAndSendTransaction(
+      //   this.erRpc,
+      //   [instruction],
+      //   this.signer,
+      //   [],
+      //   "confirmed",
+      //   true
+      // );
+
+      const signature = await buildAndSendTransactionLegacy(
         this.erRpc,
         [instruction],
-        this.signer,
+        this.wallet,
         [],
         "confirmed",
         true
@@ -348,10 +401,19 @@ export class ChessGameClient {
       };
 
       const { instruction } = await this.sdk.acceptDrawIx(params);
-      const signature = await buildAndSendTransaction(
+      // const signature = await buildAndSendTransaction(
+      //   this.erRpc,
+      //   [instruction],
+      //   this.signer,
+      //   [],
+      //   "confirmed",
+      //   true
+      // );
+
+      const signature = await buildAndSendTransactionLegacy(
         this.erRpc,
         [instruction],
-        this.signer,
+        this.wallet,
         [],
         "confirmed",
         true
@@ -379,10 +441,19 @@ export class ChessGameClient {
       };
 
       const { instruction } = await this.sdk.forfeitGameIx(params);
-      const signature = await buildAndSendTransaction(
+      // const signature = await buildAndSendTransaction(
+      //   this.erRpc,
+      //   [instruction],
+      //   this.signer,
+      //   [],
+      //   "confirmed",
+      //   true
+      // );
+
+      const signature = await buildAndSendTransactionLegacy(
         this.erRpc,
         [instruction],
-        this.signer,
+        this.wallet,
         [],
         "confirmed",
         true
@@ -397,11 +468,6 @@ export class ChessGameClient {
       return this.handleError("Failed to forfeit game", error);
     }
   }
-
-  /**
-   * Just for testing purposes, close a game (forfeit)
-   */
-  async closeGame(gameId: number) {}
 
   // =============================================================================
   // DATA FETCHING METHODS

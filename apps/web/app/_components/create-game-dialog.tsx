@@ -21,14 +21,14 @@ import { useSdk } from "@/hooks/use-sdk";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { USDC } from "@/lib/common";
-import { useGameWallet } from "@/hooks/use-game-wallet";
+import { useWallet } from "@/hooks/use-game-wallet";
 
 interface CreateGameDialogProps {
   children: React.ReactNode;
 }
 
 export default function CreateGameDialog({ children }: CreateGameDialogProps) {
-  const { isConnected } = useGameWallet();
+  const { authenticated } = useWallet();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const { refetch: refetchGames } = useGames();
@@ -80,7 +80,7 @@ export default function CreateGameDialog({ children }: CreateGameDialogProps) {
 
     if (!validateForm()) return;
 
-    if (!isConnected) {
+    if (!authenticated) {
       toast.error("Please connect your wallet to create a game.");
       return;
     }
@@ -128,9 +128,7 @@ export default function CreateGameDialog({ children }: CreateGameDialogProps) {
   return (
     <>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild>
-          {children}
-        </DialogTrigger>
+        <DialogTrigger asChild>{children}</DialogTrigger>
         <DialogContent className="sm:max-w-[425px] overflow-y-scroll max-h-[90dvh]">
           <DialogHeader className="mb-4">
             <DialogTitle>Create New Game</DialogTitle>
@@ -311,11 +309,7 @@ export default function CreateGameDialog({ children }: CreateGameDialogProps) {
                   Cancel
                 </Button>
               </DialogClose>
-              <Button
-                type="submit"
-                disabled={loading}
-                className="flex-1"
-              >
+              <Button type="submit" disabled={loading} className="flex-1">
                 {loading ? "Creating..." : "Create Game"}
               </Button>
             </DialogFooter>

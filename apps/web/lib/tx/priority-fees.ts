@@ -6,6 +6,7 @@ import type {
   TransactionSigner,
   AccountLookupMeta,
   AccountMeta,
+  TransactionMessageWithFeePayer,
   TransactionMessageWithFeePayerSigner,
   TransactionMessageWithBlockhashLifetime,
   TransactionVersion,
@@ -31,9 +32,22 @@ export type TxMessage = TransactionMessageWithFeePayerSigner<
     "feePayer"
   >;
 
+export type LegacyTxMessage = TransactionMessageWithFeePayer<string> &
+  Omit<
+    TransactionMessageWithBlockhashLifetime &
+      Readonly<{
+        instructions: readonly Instruction<
+          string,
+          readonly (AccountLookupMeta<string, string> | AccountMeta<string>)[]
+        >[];
+        version: TransactionVersion;
+      }>,
+    "feePayer"
+  >;
+
 export async function addPriorityInstructions(
   rpc: Rpc<SolanaRpcApi>,
-  message: TxMessage,
+  message: TxMessage | LegacyTxMessage,
   _signer: TransactionSigner
 ) {
   // const jito = getJitoConfig();

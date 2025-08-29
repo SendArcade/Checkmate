@@ -1,5 +1,12 @@
 "use client";
 
+import {
+  useDelegatedActions,
+  useLogin,
+  useLogout,
+  usePrivy,
+} from "@privy-io/react-auth";
+import { useSolanaWallets } from "@privy-io/react-auth/solana";
 import { Button } from "@/components/ui/button";
 import {
   ChevronDown,
@@ -8,7 +15,7 @@ import {
   CheckCircle,
   CopyIcon,
   ExternalLinkIcon,
-  BellIcon,
+  WalletIcon,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -17,27 +24,34 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useGameWallet } from "@/hooks/use-game-wallet";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { useWallet } from "@/hooks/use-game-wallet";
 import { truncateWallet } from "@/lib/utils";
 import { useBalance, useSplBalance } from "@/hooks/use-balance";
-import Link from "next/link";
 import { USDC } from "@/lib/common";
 import { useState } from "react";
-import { WalletConnectButton } from "@/components/wallet-connect-button";
-import { useRpc, useSelectedWalletAccount } from "@/components/solana-provider";
-import { airdropFactory, lamports } from "@solana/kit";
+import { toast } from "sonner";
 
 export function ConnectWalletButton() {
-  const { isConnected, gameWallet } = useGameWallet();
-  const { disconnect } = useSelectedWalletAccount();
-  const { rpc, rpcSubscriptions } = useRpc();
+  const { ready, authenticated, user, wallet } = useWallet();
+  const { login } = useLogin();
+  const { logout } = useLogout();
+  const { createWallet } = useSolanaWallets();
+  const [isCreatingWallet, setIsCreatingWallet] = useState(false);
+  const { delegateWallet, revokeWallets } = useDelegatedActions();
+  const [isDelegating, setIsDelegating] = useState(false);
+  const [isRevoking, setIsRevoking] = useState(false);
 
-  const { data: balance = 0, refetch: refreshBalance } = useBalance(
-    gameWallet?.address
-  );
-  const { data: splBalance } = useSplBalance(gameWallet?.address, USDC.address);
+  const disableLogin = !ready || (ready && authenticated);
+  const hasGameWallet = !!wallet;
+  const isDelegated = !!wallet && wallet.delegated;
 
-  const [airdropping, setAirdropping] = useState(false);
+  const { data: gameBalance = 0 } = useBalance(wallet?.address);
+  const { data: gameSplBalance } = useSplBalance(wallet?.address, USDC.address);
 
   const [copiedAddress, setCopiedAddress] = useState<string | null>(null);
 
@@ -51,117 +65,266 @@ export function ConnectWalletButton() {
     navigator.clipboard.writeText(text);
   };
 
-  async function handleAirdrop() {
-    try {
-      if (!gameWallet || !gameWallet.address) {
-        console.error("Game wallet is not connected");
-        return;
-      }
-      setAirdropping(true);
-
-      await airdropFactory({ rpc, rpcSubscriptions })({
-        recipientAddress: gameWallet.address,
-        lamports: lamports(1_000_000_000n), // 1 SOL
-        commitment: "confirmed",
-      });
-
-      await refreshBalance();
-    } catch (error) {
-      console.error("Error airdropping tokens:", error);
-    } finally {
-      setAirdropping(false);
-    }
-  }
-
   return (
-     <div className="flex items-center gap-4">
-            {!isConnected ? (
-              <WalletConnectButton />
-            ) : (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="flex items-center gap-2">
-                      <User className="w-3 h-3 text-white" />
-                    <span className="text-sm">
-                      {isConnected && gameWallet?.address
-                        ? truncateWallet(
-                            gameWallet?.address.toString(),
-                            8,
-                            true
-                          )
-                        : "Connected"}
-                    </span>
-                    <ChevronDown className="w-4 h-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="center" className="w-56">
-                  <div className="px-2 py-1.5">
-                    <p className="text-sm text-muted-foreground mb-1">
-                      Connected Wallet
-                    </p>
-                    <div className="flex items-center gap-4 mb-2">
-                      <p className="text-sm font-semibold">
-                        {gameWallet?.address
-                          ? truncateWallet(
-                              gameWallet?.address.toString(),
-                              8,
-                              true
-                            )
-                          : "Not connected"}
-                      </p>
+    <div className="flex items-center gap-4">
+      {!authenticated ? (
+        <Button disabled={disableLogin} onClick={() => login()} size="lg">
+          Connect Wallet
+        </Button>
+      ) : (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="flex items-center gap-2">
+              <User className="w-3 h-3 text-white" />
+              <span className="text-sm">
+                {wallet
+                  ? truncateWallet(wallet.address, 8, true)
+                  : user?.wallet?.address
+                    ? truncateWallet(user?.wallet?.address, 8, true)
+                    : "--"}
+              </span>
+              {wallet &&
+                (isDelegated ? (
+                  <span className="bg-green-500/20 text-green-500 text-xs px-1.5 py-0.5 rounded">
+                    Delegated
+                  </span>
+                ) : (
+                  <span className="bg-yellow-500/20 text-yellow-500 text-xs px-1.5 py-0.5 rounded">
+                    Not Delegated
+                  </span>
+                ))}
+              <ChevronDown className="w-4 h-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="center" className="w-56">
+            {hasGameWallet ? (
+              <div className="px-2 py-1.5">
+                <p className="text-sm text-muted-foreground mb-1">
+                  Game wallet
+                </p>
+                <div className="flex items-center gap-4 justify-between mb-4">
+                  <p className="text-sm font-semibold">
+                    {wallet.address
+                      ? truncateWallet(wallet.address, 8, true)
+                      : "--"}
+                  </p>
 
-                      <div className="flex items-center gap-2">
-                        <Button
-                        variant='ghost'
+                  <div className="flex items-center">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => {
+                        if (wallet.address) {
+                          handleCopyAddress(wallet.address);
+                        }
+                      }}
+                      className="size-8 p-0"
+                    >
+                      {copiedAddress === wallet.address ? (
+                        <CheckCircle className="size-3" />
+                      ) : (
+                        <CopyIcon className="size-3" />
+                      )}
+                    </Button>
+                    <a
+                      href={`https://solscan.io/account/${
+                        wallet.address ?? ""
+                      }?cluster=devnet`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Button
+                        variant="ghost"
                         size="icon"
-                        onClick={() => {
-                          if (gameWallet?.address) {
-                            handleCopyAddress(gameWallet.address);
-                          }
-                        }}
                         className="size-8 p-0"
                       >
-                        {copiedAddress === gameWallet?.address ? (
-                          <CheckCircle className="size-3" />
-                        ) : (
-                          <CopyIcon className="size-3" />
-                        )}
+                        <ExternalLinkIcon />
                       </Button>
+                    </a>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground mb-1">
+                  {gameBalance} SOL
+                </p>
+                <p className="text-xs text-muted-foreground mb-4">
+                  {gameSplBalance} USDC
+                </p>
+                <Button
+                  onClick={async () => {
+                    try {
+                      if (isDelegated) {
+                        setIsRevoking(true);
+                        await revokeWallets();
+                        toast.success("Successfully revoked game wallet");
+                      } else {
+                        setIsDelegating(true);
+                        await delegateWallet({
+                          address: wallet.address,
+                          chainType: "solana",
+                        });
+                        toast.success("Successfully delegated game wallet");
+                      }
+                    } catch (error) {
+                      console.error(error);
+                      toast.error(
+                        isDelegated
+                          ? "Failed to revoke game wallet"
+                          : "Failed to delegate game wallet"
+                      );
+                    } finally {
+                      setIsRevoking(false);
+                      setIsDelegating(false);
+                    }
+                  }}
+                  className="w-full mb-2"
+                  disabled={isDelegating || isRevoking}
+                  size="sm"
+                >
+                  {isRevoking
+                    ? "Revoking..."
+                    : isDelegating
+                      ? "Delegating..."
+                      : isDelegated
+                        ? "Revoke"
+                        : "Delegate"}
+                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button size="sm" variant="link" className="w-full text-xs">
+                      Why do I need a game wallet?
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent
+                    className="w-80 text-sm bg-background text-foreground p-4 border border-border"
+                    side="bottom"
+                  >
+                    <p>
+                      Creating a game wallet enables a seamless chess experience
+                      without interrupting your gameplay for wallet approvals on
+                      every move. <br />
+                      <br />
+                      This sets up an embedded wallet (powered by{" "}
                       <a
-                        href={`https://solscan.io/account/${
-                          gameWallet?.address ?? ""
-                        }?cluster=devnet`}
+                        href="https://www.privy.io/"
                         target="_blank"
                         rel="noopener noreferrer"
+                        className="underline"
                       >
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-8 p-0"
-                        >
-                          <ExternalLinkIcon />
-                        </Button>
+                        Privy
                       </a>
-                      </div>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {balance} SOL
+                      ) that you delegate to our system, allowing us to securely
+                      sign transactions on your behalf—no more popups from
+                      wallets like Phantom!
                     </p>
-                    <p className="text-xs text-muted-foreground">
-                      {splBalance} USDC
-                    </p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+            ) : (
+              <div className="px-2 py-1.5">
+                <p className="text-sm text-muted-foreground mb-1">
+                  Connected Wallet
+                </p>
+                <div className="w-full flex items-center justify-between gap-4 mb-4">
+                  <p className="text-sm font-semibold">
+                    {user?.wallet?.address
+                      ? truncateWallet(user?.wallet?.address, 8, true)
+                      : "Not connected"}
+                  </p>
+
+                  <div className="flex items-center">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => {
+                        if (user?.wallet?.address) {
+                          handleCopyAddress(user.wallet.address);
+                        }
+                      }}
+                      className="size-8 p-0"
+                    >
+                      {copiedAddress === user?.wallet?.address ? (
+                        <CheckCircle className="size-3" />
+                      ) : (
+                        <CopyIcon className="size-3" />
+                      )}
+                    </Button>
+                    <a
+                      href={`https://solscan.io/account/${
+                        user?.wallet?.address ?? ""
+                      }?cluster=devnet`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 p-0"
+                      >
+                        <ExternalLinkIcon />
+                      </Button>
+                    </a>
                   </div>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    onClick={disconnect}
-                    className="text-red-600"
+                </div>
+                <Button
+                  onClick={async () => {
+                    try {
+                      setIsCreatingWallet(true);
+                      await createWallet();
+                      toast.success("Game wallet created successfully");
+                      setIsCreatingWallet(false);
+                    } catch (error) {
+                      setIsCreatingWallet(false);
+                      console.error(error);
+                      toast.error("Failed to create game wallet");
+                    }
+                  }}
+                  className="w-full mb-2"
+                  size="sm"
+                  disabled={isCreatingWallet}
+                >
+                  {isCreatingWallet ? "Creating..." : "Create Game Wallet"}
+                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button size="sm" variant="link" className="w-full text-xs">
+                      Why do I need a game wallet?
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent
+                    className="w-80 text-sm bg-background text-foreground p-4 border border-border"
+                    side="bottom"
                   >
-                    <LogOut className="text-red-600 w-4 h-4 mr-2" />
-                    Disconnect
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    <p>
+                      Creating a game wallet enables a seamless chess experience
+                      without interrupting your gameplay for wallet approvals on
+                      every move. <br />
+                      <br />
+                      This sets up an embedded wallet (powered by{" "}
+                      <a
+                        href="https://www.privy.io/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline"
+                      >
+                        Privy
+                      </a>
+                      ) that you delegate to our system, allowing us to securely
+                      sign transactions on your behalf—no more popups from
+                      wallets like Phantom!
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
             )}
-          </div>
+
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={logout} className="text-red-600">
+              <LogOut className="text-red-600 w-4 h-4 mr-2" />
+              Disconnect
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
   );
 }

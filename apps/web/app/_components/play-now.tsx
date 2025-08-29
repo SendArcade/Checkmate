@@ -1,11 +1,14 @@
 "use client";
 
 import CreateGameDialog from "@/app/_components/create-game-dialog";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { CreateGameWalletDialog } from "@/components/create-game-wallet-dialog";
+import { useWallet } from "@/hooks/use-game-wallet";
 import { PlusIcon } from "lucide-react";
+import { ButtonHTMLAttributes, forwardRef } from "react";
 
 export function PlayNow() {
+  const { ready, authenticated, isDelegated, login } = useWallet();
+
   return (
     <div className="space-y-6">
       <div className="text-center space-y-4">
@@ -26,34 +29,56 @@ export function PlayNow() {
       </div>
 
       <div className="space-y-4">
-        <CreateGameDialog>
-          <button
-            className={`
+        {!authenticated ? (
+          <PlayButton
+            disabled={!ready || (ready && authenticated)}
+            onClick={login}
+          />
+        ) : isDelegated ? (
+          <CreateGameDialog>
+            <PlayButton />
+          </CreateGameDialog>
+        ) : (
+          <CreateGameWalletDialog trigger={<PlayButton />} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+const PlayButton = forwardRef<
+  HTMLButtonElement,
+  ButtonHTMLAttributes<HTMLButtonElement>
+>((props, ref) => (
+  <button
+    {...props}
+    ref={ref}
+    className={`
         relative w-full border-none bg-transparent p-0 cursor-pointer 
         outline-offset-4 transition-all duration-250 select-none
         hover:brightness-110 focus:outline-none focus-visible:outline-2
         group
       `}
-          >
-            <span
-              className="
+  >
+    <span
+      className="
           absolute top-0 left-0 w-full h-full rounded-xl
           bg-black/25 will-change-transform translate-y-0.5
           transition-transform duration-600 ease-[cubic-bezier(0.3,0.7,0.4,1)]
           group-hover:translate-y-1 group-hover:transition-transform group-hover:duration-250 group-hover:ease-[cubic-bezier(0.3,0.7,0.4,1.5)]
           group-active:translate-y-px group-active:transition-transform group-active:duration-[34ms]
         "
-            />
+    />
 
-            <span
-              className="
+    <span
+      className="
           absolute top-0 left-0 w-full h-full rounded-xl
           bg-gradient-to-l from-green-900 via-green-700 to-green-900
         "
-            />
+    />
 
-            <span
-              className="
+    <span
+      className="
           relative px-7 py-3 rounded-xl text-lg text-white
           bg-primary will-change-transform -translate-y-1
           transition-transform duration-600 ease-[cubic-bezier(0.3,0.7,0.4,1)]
@@ -61,15 +86,13 @@ export function PlayNow() {
           group-active:-translate-y-0.5 group-active:transition-transform group-active:duration-[34ms]
           flex items-center justify-center gap-2
         "
-            >
-              <span className="text-xl">
-                <PlusIcon />
-              </span>
-              <span>New game</span>
-            </span>
-          </button>
-        </CreateGameDialog>
-      </div>
-    </div>
-  );
-}
+    >
+      <span className="text-xl">
+        <PlusIcon />
+      </span>
+      <span>New game</span>
+    </span>
+  </button>
+));
+
+PlayButton.displayName = "PlayButton";

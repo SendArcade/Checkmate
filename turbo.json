@@ -6,7 +6,9 @@
       "env": [
         "NEXT_PUBLIC_RPC_URL",
         "NEXT_PUBLIC_ER_RPC_URL",
-        "NEXT_PUBLIC_API_URL"
+        "NEXT_PUBLIC_API_URL",
+        "NEXT_PUBLIC_PRIVY_APP_ID",
+        "PRIVY_APP_SECRET"
       ],
       "outputs": [".next/**", "!.next/cache/**"]
     },
