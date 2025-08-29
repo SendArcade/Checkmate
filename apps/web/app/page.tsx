@@ -1,9 +1,10 @@
+"use client";
 import { AwardsSection } from "./_components/awards-section";
 import { GameList } from "./_components/game-list";
 import { PlayNow } from "./_components/play-now";
 import { StatsPanel } from "./_components/stats-panel";
 
-export default function HomePageV2() {
+export default function HomePage() {
   return (
     <div className="min-h-screen bg-background">
       <main className="container mx-auto px-4 py-6">

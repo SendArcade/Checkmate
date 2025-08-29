@@ -1,12 +1,18 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+"use client";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function AwardsSection() {
   return (
     <Card className="bg-card border-border">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-sm font-semibold text-foreground">AWARDS</CardTitle>
-          <button className="text-xs text-primary hover:underline">See more ›</button>
+          <CardTitle className="text-sm font-semibold text-foreground">
+            AWARDS
+          </CardTitle>
+          <button className="text-xs text-primary hover:underline">
+            See more ›
+          </button>
         </div>
       </CardHeader>
       <CardContent>
@@ -23,5 +29,5 @@ export function AwardsSection() {
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

@@ -19,9 +19,11 @@ export const metadata: Metadata = {
   description: "Play chess, compete, and win SOL on the Solana blockchain",
 };
 
-export default function RootLayout(
-  { children }: { children: React.ReactNode }
-) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="en">
       <body className={`${openSans.variable} antialiased min-h-screen w-full`}>
