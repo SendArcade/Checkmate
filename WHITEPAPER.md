@@ -45,7 +45,136 @@ Our fully on-chain chess implementation leverages MagicBlock's Ephemeral Rollup 
 
 ## 3. Technical Architecture
 
-### 3.1 Core Program Structure
+### 3.1 System Architecture Overview
+
+```
+graph TB
+    subgraph "User Layer"
+        U1[Chess Player 1]
+        U2[Chess Player 2]
+        DEV[Third-party Developers]
+    end
+
+    subgraph "Integration Layer"
+        SDK[CheckMate TypeScript SDK]
+        WALLET[Solana Wallets]
+        UI[Chess UI/Frontend]
+    end
+
+    subgraph "Platform Layer"
+        INT1[Integrator Platform 1]
+        INT2[Integrator Platform 2]
+        INTN[Integrator Platform N]
+    end
+
+    subgraph "Ephemeral Rollup Layer"
+        ER1[Ephemeral Rollup 1]
+        ER2[Ephemeral Rollup 2]
+        ERN[Ephemeral Rollup N]
+        PROV[MagicBlock Provisioner]
+    end
+
+    subgraph "Solana L1 Blockchain"
+        subgraph "Chess Program (Anchor)"
+            GAME[Game Accounts]
+            PLAT[Platform Config]
+            INTEG[Integrator Configs]
+            ESC[Escrow Accounts]
+        end
+        
+        subgraph "Token Program"
+            VAULT[Token Vaults]
+            MINT[Token Mints]
+        end
+        
+        subgraph "System Programs"
+            SYS[System Program]
+            RENT[Rent Program]
+        end
+    end
+
+    subgraph "External Services"
+        RPC[Solana RPC]
+        ERRPC[Ephemeral Rollup RPC]
+    end
+
+    %% User interactions
+    U1 --> UI
+    U2 --> UI
+    DEV --> SDK
+    
+    %% Integration layer connections
+    UI --> SDK
+    SDK --> WALLET
+    SDK --> RPC
+    SDK --> ERRPC
+    
+    %% Platform integrations
+    SDK --> INT1
+    SDK --> INT2
+    SDK --> INTN
+    
+    %% Ephemeral Rollup delegation
+    PROV --> ER1
+    PROV --> ER2
+    PROV --> ERN
+    
+    %% State delegation flow
+    GAME -.->|"Delegate State"| ER1
+    GAME -.->|"Delegate State"| ER2
+    GAME -.->|"Delegate State"| ERN
+    
+    %% Commitment flow
+    ER1 -.->|"Commit State"| GAME
+    ER2 -.->|"Commit State"| GAME
+    ERN -.->|"Commit State"| GAME
+    
+    %% RPC connections
+    RPC --> GAME
+    RPC --> PLAT
+    RPC --> INTEG
+    RPC --> ESC
+    RPC --> VAULT
+    
+    ERRPC --> ER1
+    ERRPC --> ER2
+    ERRPC --> ERN
+    
+    %% Financial flows
+    ESC --> VAULT
+    VAULT --> MINT
+    
+    %% Program interactions
+    GAME --> ESC
+    GAME --> SYS
+    GAME --> RENT
+    PLAT --> INTEG
+    
+    %% Styling
+    classDef userLayer fill:#e1f5fe
+    classDef integrationLayer fill:#f3e5f5
+    classDef platformLayer fill:#e8f5e8
+    classDef rollupLayer fill:#fff3e0
+    classDef solanaLayer fill:#fce4ec
+    classDef externalLayer fill:#f5f5f5
+    
+    class U1,U2,DEV userLayer
+    class SDK,WALLET,UI integrationLayer
+    class INT1,INT2,INTN platformLayer
+    class ER1,ER2,ERN,PROV rollupLayer
+    class GAME,PLAT,INTEG,ESC,VAULT,MINT,SYS,RENT solanaLayer
+    class RPC,ERRPC externalLayer
+```
+
+The architecture consists of five primary layers:
+
+- **User Layer**: Chess players and third-party developers
+- **Integration Layer**: SDK, wallets, and frontend interfaces  
+- **Platform Layer**: Multiple integrator platforms with custom configurations
+- **Ephemeral Rollup Layer**: High-speed execution environments for active games
+- **Solana L1 Layer**: Permanent state storage and settlement layer
+
+### 3.2 Core Program Structure
 
 Our chess program implements a comprehensive on-chain gaming system built on Solana using the Anchor framework, with strategic integration points for MagicBlock's Ephemeral Rollup technology.
 
@@ -119,7 +248,7 @@ The program exposes a comprehensive set of instructions covering the complete ch
 - `claim_winnings`: Distribute prize pools to winners
 - Automated fee calculation and distribution
 
-### 3.2 Multi-Tenant Platform Design
+### 3.3 Multi-Tenant Platform Design
 
 The architecture supports multiple gaming platforms through a sophisticated integrator system:
 
@@ -153,7 +282,7 @@ This design enables:
 - **Analytics and Tracking**: Comprehensive statistics for business intelligence
 - **Revenue Sharing**: Automated distribution between platform and integrators
 
-### 3.3 Financial Architecture
+### 3.4 Financial Architecture
 
 #### Escrow Mechanism
 The system implements a secure escrow mechanism that holds player funds during games:
