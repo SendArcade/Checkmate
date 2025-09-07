@@ -1,6 +1,6 @@
 {
   "name": "@checkmate/sdk",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Checkmate SDK for Solana",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -16,7 +16,11 @@
     "build:clean": "rm -rf dist && pnpm run build",
     "start": "pnpm run build -- --watch",
     "test": "ts-mocha -p ./tsconfig.json -t 1000000 tests/*.test.ts",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "clean": "rm -rf .turbo && rm -rf node_modules && rm -rf dist"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "keywords": [
     "solana",
@@ -24,10 +28,6 @@
     "blockchain",
     "web3"
   ],
-  "repository": {
-    "type": "git",
-    "url": "your-repo-url"
-  },
   "devDependencies": {
     "@checkmate/eslint-config": "workspace:^",
     "@checkmate/typescript-config": "workspace:^",
