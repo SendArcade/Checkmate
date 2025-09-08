@@ -1,5 +1,5 @@
 {
-  "name": "@checkmate/sdk",
+  "name": "@sendarcade/sdk",
   "version": "0.2.0",
   "description": "Checkmate SDK for Solana",
   "main": "./dist/index.js",
