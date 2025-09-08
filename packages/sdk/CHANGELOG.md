@@ -1,5 +1,11 @@
 # @checkmate/sdk
 
+## 0.0.1
+
+### Patch Changes
+
+- 36d4560: Init sdk package
+
 ## 0.2.1
 
 ### Patch Changes
