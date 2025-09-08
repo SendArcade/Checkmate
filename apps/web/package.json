@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@checkmate/eslint-config": "workspace:^",
-    "@checkmate/sdk": "workspace:^",
     "@privy-io/react-auth": "^2.22.0",
     "@radix-ui/react-avatar": "^1.1.10",
     "@radix-ui/react-dialog": "^1.1.14",
@@ -22,6 +21,7 @@
     "@radix-ui/react-switch": "^1.2.5",
     "@radix-ui/react-tabs": "^1.1.13",
     "@radix-ui/react-tooltip": "^1.2.8",
+    "@sendarcade/checkmate": "workspace:^",
     "@solana-program/address-lookup-table": "^0.7.0",
     "@solana-program/compute-budget": "^0.8.0",
     "@solana-program/system": "^0.7.0",
