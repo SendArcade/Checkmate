@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -19,11 +19,12 @@ export function StatsPanel() {
     <Card className="bg-card border-border">
       <CardHeader className="pb-3">
         <CardTitle className="text-sm font-semibold text-foreground">
-          LEADERBOARD
+          Leaderboard
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        {stats.map((stat, index) => (
+        <p className="text-muted-foreground">Coming soon</p>
+        {/* {stats.map((stat, index) => (
           <div key={index} className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-sm">{stat.icon}</span>
@@ -42,14 +43,7 @@ export function StatsPanel() {
               </span>
             </div>
           </div>
-        ))}
-
-        {/* Performance Graph Placeholder */}
-        <div className="mt-4 h-20 bg-muted rounded flex items-center justify-center">
-          <span className="text-xs text-muted-foreground">
-            Performance Graph
-          </span>
-        </div>
+        ))} */}
       </CardContent>
     </Card>
   );

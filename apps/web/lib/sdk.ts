@@ -22,12 +22,12 @@ import {
   GameAccount,
   fetchAllGameAccountWithFilter,
   decodeGameAccount,
+  getPlatformConfigPDA,
+  fetchPlatformConfig,
 } from "@checkmate/sdk";
 import {
   address,
   Address,
-  createNoopSigner,
-  KeyPairSigner,
   Rpc,
   RpcSubscriptions,
   SolanaRpcApi,
@@ -38,9 +38,9 @@ import {
   getBase64Encoder,
   TransactionSigner,
 } from "@solana/kit";
-import { buildAndSendTransactionLegacy } from "./tx";
+import { buildAndSendTransactionWithPrivy } from "./tx";
 
-import { WalletWithMetadata } from "@privy-io/react-auth";
+import type { WalletWithMetadata } from "@privy-io/react-auth";
 import { USDC } from "./common";
 
 // Platform Config PDA: 84GjXSsKEob39wG6aVkzsH7EMoYNu4QY6W4g6CoJkzNj
@@ -59,15 +59,15 @@ export class ChessGameClient {
   private rpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>;
   private erRpc: Rpc<SolanaRpcApi>;
   private erRpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>;
-  private signer: TransactionSigner;
-  private wallet: WalletWithMetadata;
+  private signer?: TransactionSigner;
+  private wallet?: WalletWithMetadata;
 
   constructor(
     rpc: Rpc<SolanaRpcApi>,
     rpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>,
     erRpc: Rpc<SolanaRpcApi>,
     erRpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>,
-    wallet: WalletWithMetadata
+    wallet?: WalletWithMetadata
   ) {
     this.rpc = rpc;
     this.rpcSubscriptions = rpcSubscriptions;
@@ -75,26 +75,29 @@ export class ChessGameClient {
     this.erRpcSubscriptions = erRpcSubscriptions;
     this.sdk = new ChessGameSDK();
     this.utils = new ChessUtils();
-    // this.signer = createNoopSigner(
-    //   address("11111111111111111111111111111111")
-    // ) as KeyPairSigner;
 
     this.wallet = wallet;
-    this.signer = {
-      address: address(this.wallet.address),
-    } as TransactionSigner;
+    if (wallet && wallet.address) {
+      this.signer = {
+        address: address(wallet.address),
+      } as TransactionSigner;
+    }
   }
 
   /**
    * Create a new chess game
    */
   async createGame(params: {
-    entryFee: number; // in SOL
+    entryFee: number;
     timeControl?: any;
     ratedGame?: boolean;
     allowDrawOffers?: boolean;
   }): Promise<SdkResponse<{ gameId: number; gameAccount: Address }>> {
     try {
+      if (!this.wallet || !this.signer) {
+        throw new ChessGameError("Wallet not connected");
+      }
+
       if (params.entryFee < 0) {
         throw new ChessGameError("Entry fee cannot be negative");
       }
@@ -102,7 +105,7 @@ export class ChessGameClient {
       const createGameParams: CreateGameParams = {
         rpc: this.rpc,
         creator: this.signer,
-        entryFee: BigInt(params.entryFee * 10 ** 6),
+        entryFee: BigInt(params.entryFee * 10 ** USDC.decimals),
         integratorId: INTEGRATOR_ID,
         tokenMint: TOKEN_MINT,
         timeControl: params.timeControl || null,
@@ -113,7 +116,7 @@ export class ChessGameClient {
       const { instruction, gameId, gameAccountAddress } =
         await this.sdk.createGameIx(createGameParams);
 
-      const signature = await buildAndSendTransactionLegacy(
+      const signature = await buildAndSendTransactionWithPrivy(
         this.rpc,
         [instruction],
         this.wallet
@@ -135,6 +138,10 @@ export class ChessGameClient {
    */
   async cancelGame(gameId: number): Promise<SdkResponse<TransactionResult>> {
     try {
+      if (!this.wallet || !this.signer) {
+        throw new ChessGameError("Wallet not connected");
+      }
+
       const params: CancelParams = {
         creator: this.signer,
         gameId: BigInt(gameId),
@@ -144,13 +151,7 @@ export class ChessGameClient {
 
       const { instruction } = await this.sdk.cancelGameIx(params);
 
-      // const signature = await buildAndSendTransaction(
-      //   this.rpc,
-      //   [instruction],
-      //   this.signer
-      // );
-
-      const signature = await buildAndSendTransactionLegacy(
+      const signature = await buildAndSendTransactionWithPrivy(
         this.rpc,
         [instruction],
         this.wallet
@@ -171,6 +172,10 @@ export class ChessGameClient {
    */
   async joinGame(gameId: number): Promise<SdkResponse<TransactionResult>> {
     try {
+      if (!this.wallet || !this.signer) {
+        throw new ChessGameError("Wallet not connected");
+      }
+
       const [gamePDA] = await getGameAccountPDA(INTEGRATOR_ID, BigInt(gameId));
       const gameAccount = await fetchGameAccount(this.rpc, gamePDA);
       if (!gameAccount.data) {
@@ -200,13 +205,7 @@ export class ChessGameClient {
 
       const { instruction } = await this.sdk.joinGameIx(params);
 
-      // const signature = await buildAndSendTransaction(
-      //   this.rpc,
-      //   [instruction],
-      //   this.signer
-      // );
-
-      const signature = await buildAndSendTransactionLegacy(
+      const signature = await buildAndSendTransactionWithPrivy(
         this.rpc,
         [instruction],
         this.wallet
@@ -233,6 +232,10 @@ export class ChessGameClient {
     promotionPiece?: PieceType;
   }): Promise<SdkResponse<TransactionResult>> {
     try {
+      if (!this.wallet || !this.signer) {
+        throw new ChessGameError("Wallet not connected");
+      }
+
       const makeMoveParams: MakeMoveParams = {
         player: this.signer,
         gameId: BigInt(params.gameId),
@@ -244,16 +247,7 @@ export class ChessGameClient {
 
       const { instruction } = await this.sdk.makeMoveIx(makeMoveParams);
 
-      // const signature = await buildAndSendTransaction(
-      //   this.erRpc,
-      //   [instruction],
-      //   this.signer,
-      //   [],
-      //   "confirmed",
-      //   true
-      // );
-
-      const signature = await buildAndSendTransactionLegacy(
+      const signature = await buildAndSendTransactionWithPrivy(
         this.erRpc,
         [instruction],
         this.wallet,
@@ -277,6 +271,14 @@ export class ChessGameClient {
    */
   async claimWinnings(gameId: number): Promise<SdkResponse<TransactionResult>> {
     try {
+      if (!this.wallet || !this.signer) {
+        throw new ChessGameError("Wallet not connected");
+      }
+
+      const [platformPDA] = await getPlatformConfigPDA();
+
+      const gameAccount = await fetchPlatformConfig(this.rpc, platformPDA);
+
       const params: ClaimWinningsParams = {
         rpc: this.rpc,
         player: this.signer,
@@ -287,17 +289,13 @@ export class ChessGameClient {
 
       const { instruction } = await this.sdk.claimWinningsIx(params);
 
-      // const signature = await buildAndSendTransaction(
-      //   this.rpc,
-      //   [instruction],
-      //   this.signer
-      // );
-
-      const signature = await buildAndSendTransactionLegacy(
+      const signature = await buildAndSendTransactionWithPrivy(
         this.rpc,
         [instruction],
         this.wallet
       );
+
+      console.log("signature", signature);
 
       return {
         success: true,
@@ -314,6 +312,10 @@ export class ChessGameClient {
    */
   async offerDraw(gameId: number): Promise<SdkResponse<TransactionResult>> {
     try {
+      if (!this.wallet || !this.signer) {
+        throw new ChessGameError("Wallet not connected");
+      }
+
       const params: OfferDrawParams = {
         player: this.signer,
         gameId: BigInt(gameId),
@@ -321,16 +323,8 @@ export class ChessGameClient {
       };
 
       const { instruction } = await this.sdk.offerDrawIx(params);
-      // const signature = await buildAndSendTransaction(
-      //   this.erRpc,
-      //   [instruction],
-      //   this.signer,
-      //   [],
-      //   "confirmed",
-      //   true
-      // );
 
-      const signature = await buildAndSendTransactionLegacy(
+      const signature = await buildAndSendTransactionWithPrivy(
         this.erRpc,
         [instruction],
         this.wallet,
@@ -354,6 +348,10 @@ export class ChessGameClient {
    */
   async rejectDraw(gameId: number): Promise<SdkResponse<TransactionResult>> {
     try {
+      if (!this.wallet || !this.signer) {
+        throw new ChessGameError("Wallet not connected");
+      }
+
       const params: RejectDrawParams = {
         player: this.signer,
         gameId: BigInt(gameId),
@@ -361,16 +359,8 @@ export class ChessGameClient {
       };
 
       const { instruction } = await this.sdk.rejectDrawIx(params);
-      // const signature = await buildAndSendTransaction(
-      //   this.erRpc,
-      //   [instruction],
-      //   this.signer,
-      //   [],
-      //   "confirmed",
-      //   true
-      // );
 
-      const signature = await buildAndSendTransactionLegacy(
+      const signature = await buildAndSendTransactionWithPrivy(
         this.erRpc,
         [instruction],
         this.wallet,
@@ -394,6 +384,10 @@ export class ChessGameClient {
    */
   async acceptDraw(gameId: number): Promise<SdkResponse<TransactionResult>> {
     try {
+      if (!this.wallet || !this.signer) {
+        throw new ChessGameError("Wallet not connected");
+      }
+
       const params: AcceptDrawParams = {
         player: this.signer,
         gameId: BigInt(gameId),
@@ -401,16 +395,8 @@ export class ChessGameClient {
       };
 
       const { instruction } = await this.sdk.acceptDrawIx(params);
-      // const signature = await buildAndSendTransaction(
-      //   this.erRpc,
-      //   [instruction],
-      //   this.signer,
-      //   [],
-      //   "confirmed",
-      //   true
-      // );
 
-      const signature = await buildAndSendTransactionLegacy(
+      const signature = await buildAndSendTransactionWithPrivy(
         this.erRpc,
         [instruction],
         this.wallet,
@@ -434,6 +420,10 @@ export class ChessGameClient {
    */
   async forfeitGame(gameId: number): Promise<SdkResponse<TransactionResult>> {
     try {
+      if (!this.wallet || !this.signer) {
+        throw new ChessGameError("Wallet not connected");
+      }
+
       const params: ForfeitParams = {
         player: this.signer,
         gameId: BigInt(gameId),
@@ -441,16 +431,8 @@ export class ChessGameClient {
       };
 
       const { instruction } = await this.sdk.forfeitGameIx(params);
-      // const signature = await buildAndSendTransaction(
-      //   this.erRpc,
-      //   [instruction],
-      //   this.signer,
-      //   [],
-      //   "confirmed",
-      //   true
-      // );
 
-      const signature = await buildAndSendTransactionLegacy(
+      const signature = await buildAndSendTransactionWithPrivy(
         this.erRpc,
         [instruction],
         this.wallet,
@@ -469,10 +451,6 @@ export class ChessGameClient {
     }
   }
 
-  // =============================================================================
-  // DATA FETCHING METHODS
-  // =============================================================================
-
   /**
    * Get game account data
    */
@@ -489,19 +467,6 @@ export class ChessGameClient {
   }
 
   /**
-   * Get complete game information
-   */
-  // async getGameInfo(gameId: number): Promise<GameAccount | null> {
-  //   return this.getGameAccount(gameId);
-  // }
-
-  async decodeGameAccount(accountInfo: any): Promise<GameAccount | null> {
-    // This method would need to be implemented with the new @solana/kit patterns
-    // For now, return null as a placeholder
-    return null;
-  }
-
-  /**
    * Get games
    */
   async getGames(): Promise<GameAccount[]> {
@@ -512,13 +477,6 @@ export class ChessGameClient {
   // =============================================================================
   // CHESS UTILITIES
   // =============================================================================
-
-  /**
-   * Get current game state for chess engine
-   */
-  // async getGameState(gameId: number): Promise<GameState | null> {
-  //   return this.sdk.getGameState(gameId);
-  // }
 
   /**
    * Get legal moves for current position
@@ -553,10 +511,6 @@ export class ChessGameClient {
     this.utils.displayBoard(Array.from(gameData.boardState), title);
   }
 
-  // =============================================================================
-  // UTILITY FUNCTIONS
-  // =============================================================================
-
   /**
    * Handle errors consistently
    */
@@ -587,7 +541,6 @@ export class ChessGameClient {
     const rpcSubscriptions = er
       ? this.erRpcSubscriptions
       : this.rpcSubscriptions;
-    console.log("ZZZ pre", address.toString(), er);
 
     fetchEncodedAccount(rpc, address)
       .then((response) => {
@@ -597,7 +550,6 @@ export class ChessGameClient {
         onAccountChange(response);
       })
       .catch((error) => {
-        console.log("ZZZ Error fetching accountInfo", error);
         onAccountChange(null);
       });
 

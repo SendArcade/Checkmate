@@ -4,9 +4,12 @@ import {
   usePrivy,
   type PrivyInterface,
   Wallet,
-  WalletWithMetadata,
+  type WalletWithMetadata,
 } from "@privy-io/react-auth";
-
+import {
+  useConnectedStandardWallets,
+  type ConnectedStandardSolanaWallet,
+} from "@privy-io/react-auth/solana";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import bs58 from "bs58";
 import { useBalance } from "./use-balance";
@@ -134,24 +137,39 @@ import { extractKeypairBytes } from "@/lib/utils";
 
 export function useWallet() {
   const { user, ...rest } = usePrivy();
+  const { wallets } = useConnectedStandardWallets();
 
   const gameWallet = useMemo(() => {
-    return user?.linkedAccounts?.find(
+    const linkedAccount = user?.linkedAccounts?.find(
       (account) =>
         (account as WalletWithMetadata).chainType === "solana" &&
         (account as WalletWithMetadata).connectorType === "embedded"
     ) as WalletWithMetadata | undefined;
-  }, [user]);
 
-  const isDelegated = !!gameWallet?.delegated;
+    // if (!linkedAccount) {
+    //   return undefined;
+    // }
+
+    // const wallet = wallets.find((w) => w.address === linkedAccount?.address);
+    // console.log("wallet zzzz", wallet);
+
+    // if (!wallet) {
+    //   return undefined;
+    // }
+
+    // // @ts-expect-error
+    // wallet.isDelegated = linkedAccount.delegated;
+
+    // return wallet as ConnectedStandardSolanaWallet & { isDelegated: boolean };
+    return linkedAccount;
+  }, [user, wallets]);
 
   return {
     wallet: gameWallet,
     user,
-    isDelegated,
+    // isDelegated,
     ...rest,
   } as PrivyInterface & {
     wallet: WalletWithMetadata | undefined;
-    isDelegated: boolean;
   };
 }

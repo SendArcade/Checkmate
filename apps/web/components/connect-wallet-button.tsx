@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useDelegatedActions,
-  useLogin,
-  useLogout,
-  usePrivy,
-} from "@privy-io/react-auth";
+import { useLogin, useLogout, useSessionSigners } from "@privy-io/react-auth";
 import { useSolanaWallets } from "@privy-io/react-auth/solana";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +10,6 @@ import {
   CheckCircle,
   CopyIcon,
   ExternalLinkIcon,
-  WalletIcon,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -42,7 +36,7 @@ export function ConnectWalletButton() {
   const { logout } = useLogout();
   const { createWallet } = useSolanaWallets();
   const [isCreatingWallet, setIsCreatingWallet] = useState(false);
-  const { delegateWallet, revokeWallets } = useDelegatedActions();
+  const { addSessionSigners, removeSessionSigners } = useSessionSigners();
   const [isDelegating, setIsDelegating] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
 
@@ -154,13 +148,21 @@ export function ConnectWalletButton() {
                     try {
                       if (isDelegated) {
                         setIsRevoking(true);
-                        await revokeWallets();
+                        await removeSessionSigners({
+                          address: wallet?.address,
+                        });
                         toast.success("Successfully revoked game wallet");
                       } else {
                         setIsDelegating(true);
-                        await delegateWallet({
-                          address: wallet.address,
-                          chainType: "solana",
+                        await addSessionSigners({
+                          address: wallet?.address,
+                          signers: [
+                            {
+                              signerId:
+                                process.env.NEXT_PUBLIC_SESSION_SIGNER_ID!,
+                              policyIds: [],
+                            },
+                          ],
                         });
                         toast.success("Successfully delegated game wallet");
                       }

@@ -372,12 +372,12 @@ export function PrivyInternalProvider({
 }) {
   const privyConfig: PrivyClientConfig = useMemo(() => {
     return {
-      // embeddedWallets: {
-      //   createOnLogin: 'users-without-wallets',
-      //   requireUserPasswordOnCreate: true,
-      //   noPromptOnSignature: false,
-      //   showWalletUIs: true
-      // },
+      embeddedWallets: {
+        // createOnLogin: 'users-without-wallets',
+        // requireUserPasswordOnCreate: true,
+        // noPromptOnSignature: false,
+        // showWalletUIs: true
+      },
       loginMethods: ["wallet", "twitter"],
       appearance: {
         showWalletLoginFirst: true,

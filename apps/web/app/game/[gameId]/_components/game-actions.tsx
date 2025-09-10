@@ -10,9 +10,10 @@ import { GameStatus } from "@/lib/sdk";
 import { useWallet } from "@/hooks/use-game-wallet";
 import { useSdk } from "@/hooks/use-sdk";
 import { toast } from "sonner";
-import {  lamportsToUsdc, truncateWallet } from "@/lib/utils";
+import { lamportsToUsdc, truncateWallet } from "@/lib/utils";
 import { Address } from "@solana/kit";
 import { USDC } from "@/lib/common";
+import { useLogin } from "@privy-io/react-auth";
 
 interface GameActionsProps {
   gameId: number;
@@ -35,9 +36,11 @@ export function GameActions({
   onForfeit,
   onCancel,
 }: GameActionsProps) {
-  const { authenticated, wallet } = useWallet();
+  const { ready, authenticated, wallet } = useWallet();
+  const { login } = useLogin();
   const { sdk } = useSdk();
   const isWalletConnected = authenticated && !!wallet?.address;
+  const disableLogin = !ready || (ready && authenticated);
 
   const [isJoining, setIsJoining] = useState(false);
   const [isForfeiting, setIsForfeiting] = useState(false);
@@ -47,7 +50,22 @@ export function GameActions({
 
   const handleJoinGame = async () => {
     setIsJoining(true);
+    const id = toast.loading("Joining...");
     try {
+      const result = await sdk.joinGame(gameId);
+      console.log("result:", result.signature);
+
+      if (result.success) {
+        toast.success("Game joined successfully!", {
+          id,
+        });
+      } else {
+        toast.error("Failed to join game. Please try again.", {
+          id,
+          description: result.error || "Unknown error",
+        });
+      }
+
       await onJoinGame();
     } catch (error) {
       console.error("Failed to join game:", error);
@@ -136,22 +154,20 @@ export function GameActions({
           <div className="text-center space-y-3">
             <div className="p-4 rounded-lg">
               <Wallet className="w-8 h-8 mx-auto mb-2" />
-              <p className="text-sm font-medium">
-                Connect Your Wallet
-              </p>
+              <p className="text-sm font-medium">Connect Your Wallet</p>
               <p className="text-xs text-muted-foreground mt-1">
                 Connect your wallet to join games and interact with the platform
               </p>
             </div>
-            <WalletConnectButton />
+            <Button onClick={login} size="lg" disabled={disableLogin}>
+              Connect Wallet
+            </Button>
           </div>
         ) : gameStatus === GameStatus.WaitingForPlayer ? (
           <div className="space-y-3">
             {isUserAlreadyPlayer ? (
               <div className="text-center space-y-2">
-                <Badge
-                  variant='default'
-                >
+                <Badge variant="default">
                   <Users className="w-3 h-3 mr-1" />
                   You're in this game
                 </Badge>
@@ -221,18 +237,21 @@ export function GameActions({
               <>
                 <div className="p-4 bg-background rounded-lg border border-border text-center">
                   <Users className="w-8 h-8 mx-auto mb-2" />
-                  <p className="text-sm font-medium">
-                    Join This Game
-                  </p>
+                  <p className="text-sm font-medium">Join This Game</p>
                   <p className="text-xs mt-1">
-                    Entry fee: {entryFee === 0 ? 'Free' : `${lamportsToUsdc(entryFee)} ${USDC.symbol}`}
+                    Entry fee:{" "}
+                    {entryFee === 0
+                      ? "Free"
+                      : `${lamportsToUsdc(entryFee)} ${USDC.symbol}`}
                   </p>
                 </div>
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Entry Fee:</span>
                     <span className="font-semibold">
-                      {entryFee === 0 ? 'Free' : `${lamportsToUsdc(entryFee)} ${USDC.symbol}`}
+                      {entryFee === 0
+                        ? "Free"
+                        : `${lamportsToUsdc(entryFee)} ${USDC.symbol}`}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
@@ -271,11 +290,7 @@ export function GameActions({
         ) : gameStatus === GameStatus.InProgress ? (
           <div className="space-y-3">
             <div className="text-center space-y-2">
-              <Badge
-                variant='default'
-              >
-                Game In Progress
-              </Badge>
+              <Badge variant="default">Game In Progress</Badge>
               <p className="text-sm text-muted-foreground">
                 {isUserAlreadyPlayer
                   ? "You're playing in this game"
@@ -292,7 +307,7 @@ export function GameActions({
                     </p>
                     <Button
                       onClick={() => setShowForfeitConfirm(true)}
-                      variant='destructive'
+                      variant="destructive"
                       size="sm"
                     >
                       <Flag className="w-3 h-3 mr-1" />
@@ -347,9 +362,7 @@ export function GameActions({
           </div>
         ) : (
           <div className="text-center space-y-2">
-            <Badge variant='default'>
-              Game Completed
-            </Badge>
+            <Badge variant="default">Game Completed</Badge>
             <p className="text-sm text-muted-foreground">
               This game has finished
             </p>

@@ -8,15 +8,16 @@ export function AwardsSection() {
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm font-semibold text-foreground">
-            AWARDS
+            Awards
           </CardTitle>
-          <button className="text-xs text-primary hover:underline">
+          {/* <button className="text-xs text-primary hover:underline">
             See more ›
-          </button>
+          </button> */}
         </div>
       </CardHeader>
       <CardContent>
-        <div className="flex gap-2">
+        <p className="text-muted-foreground">Coming soon</p>
+        {/* <div className="flex gap-2">
           <div className="w-12 h-12 bg-gradient-to-br from-orange-400 to-red-500 rounded-full flex items-center justify-center">
             <span className="text-white text-lg">🏆</span>
           </div>
@@ -26,7 +27,7 @@ export function AwardsSection() {
           <div className="w-12 h-12 bg-gradient-to-br from-red-400 to-pink-500 rounded-full flex items-center justify-center">
             <span className="text-white text-lg">🎯</span>
           </div>
-        </div>
+        </div> */}
       </CardContent>
     </Card>
   );

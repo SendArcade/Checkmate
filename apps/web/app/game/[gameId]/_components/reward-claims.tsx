@@ -12,14 +12,16 @@ import {
   Clock,
   Flag,
   Users,
+  Wallet,
 } from "lucide-react";
-import { GameResult, GameStatus } from "@/lib/sdk";
+import { GameResult, GameStatus, TransactionError } from "@/lib/sdk";
 import { useWallet } from "@/hooks/use-game-wallet";
 import { lamportsToUsdc, truncateWallet } from "@/lib/utils";
 import { toast } from "sonner";
 import { useSdk } from "@/hooks/use-sdk";
 import { USDC } from "@/lib/common";
 import { Address } from "@solana/kit";
+import { useLogin } from "@privy-io/react-auth";
 
 const platformFeePercentage = 5;
 
@@ -48,9 +50,11 @@ export function RewardClaim({
   blackClaimed,
   onClaimReward,
 }: RewardClaimProps) {
-  const { authenticated, wallet } = useWallet();
+  const { ready, authenticated, wallet } = useWallet();
+  const { login } = useLogin();
   const { sdk } = useSdk();
   const isWalletConnected = authenticated && !!wallet?.address;
+  const disableLogin = !ready || (ready && authenticated);
 
   const [isClaiming, setIsClaiming] = useState(false);
 
@@ -58,7 +62,6 @@ export function RewardClaim({
   const winnerPrize = totalPrizePool - platformFee;
   const drawPrize = winnerPrize / 2;
 
-  // Check if game result is a draw
   const isDrawResult = [
     GameResult.Stalemate,
     GameResult.FiftyMoveRule,
@@ -67,7 +70,6 @@ export function RewardClaim({
     GameResult.DrawByAgreement,
   ].includes(gameResult);
 
-  // Check if game has no rewards (cancelled, abandoned, disputed)
   const hasNoRewards =
     gameResult === GameResult.Abandoned ||
     [GameStatus.Cancelled, GameStatus.Disputed].includes(gameStatus);
@@ -94,8 +96,8 @@ export function RewardClaim({
   const rewardAmount = isUserWinner
     ? winnerPrize
     : isUserInDraw
-    ? drawPrize
-    : 0;
+      ? drawPrize
+      : 0;
 
   const handleClaimReward = async () => {
     if (!isEligibleForReward || hasClaimedReward || !isWalletConnected) return;
@@ -118,7 +120,10 @@ export function RewardClaim({
         });
       }
     } catch (error) {
-      console.error("Failed to claim reward:", error);
+      // console.error("Failed to claim reward:", error);
+      if (error instanceof TransactionError) {
+        console.dir(error, { depth: null });
+      }
       toast.error("Failed to claim reward. Please try again.", {
         id,
       });
@@ -333,17 +338,19 @@ export function RewardClaim({
                 <p className="text-sm text-muted-foreground">
                   Connect your wallet to claim rewards
                 </p>
-                {/* <Button onClick={() => setVisible(true)} className="w-full">
+                <Button
+                  onClick={login}
+                  disabled={disableLogin}
+                  className="w-full"
+                  size="lg"
+                >
                   <Wallet className="w-4 h-4 mr-2" />
                   Connect Wallet
-                </Button> */}
-                <WalletConnectButton />
+                </Button>
               </div>
             ) : !isEligibleForReward ? (
               <div className="text-center space-y-2">
-                <Badge variant="outline" className="bg-gray-50">
-                  Not Eligible for Rewards
-                </Badge>
+                <Badge variant="outline">Not Eligible for Rewards</Badge>
                 <p className="text-xs text-muted-foreground">
                   You were not a participant in this game
                 </p>

@@ -1,4 +1,5 @@
 "use server";
+import { generateAuthorizationSignature } from "@privy-io/server-auth/wallet-api";
 
 interface SignTransactionParams {
   transaction: string;
@@ -24,27 +25,41 @@ export async function signTransactionWithPrivy(
 ): Promise<SignTransactionResponse> {
   const url = `https://api.privy.io/v1/wallets/${walletId}/rpc`;
 
-  const requestBody: SignTransactionRequest = {
-    method: "signTransaction",
-    params: {
-      transaction,
-      encoding: "base64",
-    },
-  };
-
   const credentials = Buffer.from(
     `${process.env.NEXT_PUBLIC_PRIVY_APP_ID}:${process.env.PRIVY_APP_SECRET}`
   ).toString("base64");
 
-  const response = await fetch(url, {
+  const input = {
+    version: 1,
+    url: url,
     method: "POST",
     headers: {
-      Authorization: `Basic ${credentials}`,
       "privy-app-id": process.env.NEXT_PUBLIC_PRIVY_APP_ID!,
-      //   'privy-authorization-signature': authorizationSignature,
+    },
+    body: {
+      method: "signTransaction",
+      params: {
+        transaction,
+        encoding: "base64",
+      },
+    },
+  } as const;
+
+  const authorizationSignature = generateAuthorizationSignature({
+    input,
+    authorizationPrivateKey: process.env.PRIVY_AUTHORIZATION_SIGNATURE!,
+  });
+
+  const response = await fetch(input.url, {
+    method: input.method,
+    // @ts-expect-error
+    headers: {
+      ...input.headers,
+      Authorization: `Basic ${credentials}`,
+      "privy-authorization-signature": authorizationSignature,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(requestBody),
+    body: JSON.stringify(input.body),
   });
 
   if (!response.ok) {

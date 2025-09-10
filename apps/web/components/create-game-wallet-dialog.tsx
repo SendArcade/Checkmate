@@ -14,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { WalletIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useSolanaWallets, useDelegatedActions } from "@privy-io/react-auth";
+import { useSolanaWallets, useSessionSigners } from "@privy-io/react-auth";
 import { useWallet } from "@/hooks/use-game-wallet";
 import { toast } from "sonner";
 
@@ -30,7 +30,7 @@ export function CreateGameWalletDialog({
   onOpenChange,
 }: CreateGameWalletDialogProps) {
   const { createWallet } = useSolanaWallets();
-  const { delegateWallet } = useDelegatedActions();
+  const { addSessionSigners } = useSessionSigners();
   const { wallet } = useWallet();
   const [isCreating, setIsCreating] = useState(false);
   const [isDelegating, setIsDelegating] = useState(false);
@@ -49,9 +49,14 @@ export function CreateGameWalletDialog({
         toast.info("Please delegate your wallet to complete the setup");
       } else if (!isDelegated) {
         setIsDelegating(true);
-        await delegateWallet({
-          address: wallet.address,
-          chainType: "solana",
+        await addSessionSigners({
+          address: wallet?.address,
+          signers: [
+            {
+              signerId: process.env.NEXT_PUBLIC_SESSION_SIGNER_ID!,
+              policyIds: [],
+            },
+          ],
         });
         toast.success("Successfully delegated game wallet");
         setIsDelegating(false);

@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { useWallet } from "./use-game-wallet";
 import { ChessGameClient } from "@/lib/sdk";
 import { useRpc } from "@/components/solana-provider";
-import { WalletWithMetadata } from "@privy-io/react-auth";
 
 export function useSdk() {
   const { rpc, rpcSubscriptions, erRpc, erRpcSubscriptions } = useRpc();
@@ -14,10 +13,7 @@ export function useSdk() {
       rpcSubscriptions,
       erRpc,
       erRpcSubscriptions,
-      wallet ||
-        ({
-          address: "11111111111111111111111111111111",
-        } as WalletWithMetadata)
+      wallet
     );
   }, [rpc, rpcSubscriptions, erRpc, erRpcSubscriptions, wallet]);
 

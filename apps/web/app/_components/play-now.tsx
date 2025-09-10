@@ -7,7 +7,7 @@ import { PlusIcon } from "lucide-react";
 import { ButtonHTMLAttributes, forwardRef } from "react";
 
 export function PlayNow() {
-  const { ready, authenticated, isDelegated, login } = useWallet();
+  const { ready, authenticated, wallet, login } = useWallet();
 
   return (
     <div className="space-y-6">
@@ -34,7 +34,7 @@ export function PlayNow() {
             disabled={!ready || (ready && authenticated)}
             onClick={login}
           />
-        ) : isDelegated ? (
+        ) : wallet?.delegated ? (
           <CreateGameDialog>
             <PlayButton />
           </CreateGameDialog>
