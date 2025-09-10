@@ -14,7 +14,7 @@ export function Header() {
               <div className="rounded-full flex items-center justify-center overflow-hidden">
                 <Image src="/logo.jpg" alt="Checkmate" width={40} height={40} />
               </div>
-              <span className="text-white font-bold text-xl">CheckMate</span>
+              <span className="text-white font-bold text-xl">Checkmate</span>
             </div>
           </Link>
         </div>
