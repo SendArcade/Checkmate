@@ -3,7 +3,7 @@ use ephemeral_rollups_sdk::{anchor::commit, ephem::commit_and_undelegate_account
 
 use crate::{
     error::ChessError, utils, ChessMove, GameAccount, GameStatus, LastMove, MoveHistory, PieceType,
-    PlayerColor, GAME_SEED,
+    PlayerColor, BOARD_SIZE, GAME_SEED,
 };
 
 #[cfg(feature = "local")]
@@ -62,8 +62,8 @@ pub struct MakeMove<'info> {
 
 impl<'info> MakeMove<'info> {
     pub fn validate(&self, from_square: u8, to_square: u8) -> Result<()> {
-        require!(from_square < 64, ChessError::InvalidSquare);
-        require!(to_square < 64, ChessError::InvalidSquare);
+        require!(from_square < (BOARD_SIZE as u8), ChessError::InvalidSquare);
+        require!(to_square < (BOARD_SIZE as u8), ChessError::InvalidSquare);
         require!(from_square != to_square, ChessError::InvalidMove);
 
         let game_account = &self.game_account;
@@ -79,8 +79,8 @@ impl<'info> MakeMove<'info> {
                 PlayerColor::Black => game_account.time_used_black,
             };
 
-            let elapsed_this_move = (current_time - last_move_time) as u32;
-            let total_time_used = time_used + elapsed_this_move;
+            let elapsed_this_move = (current_time - last_move_time).max(0) as u32;
+            let total_time_used = time_used.saturating_add(elapsed_this_move);
 
             require!(total_time_used <= time_limit, ChessError::TimeExpired);
         }
@@ -160,14 +160,16 @@ pub fn handler(
 
     match player_color {
         PlayerColor::White => {
-            game_account.time_used_white += time_taken;
+            game_account.time_used_white = game_account.time_used_white.saturating_add(time_taken);
+
             if let Some(increment) = game_account.get_time_increment() {
                 game_account.time_used_white =
                     game_account.time_used_white.saturating_sub(increment);
             }
         }
         PlayerColor::Black => {
-            game_account.time_used_black += time_taken;
+            game_account.time_used_black = game_account.time_used_black.saturating_add(time_taken);
+
             if let Some(increment) = game_account.get_time_increment() {
                 game_account.time_used_black =
                     game_account.time_used_black.saturating_sub(increment);

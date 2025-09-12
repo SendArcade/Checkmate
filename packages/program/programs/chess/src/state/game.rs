@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-use crate::error::ChessError;
+use crate::{error::ChessError, BOARD_SIZE, MAX_MOVE_COUNT};
 
 #[derive(AnchorSerialize, AnchorDeserialize, Debug, InitSpace, Default, Clone, PartialEq, Eq)]
 pub enum GameStatus {
@@ -168,15 +168,6 @@ pub struct TimeControl {
     pub move_time_limit: Option<u32>,
 }
 
-#[derive(AnchorSerialize, AnchorDeserialize, Debug, InitSpace, Clone)]
-pub struct RatingChange {
-    pub old_rating: u16,
-    pub new_rating: u16,
-    pub opponent_rating: u16,
-    pub timestamp: i64,
-    pub game_result: GameResult,
-}
-
 #[account]
 #[derive(Debug, InitSpace)]
 pub struct GameAccount {
@@ -194,7 +185,7 @@ pub struct GameAccount {
     // Game State
     pub game_status: GameStatus,
     pub current_turn: PlayerColor,
-    pub board_state: [u8; 64], // 8x8 board encoding
+    pub board_state: [u8; BOARD_SIZE], // 8x8 board encoding
     pub move_count: u16,
     pub halfmove_clock: u8, // for 50-move rule
     pub fullmove_number: u16,
@@ -224,11 +215,11 @@ pub struct GameAccount {
     pub move_time_limit: Option<u32>, // seconds per move
     pub total_time_limit_white: Option<u32>,
     pub total_time_limit_black: Option<u32>,
+    pub time_increment: Option<u32>, // seconds per move increment
     pub time_used_white: u32,
     pub time_used_black: u32,
 
     // Game Settings
-    pub rated_game: bool,
     pub allow_draw_offers: bool,
 
     // draw
@@ -246,6 +237,8 @@ pub struct GameAccount {
     pub white_claimed_amount: u64,
     pub black_claimed_amount: u64,
     pub distribution_complete: bool,
+    // state - prevent reentrancy
+    pub is_claiming: bool,
 }
 
 impl GameAccount {
@@ -258,7 +251,6 @@ impl GameAccount {
         token_mint: Pubkey,
         token_vault: Pubkey,
         time_control: Option<TimeControl>,
-        rated_game: bool,
     ) -> Self {
         let initial_board = Self::initialize_chess_board();
 
@@ -291,12 +283,12 @@ impl GameAccount {
             started_at: None,
             last_move_at: None,
             finished_at: None,
-            move_time_limit: time_control.as_ref().map(|tc| tc.move_time_limit).flatten(),
+            move_time_limit: time_control.as_ref().and_then(|tc| tc.move_time_limit),
             total_time_limit_white: time_control.as_ref().map(|tc| tc.initial_time),
             total_time_limit_black: time_control.as_ref().map(|tc| tc.initial_time),
+            time_increment: time_control.as_ref().map(|tc| tc.increment),
             time_used_white: 0,
             time_used_black: 0,
-            rated_game,
             allow_draw_offers: true,
             draw_offer_pending: false,
             draw_offered_by: None,
@@ -311,11 +303,12 @@ impl GameAccount {
             white_claimed_amount: 0,
             black_claimed_amount: 0,
             distribution_complete: false,
+            is_claiming: false,
         }
     }
 
-    fn initialize_chess_board() -> [u8; 64] {
-        let mut board = [0u8; 64];
+    fn initialize_chess_board() -> [u8; BOARD_SIZE] {
+        let mut board = [0u8; BOARD_SIZE];
 
         // White pieces (bottom ranks)
         board[0] = 0x14; // White Rook
@@ -356,7 +349,7 @@ impl GameAccount {
     }
 
     pub fn get_piece_at(&self, square: u8) -> u8 {
-        if square < 64 {
+        if square < (BOARD_SIZE as u8) {
             self.board_state[square as usize]
         } else {
             0
@@ -364,7 +357,7 @@ impl GameAccount {
     }
 
     pub fn set_piece_at(&mut self, square: u8, piece: u8) {
-        if square < 64 {
+        if square < (BOARD_SIZE as u8) {
             self.board_state[square as usize] = piece;
         }
     }
@@ -461,8 +454,7 @@ impl GameAccount {
 
     /// Get time increment for this game
     pub fn get_time_increment(&self) -> Option<u32> {
-        // This would be stored in time control settings if implemented
-        None // Placeholder
+        self.time_increment
     }
 
     pub fn clear_draw_offer(&mut self) {
@@ -480,17 +472,18 @@ pub struct MoveHistory {
     pub _padding1: [u8; 3],
     pub move_count: u8,
     pub _padding2: [u8; 3],
-    pub moves: [ChessMove; 50],
+    pub moves: [ChessMove; MAX_MOVE_COUNT as usize],
 }
 
 impl MoveHistory {
     pub fn add_move(&mut self, chess_move: ChessMove) -> Result<()> {
-        if self.move_count >= 50 {
-            return err!(ChessError::TooManyMoves);
-        }
+        require!(
+            (self.move_count as usize) < self.moves.len(),
+            ChessError::TooManyMoves
+        );
 
         self.moves[self.move_count as usize] = chess_move;
-        self.move_count += 1;
+        self.move_count = self.move_count.saturating_add(1);
         Ok(())
     }
 }

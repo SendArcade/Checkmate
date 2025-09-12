@@ -6,8 +6,8 @@ use anchor_spl::{
 
 use crate::{
     error::ChessError, transfer_from_user, ChessMove, GameAccount, IntegratorConfig, MoveHistory,
-    TimeControl, GAME_AUTHORITY_SEED, GAME_SEED, INTEGRATOR_SEED, MOVE_HISTORY_SEED,
-    TOKEN_VAULT_SEED,
+    TimeControl, GAME_AUTHORITY_SEED, GAME_SEED, INTEGRATOR_SEED, MAX_MOVE_COUNT, MAX_TIME_CONTROL,
+    MOVE_HISTORY_SEED, TOKEN_VAULT_SEED,
 };
 
 #[derive(Accounts)]
@@ -91,11 +91,15 @@ pub struct CreateGame<'info> {
 }
 
 impl<'info> CreateGame<'info> {
-    pub fn validate(&self, entry_fee: u64) -> Result<()> {
-        require!(
-            entry_fee <= 10_000_000_000, // 10 SOL max
-            ChessError::EntryFeeTooHigh
-        );
+    pub fn validate(&self, time_control: &Option<TimeControl>) -> Result<()> {
+        // require!(entry_fee <= MAX_ENTRY_FEE, ChessError::EntryFeeTooHigh);
+
+        if let Some(tc) = time_control {
+            require!(
+                tc.initial_time <= MAX_TIME_CONTROL && tc.increment <= MAX_TIME_CONTROL,
+                ChessError::InvalidTimeControl
+            );
+        }
 
         Ok(())
     }
@@ -105,10 +109,9 @@ pub fn handler(
     ctx: Context<CreateGame>,
     entry_fee: u64,
     time_control: Option<TimeControl>,
-    rated_game: bool,
     allow_draw_offers: bool,
 ) -> Result<()> {
-    ctx.accounts.validate(entry_fee)?;
+    ctx.accounts.validate(&time_control)?;
 
     let integrator_config = &mut ctx.accounts.integrator_config;
     let game_account = &mut ctx.accounts.game_account;
@@ -129,14 +132,13 @@ pub fn handler(
         ctx.accounts.token_mint.key(),
         ctx.accounts.token_vault.key(),
         time_control,
-        rated_game,
     ));
 
     game_account.allow_draw_offers = allow_draw_offers;
 
     move_history.game_account = game_account.key();
     move_history.history_bump = ctx.bumps.move_history;
-    move_history.moves = [ChessMove::default(); 50];
+    move_history.moves = [ChessMove::default(); MAX_MOVE_COUNT as usize];
     move_history.move_count = 0;
 
     if entry_fee > 0 {

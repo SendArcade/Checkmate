@@ -62,10 +62,9 @@ pub mod chess {
         ctx: Context<CreateGame>,
         entry_fee: u64,
         time_control: Option<TimeControl>,
-        rated_game: bool,
         allow_draw_offers: bool,
     ) -> Result<()> {
-        create_game::handler(ctx, entry_fee, time_control, rated_game, allow_draw_offers)
+        create_game::handler(ctx, entry_fee, time_control, allow_draw_offers)
     }
 
     pub fn cancel_game(ctx: Context<CancelGame>) -> Result<()> {

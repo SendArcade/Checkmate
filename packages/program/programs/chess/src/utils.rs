@@ -6,7 +6,7 @@ use anchor_spl::{
 
 use crate::{
     error::ChessError, CastlingRights, GameAccount, GameResult, GameStatus, PieceType, PlayerColor,
-    SpecialMove,
+    SpecialMove, BOARD_SIZE,
 };
 
 /// Get piece type from encoded piece byte
@@ -34,7 +34,7 @@ pub fn get_piece_color(piece_byte: u8) -> PlayerColor {
 
 /// Validate if a chess move is legal
 pub fn is_valid_chess_move(
-    board: &[u8; 64],
+    board: &[u8; BOARD_SIZE],
     from: u8,
     to: u8,
     piece_type: PieceType,
@@ -42,7 +42,7 @@ pub fn is_valid_chess_move(
     en_passant_square: Option<u8>,
     promotion_piece: Option<PieceType>,
 ) -> Result<bool> {
-    if from >= 64 || to >= 64 || from == to {
+    if from >= (BOARD_SIZE as u8) || to >= (BOARD_SIZE as u8) || from == to {
         return Ok(false);
     }
 
@@ -73,7 +73,7 @@ pub fn is_valid_chess_move(
 }
 
 pub fn validate_pawn_move(
-    board: &[u8; 64],
+    board: &[u8; BOARD_SIZE],
     from: u8,
     to: u8,
     color: PlayerColor,
@@ -97,6 +97,62 @@ pub fn validate_pawn_move(
         PlayerColor::White => 7,
         PlayerColor::Black => 0,
     };
+
+    let mut is_valid_move = false;
+
+    // Forward moves
+    if file_diff == 0 {
+        // Single step forward
+        if rank_diff == direction && board[to as usize] == 0 {
+            is_valid_move = true;
+        }
+        // Double step from starting position
+        else {
+            let starting_rank = match color {
+                PlayerColor::White => 1,
+                PlayerColor::Black => 6,
+            };
+            if from_rank == starting_rank && rank_diff == direction * 2 && board[to as usize] == 0 {
+                // Check that the square in between is also empty
+                let middle_square = (from as i8 + direction * 8) as usize;
+                if board[middle_square] == 0 {
+                    is_valid_move = true;
+                }
+            }
+        }
+    }
+    // Diagonal captures
+    else if file_diff.abs() == 1 && rank_diff == direction {
+        // Regular capture
+        if board[to as usize] != 0 {
+            is_valid_move = true;
+        }
+        // En passant capture
+        else if let Some(ep_square) = en_passant_square {
+            if to == ep_square {
+                // Verify the captured pawn is adjacent and moved two squares last turn
+                let captured_pawn_square = match color {
+                    PlayerColor::White => ep_square - 8,
+                    PlayerColor::Black => ep_square + 8,
+                };
+
+                let captured_piece = board[captured_pawn_square as usize];
+                require!(
+                    captured_piece != 0
+                        && get_piece_type(captured_piece) == PieceType::Pawn
+                        && get_piece_color(captured_piece) != color,
+                    ChessError::InvalidMove
+                );
+
+                is_valid_move = true;
+            }
+        }
+    }
+
+    // If the move is not valid, return false immediately
+    if !is_valid_move {
+        return Ok(false);
+    }
 
     if to_rank == promotion_rank {
         require!(promotion_piece.is_some(), ChessError::PromotionRequired);
@@ -139,6 +195,20 @@ pub fn validate_pawn_move(
         // En passant capture
         if let Some(ep_square) = en_passant_square {
             if to == ep_square {
+                // Verify the captured pawn is adjacent and moved two squares last turn
+                let captured_pawn_square = match color {
+                    PlayerColor::White => ep_square - 8,
+                    PlayerColor::Black => ep_square + 8,
+                };
+
+                let captured_piece = board[captured_pawn_square as usize];
+                require!(
+                    captured_piece != 0
+                        && get_piece_type(captured_piece) == PieceType::Pawn
+                        && get_piece_color(captured_piece) != color,
+                    ChessError::InvalidMove
+                );
+
                 return Ok(true);
             }
         }
@@ -148,7 +218,7 @@ pub fn validate_pawn_move(
 }
 
 /// Validate rook move
-pub fn validate_rook_move(board: &[u8; 64], from: u8, to: u8) -> Result<bool> {
+pub fn validate_rook_move(board: &[u8; BOARD_SIZE], from: u8, to: u8) -> Result<bool> {
     let from_rank = from / 8;
     let from_file = from % 8;
     let to_rank = to / 8;
@@ -177,7 +247,7 @@ pub fn validate_knight_move(from: u8, to: u8) -> Result<bool> {
 }
 
 /// Validate bishop move
-pub fn validate_bishop_move(board: &[u8; 64], from: u8, to: u8) -> Result<bool> {
+pub fn validate_bishop_move(board: &[u8; BOARD_SIZE], from: u8, to: u8) -> Result<bool> {
     let from_rank = (from / 8) as i8;
     let from_file = (from % 8) as i8;
     let to_rank = (to / 8) as i8;
@@ -195,7 +265,7 @@ pub fn validate_bishop_move(board: &[u8; 64], from: u8, to: u8) -> Result<bool> 
 }
 
 /// Validate queen move
-pub fn validate_queen_move(board: &[u8; 64], from: u8, to: u8) -> Result<bool> {
+pub fn validate_queen_move(board: &[u8; BOARD_SIZE], from: u8, to: u8) -> Result<bool> {
     // Queen moves like rook or bishop
     let rook_valid = validate_rook_move(board, from, to)?;
     let bishop_valid = validate_bishop_move(board, from, to)?;
@@ -204,7 +274,7 @@ pub fn validate_queen_move(board: &[u8; 64], from: u8, to: u8) -> Result<bool> {
 
 /// Validate king move
 pub fn validate_king_move(
-    board: &[u8; 64],
+    board: &[u8; BOARD_SIZE],
     from: u8,
     to: u8,
     castling_rights: &CastlingRights,
@@ -232,7 +302,7 @@ pub fn validate_king_move(
 
 /// Validate castling move
 pub fn validate_castling(
-    board: &[u8; 64],
+    board: &[u8; BOARD_SIZE],
     king_from: u8,
     king_to: u8,
     castling_rights: &CastlingRights,
@@ -266,13 +336,34 @@ pub fn validate_castling(
         }
     }
 
-    // TODO: Check that king is not in check and doesn't pass through check
+    // Check that king is not currently in check
+    if is_square_under_attack(board, king_from, &color) {
+        return Ok(false);
+    }
+
+    // Check that king doesn't pass through check
+    // For kingside castling: check f1/f8 (king_from + 1)
+    // For queenside castling: check d1/d8 (king_from - 1)
+    let intermediate_square = if king_to % 8 == 6 {
+        king_from + 1 // f1 for white, f8 for black
+    } else {
+        king_from - 1 // d1 for white, d8 for black
+    };
+
+    if is_square_under_attack(board, intermediate_square, &color) {
+        return Ok(false);
+    }
+
+    // Check that king doesn't end up in check
+    if is_square_under_attack(board, king_to, &color) {
+        return Ok(false);
+    }
 
     Ok(true)
 }
 
 /// Check if path between two squares is clear
-pub fn is_path_clear(board: &[u8; 64], from: u8, to: u8) -> bool {
+pub fn is_path_clear(board: &[u8; BOARD_SIZE], from: u8, to: u8) -> bool {
     let from_rank = (from / 8) as i8;
     let from_file = (from % 8) as i8;
     let to_rank = (to / 8) as i8;
@@ -298,7 +389,7 @@ pub fn is_path_clear(board: &[u8; 64], from: u8, to: u8) -> bool {
 
 /// Check if a move would leave the king in check
 pub fn move_leaves_king_in_check(
-    board: &[u8; 64],
+    board: &[u8; BOARD_SIZE],
     from: u8,
     to: u8,
     player_color: &PlayerColor,
@@ -318,7 +409,7 @@ pub fn move_leaves_king_in_check(
 }
 
 /// Find the king position for a given color
-pub fn find_king_position(board: &[u8; 64], color: &PlayerColor) -> Result<u8> {
+pub fn find_king_position(board: &[u8; BOARD_SIZE], color: &PlayerColor) -> Result<u8> {
     let king_piece = match color {
         PlayerColor::White => 0x16, // White king
         PlayerColor::Black => 0x26, // Black king
@@ -334,7 +425,11 @@ pub fn find_king_position(board: &[u8; 64], color: &PlayerColor) -> Result<u8> {
 }
 
 /// Check if a square is under attack by the opponent
-pub fn is_square_under_attack(board: &[u8; 64], square: u8, defending_color: &PlayerColor) -> bool {
+pub fn is_square_under_attack(
+    board: &[u8; BOARD_SIZE],
+    square: u8,
+    defending_color: &PlayerColor,
+) -> bool {
     let attacking_color = match defending_color {
         PlayerColor::White => PlayerColor::Black,
         PlayerColor::Black => PlayerColor::White,
@@ -354,7 +449,12 @@ pub fn is_square_under_attack(board: &[u8; 64], square: u8, defending_color: &Pl
 }
 
 /// Check if a piece can attack a target square
-pub fn can_piece_attack(board: &[u8; 64], from: u8, to: u8, piece_type: PieceType) -> Result<bool> {
+pub fn can_piece_attack(
+    board: &[u8; BOARD_SIZE],
+    from: u8,
+    to: u8,
+    piece_type: PieceType,
+) -> Result<bool> {
     match piece_type {
         PieceType::Pawn => can_pawn_attack(from, to, get_piece_color(board[from as usize])),
         PieceType::Rook => validate_rook_move(board, from, to),
@@ -399,7 +499,7 @@ pub fn can_king_attack(from: u8, to: u8) -> Result<bool> {
 
 /// Determine the type of special move
 pub fn determine_special_move(
-    board: &[u8; 64],
+    board: &[u8; BOARD_SIZE],
     from: u8,
     to: u8,
     piece_type: PieceType,
@@ -435,7 +535,7 @@ pub fn determine_special_move(
 
 /// Apply a move to the board
 pub fn apply_move_to_board(
-    board: &mut [u8; 64],
+    board: &mut [u8; BOARD_SIZE],
     from: u8,
     to: u8,
     piece: u8,
@@ -499,7 +599,6 @@ pub fn apply_move_to_board(
     Ok(())
 }
 
-/// Update castling rights after a move
 pub fn update_castling_rights_after_move(
     castling_rights: &mut CastlingRights,
     from: u8,
@@ -670,7 +769,7 @@ pub fn check_game_end_conditions(game_account: &mut GameAccount) -> Result<bool>
 
 /// Check if position is checkmate
 pub fn is_checkmate(
-    board: &[u8; 64],
+    board: &[u8; BOARD_SIZE],
     color: PlayerColor,
     game_account: &GameAccount,
 ) -> Result<bool> {
@@ -685,7 +784,7 @@ pub fn is_checkmate(
 
 /// Check if position is stalemate
 pub fn is_stalemate(
-    board: &[u8; 64],
+    board: &[u8; BOARD_SIZE],
     color: PlayerColor,
     game_account: &GameAccount,
 ) -> Result<bool> {
@@ -699,7 +798,11 @@ pub fn is_stalemate(
     Ok(count_legal_moves(board, color, game_account) == 0)
 }
 
-pub fn count_legal_moves(board: &[u8; 64], color: PlayerColor, game_account: &GameAccount) -> u32 {
+pub fn count_legal_moves(
+    board: &[u8; BOARD_SIZE],
+    color: PlayerColor,
+    game_account: &GameAccount,
+) -> u32 {
     let mut count = 0;
 
     for from in 0..64 {
@@ -806,7 +909,7 @@ pub fn count_legal_moves(board: &[u8; 64], color: PlayerColor, game_account: &Ga
 }
 
 /// Check for insufficient material
-pub fn is_insufficient_material(board: &[u8; 64]) -> Result<bool> {
+pub fn is_insufficient_material(board: &[u8; BOARD_SIZE]) -> Result<bool> {
     let mut white_pieces = Vec::new();
     let mut black_pieces = Vec::new();
 

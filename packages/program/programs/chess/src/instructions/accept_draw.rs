@@ -1,3 +1,5 @@
+#[warn(ambiguous_glob_reexports)]
+
 use anchor_lang::prelude::*;
 use ephemeral_rollups_sdk::{anchor::commit, ephem::commit_and_undelegate_accounts};
 

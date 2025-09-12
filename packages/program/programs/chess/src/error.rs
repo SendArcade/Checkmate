@@ -3,10 +3,13 @@ use anchor_lang::prelude::*;
 #[error_code]
 pub enum ChessError {
     #[msg("Invalid admin")]
-    InvalidAdmin, 
-    
-    #[msg("Entry fee is too high")]
-    EntryFeeTooHigh,
+    InvalidAdmin,
+
+    #[msg("Invalid time control")]
+    InvalidTimeControl,
+
+    #[msg("Entry fee is too low")]
+    EntryFeeTooLow,
 
     #[msg("Insufficient funds to create game")]
     InsufficientFunds,
@@ -95,6 +98,9 @@ pub enum ChessError {
     #[msg("Invalid game result for distribution")]
     InvalidGameResult,
 
+    #[msg("Player is already claiming winnings")]
+    Claiming,
+
     #[msg("Player has already claimed winnings")]
     AlreadyClaimed,
 
@@ -118,7 +124,7 @@ pub enum ChessError {
 
     #[msg("Invalid piece type")]
     InvalidPieceType,
-    
+
     #[msg("Too many moves made in this game")]
     TooManyMoves,
 }

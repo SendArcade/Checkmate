@@ -242,6 +242,10 @@ pub fn handler(ctx: Context<ClaimWinnings>) -> Result<()> {
         ChessError::GameNotFinished
     );
 
+    let game_account = &mut ctx.accounts.game_account;
+    require!(!game_account.is_claiming, ChessError::Claiming);
+    game_account.is_claiming = true;
+
     // Validate claimer is a game participant
     let claimer_color = ctx
         .accounts
@@ -311,6 +315,7 @@ pub fn handler(ctx: Context<ClaimWinnings>) -> Result<()> {
     }
 
     let game_account = &ctx.accounts.game_account;
+
     emit!(PlayerClaimedEvent {
         game_id: game_account.game_id,
         player: ctx.accounts.claimer.key(),
@@ -329,11 +334,7 @@ pub fn handler(ctx: Context<ClaimWinnings>) -> Result<()> {
         distribution_complete: game_account.distribution_complete,
     });
 
-    msg!(
-        "Player {:?} claimed winnings: {:?}",
-        player_color,
-        &ctx.accounts.game_account
-    );
+    ctx.accounts.game_account.is_claiming = false;
 
     Ok(())
 }

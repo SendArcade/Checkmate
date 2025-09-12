@@ -1,7 +1,6 @@
 pub mod accept_draw;
 pub mod cancel_game;
 pub mod claim_winnings;
-pub mod close_game;
 pub mod create_game;
 pub mod forfeit_game;
 pub mod initialize_integrator;
@@ -15,7 +14,6 @@ pub mod update_integrator_config;
 pub use accept_draw::*;
 pub use cancel_game::*;
 pub use claim_winnings::*;
-pub use close_game::*;
 pub use create_game::*;
 pub use forfeit_game::*;
 pub use initialize_integrator::*;
