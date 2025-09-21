@@ -14,7 +14,7 @@ export default function Page() {
           <Image
             src="/logo.png"
             alt={"logo"}
-            className="dark:invert size-16"
+            className="size-16"
             width={64}
             height={64}
           />{" "}
@@ -32,22 +32,22 @@ export default function Page() {
       >
         <Tab value="npm">
           <CodeBlock>
-            <Pre>npm install @checkmate/sdk</Pre>
+            <Pre>npm install @sendarcade/checkmate</Pre>
           </CodeBlock>
         </Tab>
         <Tab value="pnpm">
           <CodeBlock>
-            <Pre>pnpm add @checkmate/sdk</Pre>
+            <Pre>pnpm add @sendarcade/checkmate</Pre>
           </CodeBlock>
         </Tab>
         <Tab value="yarn">
           <CodeBlock>
-            <Pre>yarn add @checkmate/sdk</Pre>
+            <Pre>yarn add @sendarcade/checkmate</Pre>
           </CodeBlock>
         </Tab>
         <Tab value="bun">
           <CodeBlock>
-            <Pre>bun install @checkmate/sdk</Pre>
+            <Pre>bun install @sendarcade/checkmate</Pre>
           </CodeBlock>
         </Tab>
       </Tabs>

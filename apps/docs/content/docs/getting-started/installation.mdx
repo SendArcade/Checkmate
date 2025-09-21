@@ -13,7 +13,7 @@ description: Install and set up the ChessMate SDK
 Install the Chess CheckMate SDK and its peer dependencies:
 
 ```package-install
-npm install @checkmate/sdk @solana/kit @solana-program/token
+npm install @sendarcade/checkmate @solana/kit @solana-program/token
 ```
 
 ## Environment Setup
@@ -49,13 +49,13 @@ const signer = createNoopSigner(address("YourPublicKeyHere"));
 ### 3. Initialize the SDK
 
 ```typescript
-import { ChessGameSDK } from "@checkmate/sdk";
+import { ChessGameSDK } from "@sendarcade/checkmate";
 
 const chessMateSDK = new ChessGameSDK();
 ```
 
 ## Next Steps
 
-- [Quick Start Guide](/docs/getting-started/quick-start) - Create your first game
-- [Basic Concepts](/getting-started/concepts) - Understand core concepts
-- [Integration Guide](/guides/integration-guide) - Full integration tutorial
+- Quick Start Guide - Create your first game
+- Basic Concepts - Understand core concepts
+- Integration Guide - Full integration tutorial

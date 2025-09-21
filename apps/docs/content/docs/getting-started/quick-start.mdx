@@ -6,7 +6,7 @@ description: Create your first chess game in 5 minutes
 ## 1. Setup
 
 ```typescript
-import { ChessGameSDK } from "@checkmate/sdk";
+import { ChessGameSDK } from "@sendarcade/checkmate";
 import { createSolanaRpc } from "@solana/kit";
 
 // Standard Solana RPC
@@ -201,7 +201,7 @@ console.log("Winnings claimed!");
 Fetch state to show the board:
 
 ```typescript
-import { getGameAccountPDA, fetchGameAccount } from "@checkmate/sdk";
+import { getGameAccountPDA, fetchGameAccount } from "@sendarcade/checkmate";
 
 // Get the game account PDA
 const [gameAccountPDA] = await getGameAccountPDA(
@@ -228,7 +228,7 @@ Combine this with your frontend chess engine to render the current position.
 Use built-in `ChessUtils`:
 
 ```typescript
-import { ChessUtils } from "@checkmate/sdk";
+import { ChessUtils } from "@sendarcade/checkmate";
 
 const utils = new ChessUtils();
 
@@ -261,7 +261,7 @@ console.log(
 Wrap calls in try/catch and use the improved error handling in @solana/kit:
 
 ```typescript
-import { ChessGameError, GameNotFoundError } from "@checkmate/sdk";
+import { ChessGameError, GameNotFoundError } from "@sendarcade/checkmate";
 
 try {
   const { instruction } = await chessSDK.makeMoveIx({
@@ -286,7 +286,7 @@ try {
 
 ## Next Steps
 
-- [Basic Concepts](/getting-started/concepts) - Understand core concepts
-- [SDK API Reference](/sdk/api-reference) - Complete API documentation
-- [Game Mechanics](/guides/game-mechanics) - Learn chess rules implementation
-- [Integration Guide](/guides/integration-guide) - Build a complete chess app
+- Basic Concepts - Understand core concepts
+- SDK API Reference - Complete API documentation
+- Game Mechanics - Learn chess rules implementation
+- Integration Guide - Build a complete chess app

@@ -116,7 +116,7 @@ if (player.equals(gameData.whitePlayer)) {
 
 **Solution**:
 ```typescript
-import { ChessUtils } from "@checkmate/sdk";
+import { ChessUtils } from "@sendarcade/checkmate";
 
 const utils = new ChessUtils();
 
@@ -350,11 +350,11 @@ const buildAndSendTransaction = async (
 **Solution**:
 ```typescript
 // Correct import syntax
-import { ChessGameSDK, ChessUtils } from "@checkmate/sdk";
+import { ChessGameSDK, ChessUtils } from "@sendarcade/checkmate";
 import { address, Rpc } from "@solana/kit";
 
 // For CommonJS environments
-const { ChessGameSDK } = require("@checkmate/sdk");
+const { ChessGameSDK } = require("@sendarcade/checkmate");
 ```
 
 ### Type Errors
@@ -369,7 +369,7 @@ import type {
   PieceColor, 
   GameStatus,
   TransactionSigner 
-} from "@checkmate/sdk";
+} from "@sendarcade/checkmate";
 
 // Use proper type assertions
 const gameId = BigInt(1); // Not just 1
