@@ -11,7 +11,7 @@
         "PRIVY_APP_SECRET",
         "NODE_ENV"
       ],
-      "outputs": [".next/**", "!.next/cache/**"]
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
     "check-types": {
       "dependsOn": ["^check-types"]

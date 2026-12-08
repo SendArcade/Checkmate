@@ -15,8 +15,9 @@ const openSans = Open_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Chess on Solana",
-  description: "Play chess, compete, and win SOL on the Solana blockchain",
+  title: "Onchain Chess — a chess.com clone on Solana",
+  description:
+    "Play bullet, blitz and rapid chess fully on-chain. Moves, clocks, escrow and payouts are enforced by the Checkmate program on Solana.",
 };
 
 export default function RootLayout({

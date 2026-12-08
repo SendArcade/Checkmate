@@ -22,8 +22,6 @@
     "@radix-ui/react-switch": "^1.2.5",
     "@radix-ui/react-tabs": "^1.1.13",
     "@radix-ui/react-tooltip": "^1.2.8",
-    "@sendarcade/checkmate": "workspace:^",
-    "@sendarcade/sdk": "^0.2.1",
     "@solana-program/address-lookup-table": "^0.7.0",
     "@solana-program/compute-budget": "^0.8.0",
     "@solana-program/system": "^0.7.0",
@@ -45,7 +43,9 @@
     "react-dom": "^18.3.1",
     "sonner": "^2.0.5",
     "swr": "^2.3.3",
-    "tailwind-merge": "^3.3.1"
+    "tailwind-merge": "^3.3.1",
+    "@checkmate/sdk": "workspace:^",
+    "chess.js": "^1.4.0"
   },
   "devDependencies": {
     "@checkmate/tailwind-config": "workspace:^",

@@ -46,7 +46,9 @@ export const DEFAULT_CHAIN_CONFIG = Object.freeze({
   displayName: "Devnet",
   solanaExplorerClusterName: "devnet",
   solanaRpcSubscriptionsUrl: devnet("wss://api.devnet.solana.com"),
-  solanaRpcUrl: devnet(process.env.NEXT_PUBLIC_RPC_URL!),
+  solanaRpcUrl: devnet(
+    process.env.NEXT_PUBLIC_RPC_URL ?? "https://api.devnet.solana.com"
+  ),
 });
 
 export const ChainContext = createContext<ChainContext>(DEFAULT_CHAIN_CONFIG);
